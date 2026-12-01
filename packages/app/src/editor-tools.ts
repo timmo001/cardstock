@@ -95,12 +95,6 @@ const SetDesign = Schema.Struct({
       "A pop-up scene of paper that stands up from the fold as it opens (or across a pop-up book): tree, village, house, cake, arch or heart; or globe, a 3D snow globe, which always opens as a pop-up book; or winter-village, a 3D village the card opens into as a world; none takes it away.",
     ),
   ),
-  seal: Schema.optionalKey(
-    described(
-      Schema.Boolean,
-      "Seals the envelope's flap with wax in the design's accent, which breaks as it opens.",
-    ),
-  ),
 });
 
 const AddPicture = Schema.Struct({

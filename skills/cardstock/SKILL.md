@@ -10,7 +10,7 @@ Prefer the `cardstock` Code Mode namespace (`cardstock agent tools --json` lists
 ## Making a card
 
 1. Run `preset list --json` first; presets are kept on this device. If a preset fits the request, such as `Family birthdays` for a sister's birthday, start from its `design`, `effect`, sign-off (`from`) and `tone`, unless the user asked for something else.
-   For a quick card, or when the user names one from the app's Browse page, `template list --json` gives the ready-made cards with the `spec` each starts as, and its `tone`. Start your spec from one, then add the sign-off and anything else asked for.
+   For a quick card, or when the user names one from the app's Browse page, `template list --json` gives the ready-made cards with the `spec` each starts as, and its `tone`. The ones with a `featured` line show off a setup (a pop-up book, a 3D scene, a cracker, a pop-up, a tune played by hand, or a way to open or size), which is the quickest start when the user asks for one. Start your spec from one, then add the sign-off and anything else asked for.
    When the user wants a surprise, or a funny card without saying what, `card shuffle --occasion "<what it's for>" --tone <tone> --json` picks a design, colourway, effect and words at random; tones are `funny`, `cheeky`, `punny`, `dry`, `heartfelt` and `sweet`. Start your spec from its `spec`, and rewrite the words when you know more about the people than it does.
 2. Turn the request into a card spec, JSON in this shape, and write it to a scratch file:
 

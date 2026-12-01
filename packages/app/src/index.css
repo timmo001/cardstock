@@ -195,8 +195,9 @@ body.viewing gw-page {
   --gw-grid-min: 14rem;
 }
 
-/* Browse: a filters sidebar beside the cards, grouped by category, each card
-   standing on its rack with a shadow, as in a shop. The sidebar is a quiet
+/* Browse: a filters sidebar beside the cards, featured first, then the
+   templates by occasion, each card standing on its rack with a shadow, as in
+   a shop. The sidebar is a quiet
    band of the page, as Groundwork's surfaces have it, and stays in view as
    the cards scroll; on a phone it sits above them */
 .browse-layout {
@@ -259,7 +260,130 @@ body.viewing gw-page {
 .browse-results {
   display: flex;
   flex-direction: column;
-  gap: var(--gw-space-6, 24px);
+  gap: var(--gw-space-8, 40px);
+}
+
+/* Featured, then the templates: each a part of its own with a heading and a
+   line on what's in it, its groups folding under it */
+.browse-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gw-space-4, 16px);
+}
+
+.browse-part-heading {
+  margin: 0;
+  font-size: var(--gw-font-size-xl, 1.5rem);
+  font-weight: var(--gw-font-weight-strong);
+  color: var(--gw-color-text-strong);
+}
+
+.browse-part-about,
+.browse-group-about {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--gw-color-text-secondary);
+}
+
+.browse-group-about {
+  margin-block-end: var(--gw-space-3);
+  font-size: var(--gw-font-size-s, 0.875rem);
+}
+
+/* A featured card: its front standing on a quiet band, large, then its
+   name, what it does, and a badge for each part of it */
+.browse-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--gw-space-5, 20px);
+  padding-block: var(--gw-space-2) var(--gw-space-3);
+}
+
+.browse-feature {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--gw-color-text-primary);
+  text-decoration: none;
+  background: var(--gw-color-surface);
+  border: var(--gw-border-width, 1px) solid var(--gw-color-border-quiet);
+  border-radius: var(--gw-radius-panel);
+  outline-offset: 4px;
+  transition: border-color 180ms ease;
+}
+
+.browse-feature:hover {
+  border-color: var(--gw-color-border);
+}
+
+.browse-feature:focus-visible {
+  outline: 2px solid var(--gw-color-focus);
+}
+
+.browse-feature-stand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 18rem;
+  padding: var(--gw-space-5, 20px);
+  background: var(--gw-color-surface-low);
+}
+
+/* As tall as the stand, as wide as its own shape makes it, and never wider
+   than the stand: a wide card shrinks to fit across instead */
+.browse-feature-stand .browse-front {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+}
+
+.browse-feature-stand .browse-front[data-wide] {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+.browse-feature:hover .browse-front,
+.browse-feature:focus-visible .browse-front {
+  transform: translateY(-4px) rotate(-1deg);
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.14),
+    0 16px 28px -8px rgb(0 0 0 / 0.35);
+}
+
+.browse-feature-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--gw-space-2);
+  padding: var(--gw-space-4, 16px);
+}
+
+.browse-feature-occasion {
+  font-size: var(--gw-font-size-xs, 0.75rem);
+  color: var(--gw-color-text-secondary);
+}
+
+.browse-feature-name {
+  margin: 0;
+  font-size: var(--gw-font-size-l, 1.125rem);
+  font-weight: var(--gw-font-weight-strong);
+  color: var(--gw-color-text-strong);
+}
+
+.browse-feature-blurb {
+  margin: 0;
+  font-size: var(--gw-font-size-s, 0.875rem);
+  color: var(--gw-color-text-primary);
+}
+
+.browse-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gw-space-2);
+  margin-block-start: auto;
+  padding-block-start: var(--gw-space-2);
 }
 
 .browse-shelf {
@@ -287,7 +411,6 @@ body.viewing gw-page {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 5 / 7;
   background: var(--gw-color-surface-lower);
   border-radius: 2px;
   box-shadow:
@@ -308,6 +431,14 @@ body.viewing gw-page {
 
 .browse-name {
   font-size: var(--gw-font-size-sm, 0.875rem);
+  font-weight: var(--gw-font-weight-strong);
+  color: var(--gw-color-text-primary);
+  text-align: center;
+}
+
+.browse-meta {
+  margin-block-start: calc(-1 * var(--gw-space-1, 4px));
+  font-size: var(--gw-font-size-xs, 0.75rem);
   color: var(--gw-color-text-secondary);
   text-align: center;
 }

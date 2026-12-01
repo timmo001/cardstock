@@ -84,13 +84,18 @@ export const linkOrigin = Effect.gen(function* () {
   return (yield* Settings).server;
 });
 
-/** The ready-made cards, each with the spec a card made from it starts as. */
+/**
+ * The ready-made cards, each with the spec a card made from it starts as,
+ * and for a featured one, the line saying what it does; a basic template
+ * has no `featured`.
+ */
 export const templateList = () =>
   templates.map((template) => ({
     id: template.id,
     name: template.name,
     category: template.category,
     tone: template.tone,
+    featured: template.featured,
     spec: template.card,
   }));
 

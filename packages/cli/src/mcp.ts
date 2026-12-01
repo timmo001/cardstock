@@ -127,7 +127,7 @@ const CardExport = tool(
 
 const TemplateList = bareTool(
   "template_list",
-  "List the ready-made cards, each with its category, tone and the spec it starts as",
+  "List the ready-made cards, each with its category, tone and the spec it starts as; the featured ones, which show off each setup a card can have (pop-up books, 3D scenes, crackers, pop-ups, tunes played by hand, ways to open and sizes), have a featured line saying what they do",
 )
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);

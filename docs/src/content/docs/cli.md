@@ -89,7 +89,9 @@ the app's Save for a chat. Install the browser once with
 ## Templates
 
 `cardstock template list` shows the ready-made cards from the app's Browse
-page, each with its id, category, tone and the spec it starts as. Start a
+page, each with its id, category, tone and the spec it starts as. The
+featured ones, which show off each setup a card can have, say so, with a
+`featured` line on what they do in `--json`. Start a
 spec from one and change what you like; changing a template later changes no
 one's card.
 

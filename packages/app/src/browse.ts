@@ -1,14 +1,25 @@
 /**
- * The Browse page at `/browse`: ready-made cards, grouped by category as in a
- * card shop, with a filters sidebar to narrow them by category, occasion,
- * tone and design. Each front is painted flat, without three.js, and opens a
- * new card filled in from it, to change and save with no agent needed. The
- * filters come back as they were left, in this browser.
+ * The Browse page at `/browse`. Featured cards come first, grouped by what
+ * they do (pop-up books, 3D scenes, crackers, pop-ups, tunes played by hand,
+ * and ways to open), each large with a line on what makes it special and a
+ * badge for every part of it. The basic templates follow, plain cards
+ * grouped by occasion, each saying its tone and tune. A filters sidebar
+ * narrows both by occasion, tone and design. Each front is painted flat,
+ * without three.js, and opens a new card filled in from it, to change and
+ * save with no agent needed. The filters come back as they were left, in
+ * this browser.
  */
 import {
-  categories,
+  type Card,
+  type CardSizeValue,
   designIds,
   type DesignIdValue,
+  hasCracker,
+  libraryTuneOf,
+  openingOf,
+  type PopUpIdValue,
+  sizeDimensions,
+  sizeOf,
   type Template,
   templates,
   toneNames,
@@ -23,7 +34,19 @@ import {
   h,
 } from "@timmo001/groundwork-ui";
 import { Effect, Exit, Option, Schema } from "effect";
-import { phShuffle, phStorefront } from "./icons.ts";
+import {
+  phArrowsOut,
+  phBookOpen,
+  phConfetti,
+  phCube,
+  phEnvelopeSimple,
+  phFrameCorners,
+  phHandTap,
+  phMusicNotes,
+  phShuffle,
+  phSparkle,
+  phStorefront,
+} from "./icons.ts";
 
 const page = document.querySelector("gw-stack.browse");
 const results = page?.querySelector(".browse-results");
@@ -37,8 +60,9 @@ page?.querySelector(".browse-shuffle")?.setAttribute("icon", phShuffle);
 
 document.title = "Browse · Cardstock";
 
-/** Front pictures are painted at this width, sharp on a phone's screen. */
+/** Fronts are painted at these widths, sharp on a phone's screen. */
 const tileWidth = 360;
+const featureWidth = 560;
 
 const designNames = {
   christmas: "Christmas",
@@ -46,6 +70,151 @@ const designNames = {
   anniversary: "Anniversary",
   any: "Any occasion",
 } satisfies { readonly [Id in DesignIdValue]: string };
+
+const popUpNames = {
+  tree: "Pop-up tree",
+  village: "Pop-up village",
+  house: "Pop-up house",
+  cake: "Pop-up cake",
+  arch: "Pop-up arch",
+  heart: "Pop-up heart",
+} satisfies { readonly [Id in PopUpIdValue]: string };
+
+const sizeNames = {
+  portrait: "Portrait",
+  landscape: "Wide",
+  square: "Square",
+  tall: "Tall",
+} satisfies { readonly [Id in CardSizeValue]: string };
+
+/** What a featured card does, as Browse groups them, in the order it shows them. */
+const setups = [
+  {
+    id: "book",
+    heading: "Pop-up books",
+    description:
+      "The card opens flat on the table and its scene unfolds across both pages. Every piece comes to life when it's tapped, and the message follows.",
+  },
+  {
+    id: "scene",
+    heading: "3D scenes",
+    description:
+      "Modelled in 3D rather than cut from paper: a snow globe to shake, or a village at night to dive into and look round.",
+  },
+  {
+    id: "cracker",
+    heading: "Crackers",
+    description:
+      "A cracker lies beside the envelope, pulled first for a bang, a paper hat, a toy and a folded slip, then the card opens as it would.",
+  },
+  {
+    id: "pop-up",
+    heading: "Pop-ups",
+    description:
+      "A paper scene stands up from the fold as the card opens, and comes to life when it's tapped.",
+  },
+  {
+    id: "played",
+    heading: "Tunes played by hand",
+    description:
+      "Whoever opens it plays the tune: baubles to tap a note at a time, or a music box to wind.",
+  },
+  {
+    id: "opens",
+    heading: "Ways to open, and sizes",
+    description:
+      "Straight to the message like a letter, the message alone with no envelope, a card that grows to fill the screen, music from the start, and wide, square or tall cards.",
+  },
+] as const;
+
+type SetupId = (typeof setups)[number]["id"];
+
+/** Which group a featured card shows in: what it's most for. */
+const setupOf = (card: Card): SetupId => {
+  if (hasCracker(card)) return "cracker";
+
+  if (card.scene !== undefined) return "scene";
+
+  if (openingOf(card) === "pop-up") return "book";
+
+  if (card.play !== undefined) return "played";
+
+  return card.popUp === undefined ? "opens" : "pop-up";
+};
+
+/** The tune's name, if it has one from the library, or a word for its own. */
+const tuneName = (card: Card) =>
+  card.tune === undefined
+    ? undefined
+    : (libraryTuneOf(card.tune)?.name ?? "Its own tune");
+
+interface Badge {
+  readonly icon: string;
+  readonly label: string;
+}
+
+/** How it opens, as a badge, for any way but an ordinary card. */
+const openingBadges = {
+  card: [],
+  grow: [{ icon: phArrowsOut, label: "Grows to full screen" }],
+  letter: [{ icon: phEnvelopeSimple, label: "Straight to the message" }],
+  page: [{ icon: phArrowsOut, label: "No envelope" }],
+  "pop-up": [{ icon: phBookOpen, label: "Pop-up book" }],
+  world: [{ icon: phCube, label: "3D world to look round" }],
+} as const satisfies {
+  readonly [Opening in ReturnType<typeof openingOf>]: readonly Badge[];
+};
+
+/** Everything a card does past opening, each as a badge. */
+const badgesOf = (card: Card): readonly Badge[] => {
+  const badges: Badge[] = [...openingBadges[openingOf(card)]];
+
+  if (card.scene === "globe") {
+    badges.push({ icon: phCube, label: "3D snow globe" });
+  }
+
+  if (card.popUp !== undefined && openingOf(card) !== "pop-up") {
+    badges.push({ icon: phSparkle, label: popUpNames[card.popUp] });
+  }
+
+  if (hasCracker(card)) badges.push({ icon: phConfetti, label: "Cracker" });
+
+  if (card.play === "baubles") {
+    badges.push({ icon: phHandTap, label: "Tap the baubles" });
+  }
+
+  if (card.play === "crank") {
+    badges.push({ icon: phHandTap, label: "Wind the music box" });
+  }
+
+  const tune = tuneName(card);
+
+  if (tune !== undefined) {
+    badges.push({
+      icon: phMusicNotes,
+      label: card.musicStarts === "out" ? `${tune}, from the start` : tune,
+    });
+  }
+
+  if (sizeOf(card) !== "portrait") {
+    badges.push({ icon: phFrameCorners, label: sizeNames[sizeOf(card)] });
+  }
+
+  return badges;
+};
+
+const badgeRow = (card: Card) =>
+  h(
+    "div",
+    { class: "browse-badges" },
+    ...badgesOf(card).map((badge) =>
+      h(
+        "gw-badge",
+        { icon: badge.icon, size: "xs", tone: "neutral" },
+        badge.label,
+      ),
+    ),
+  );
 
 interface Facet {
   readonly id: string;
@@ -69,23 +238,17 @@ const optionsOf = (
 
 const occasionOf = (template: Template) => template.card.occasion;
 
+/** Every occasion, in the order the templates first name them. */
+const occasions = [...new Set(templates.map(occasionOf))];
+
 const facets: ReadonlyArray<Facet> = [
-  {
-    id: "category",
-    label: "Category",
-    of: (template) => template.category,
-    options: optionsOf(
-      (template) => template.category,
-      categories.map((each) => [each, each] as const),
-    ),
-  },
   {
     id: "occasion",
     label: "Occasion",
     of: occasionOf,
     options: optionsOf(
       occasionOf,
-      [...new Set(templates.map(occasionOf))]
+      occasions
         .toSorted((a, b) => a.localeCompare(b))
         .map((each) => [each, each] as const),
     ),
@@ -142,16 +305,21 @@ const filters = facets.map((facet) => {
   return filter;
 });
 
-const tile = (template: Template) => {
+/** The card's front, painted flat at `width`, in its own shape. */
+const front = (card: Card, width: number, className: string) => {
+  const { width: wide, height: tall } = sizeDimensions[sizeOf(card)];
+
   const picture = h("img", {
-    class: "browse-front",
+    class: className,
     alt: "",
-    width: 5,
-    height: 7,
+    width: Math.round(wide * 100),
+    height: Math.round(tall * 100),
+    style: `aspect-ratio: ${wide} / ${tall}`,
+    "data-wide": wide > tall,
   });
 
   void Effect.runPromiseExit(
-    paintFront(template.card, tileWidth).pipe(
+    paintFront(card, width).pipe(
       Effect.flatMap((canvas) =>
         Effect.promise(() => canvas.convertToBlob({ type: "image/webp" })),
       ),
@@ -162,39 +330,132 @@ const tile = (template: Template) => {
     }
   });
 
+  return picture;
+};
+
+const linkTo = (template: Template) =>
+  `cards/new?template=${encodeURIComponent(template.id)}`;
+
+/** A featured card, large: its front, its name and occasion, what it does and a badge for each part. */
+const featureTile = (template: Template) =>
+  h(
+    "a",
+    {
+      class: "browse-feature",
+      role: "listitem",
+      href: linkTo(template),
+      "aria-label": `${template.name}, ${template.card.occasion}: ${template.featured ?? ""}`,
+      "data-id": template.id,
+    },
+    h(
+      "div",
+      { class: "browse-feature-stand" },
+      front(template.card, featureWidth, "browse-front"),
+    ),
+    h(
+      "div",
+      { class: "browse-feature-text" },
+      h(
+        "span",
+        { class: "browse-feature-occasion" },
+        `${template.card.occasion} · ${toneNames[template.tone]}`,
+      ),
+      h("h4", { class: "browse-feature-name" }, template.name),
+      h("p", { class: "browse-feature-blurb" }, template.featured ?? ""),
+      badgeRow(template.card),
+    ),
+  );
+
+/** A basic template: its front, its name, and its tone and tune. */
+const tile = (template: Template) => {
+  const tune = tuneName(template.card);
+
   return h(
     "a",
     {
       class: "browse-card",
       role: "listitem",
-      href: `cards/new?template=${encodeURIComponent(template.id)}`,
+      href: linkTo(template),
       "aria-label": `${template.name}: ${template.card.front.title}`,
       "data-id": template.id,
     },
-    picture,
+    front(template.card, tileWidth, "browse-front"),
     h("span", { class: "browse-name" }, template.name),
+    h(
+      "span",
+      { class: "browse-meta" },
+      tune === undefined
+        ? toneNames[template.tone]
+        : `${toneNames[template.tone]} · ${tune}`,
+    ),
   );
 };
 
+const featured = templates.filter((each) => each.featured !== undefined);
+const basic = templates.filter((each) => each.featured === undefined);
+
 // Each tile is painted once and moved between groups as the filters change
-const tiles = new Map(templates.map((each) => [each.id, tile(each)]));
+const tiles = new Map([
+  ...featured.map((each) => [each.id, featureTile(each)] as const),
+  ...basic.map((each) => [each.id, tile(each)] as const),
+]);
 
-const groups = new Map(
-  categories.map((category) => {
-    const list = h("div", {
-      class: "browse-shelf",
-      role: "list",
-      "aria-label": category,
-    });
+/** A folding group under a heading, with a line saying what's in it. */
+const group = (
+  heading: string,
+  description: string | undefined,
+  listClass: string,
+) => {
+  const list = h("div", { class: listClass, role: "list" });
 
-    return [
-      category,
-      {
-        section: h("gw-section", { heading: category, level: 2 }, list),
-        list,
-      },
-    ] as const;
-  }),
+  const section = h(
+    "gw-section",
+    { heading, level: 3 },
+    description === undefined
+      ? undefined
+      : h("p", { class: "browse-group-about" }, description),
+    list,
+  );
+
+  return { section, list };
+};
+
+const setupGroups = new Map(
+  setups.map((setup) => [
+    setup.id,
+    group(setup.heading, setup.description, "browse-features"),
+  ]),
+);
+
+const occasionGroups = new Map(
+  occasions.map((occasion) => [
+    occasion,
+    group(occasion, undefined, "browse-shelf"),
+  ]),
+);
+
+const featuredPart = h(
+  "section",
+  { class: "browse-part", "aria-labelledby": "browse-featured" },
+  h("h2", { id: "browse-featured", class: "browse-part-heading" }, "Featured"),
+  h(
+    "p",
+    { class: "browse-part-about" },
+    "Cards that do more than open: every setup Cardstock has, each ready to change and send.",
+  ),
+  ...[...setupGroups.values()].map((each) => each.section),
+);
+
+const basicPart = h(
+  "section",
+  { class: "browse-part", "aria-labelledby": "browse-basic" },
+  h("h2", { id: "browse-basic", class: "browse-part-heading" }, "Templates"),
+  h(
+    "p",
+    { class: "browse-part-about" },
+    "Plain cards with the words written, by occasion. Each opens from its envelope, and any of them can take a pop-up, a tune or a cracker in the editor.",
+  ),
+  ...[...occasionGroups.values()].map((each) => each.section),
 );
 
 const matches = (template: Template) =>
@@ -204,31 +465,49 @@ const matches = (template: Template) =>
     return ticked.length === 0 || ticked.includes(facet.of(template));
   });
 
-const show = () => {
-  const shown = templates.filter(matches);
+/** Fills `groups` with the shown templates that belong in each, hiding the empty ones. */
+const fill = <Key>(
+  groups: ReadonlyMap<Key, ReturnType<typeof group>>,
+  shown: readonly Template[],
+  keyOf: (template: Template) => Key,
+) => {
+  for (const [key, each] of groups) {
+    const inGroup = shown.filter((template) => keyOf(template) === key);
 
-  for (const [category, group] of groups) {
-    const inGroup = shown.filter((each) => each.category === category);
-
-    group.list.replaceChildren(
-      ...inGroup.flatMap((each) => tiles.get(each.id) ?? []),
+    each.list.replaceChildren(
+      ...inGroup.flatMap((template) => tiles.get(template.id) ?? []),
     );
-    group.section.hidden = inGroup.length === 0;
+    each.section.setAttribute("count", String(inGroup.length));
+    each.section.hidden = inGroup.length === 0;
   }
+
+  return shown.length;
+};
+
+const show = () => {
+  const shownFeatured = featured.filter(matches);
+  const shownBasic = basic.filter(matches);
+
+  fill(setupGroups, shownFeatured, (template) => setupOf(template.card));
+  fill(occasionGroups, shownBasic, occasionOf);
+  featuredPart.hidden = shownFeatured.length === 0;
+  basicPart.hidden = shownBasic.length === 0;
+
+  const shown = shownFeatured.length + shownBasic.length;
 
   if (shownLine !== null && shownLine !== undefined) {
     shownLine.textContent =
-      shown.length === templates.length
-        ? `${templates.length} cards`
-        : `${shown.length} of ${templates.length} cards`;
+      shown === templates.length
+        ? `${featured.length} featured and ${basic.length} templates`
+        : `${shownFeatured.length} featured and ${shownBasic.length} templates of ${templates.length}`;
   }
 
-  if (emptyState instanceof HTMLElement) emptyState.hidden = shown.length > 0;
+  if (emptyState instanceof HTMLElement) emptyState.hidden = shown > 0;
 };
 
 filterBox?.replaceChildren(...filters);
 
-results?.replaceChildren(...[...groups.values()].map((each) => each.section));
+results?.replaceChildren(featuredPart, basicPart);
 
 show();
 

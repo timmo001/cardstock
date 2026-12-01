@@ -314,6 +314,7 @@ const templateListCommand = Command.make(
       all.map((each) =>
         [
           each.id,
+          each.featured === undefined ? "template" : "featured",
           each.category,
           each.tone,
           each.spec.design,

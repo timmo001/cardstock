@@ -8,7 +8,9 @@
  */
 import {
   type Card,
+  hasCracker,
   type Media,
+  openingOf,
   openWholeCardUrl,
   pictureMedia,
   webAddress,
@@ -17,9 +19,10 @@ import {
   backdropOf,
   type Picture,
   showBackdrop,
+  stagesOf,
 } from "@timmo001/cardstock-card/render";
 import { soundBoard } from "@timmo001/cardstock-card/sounds";
-import { fadeIn } from "@timmo001/groundwork-ui";
+import { fadeIn, getStorage } from "@timmo001/groundwork-ui";
 import { Effect, Exit, Option, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { cardMusic } from "./card-store.ts";
@@ -54,6 +57,35 @@ const filesOf = (card: Card) =>
   Effect.all([pictures(pictureMedia(card)), cardMusic(card)], {
     concurrency: "unbounded",
   }).pipe(Effect.map(([images, track]) => ({ card, images, track })));
+
+const keptKey = "cardstock:kept";
+const keptAtMost = 200;
+const storage = getStorage();
+
+// Anyone can edit what's kept, so it's read back through a schema
+const Kept = Schema.Array(Schema.String);
+
+const keptList = () =>
+  Option.getOrElse(
+    Schema.decodeUnknownOption(Kept)(storage.get(keptKey)),
+    (): readonly string[] => [],
+  );
+
+/**
+ * A fingerprint of this card's link: the start of its fragment's SHA-256,
+ * so the cards someone has opened are known on this device without keeping
+ * a single link, which would open its card for anyone who read it.
+ */
+const fingerprint = Effect.promise(async () => {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(location.hash),
+  );
+
+  return [...new Uint8Array(digest).slice(0, 16)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+});
 
 /** The card sealed whole in this page's address, which asks the server nothing. */
 const loadCard = Effect.gen(function* () {
@@ -98,7 +130,23 @@ const program = Effect.gen(function* () {
       Effect.map((exit) => (Exit.isSuccess(exit) ? exit.value : undefined)),
     );
 
-    yield* playCard(page, canvas, card, { images, sounds });
+    // A card opened here before rests open when it's come back to, as one
+    // kept on the mantelpiece does, with Back to go through it again
+    const print = yield* fingerprint;
+    const order = stagesOf(openingOf(card), hasCracker(card));
+    const rests = order.includes("open") ? "open" : (order.at(-1) ?? "full");
+    const kept = keptList().includes(print);
+
+    yield* playCard(page, canvas, card, {
+      images,
+      sounds,
+      at: kept ? rests : undefined,
+      onStage: (stage) => {
+        if (stage !== rests || keptList().includes(print)) return;
+
+        storage.set(keptKey, [print, ...keptList()].slice(0, keptAtMost));
+      },
+    });
 
     // The card fades in where its envelope's skeleton stood
     loading?.setAttribute("hidden", "");

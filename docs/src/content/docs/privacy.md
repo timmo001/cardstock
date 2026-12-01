@@ -51,6 +51,9 @@ them anywhere:
 - the cards you've made, under **Cards**
 - whether cards play sound, and Auto, Light or Dark
 - how you left the Browse filters
+- which cards you've opened, so one you come back to rests open: each as a
+  fingerprint of its link, never the link itself, which would open the card
+  for anyone who read it
 
 **Edit a copy** passes the card to the editor in the tab's session storage,
 which goes when the tab closes. Clearing the site's data in your browser

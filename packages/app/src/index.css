@@ -466,16 +466,73 @@ body.viewing gw-page {
   gap: var(--gw-space-2);
 }
 
-/* A file's row: its thumbnail, what it is and where it sits, and its menu */
+/* A file's row: the whole of it a button that swaps what it holds, then
+   its tools and remove at the end */
 .card-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--gw-space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gw-space-2);
   align-items: center;
   padding: var(--gw-space-2);
   background: var(--gw-color-surface-low);
   border: var(--gw-border-width, 1px) solid var(--gw-color-border-quiet);
   border-radius: var(--gw-radius-control-inner, 12px);
+}
+
+.card-row-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--gw-space-3);
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--gw-radius-sm, 8px);
+}
+
+.card-row:has(.card-row-main:hover) {
+  background: var(--gw-color-surface-raised);
+}
+
+.card-row-main:focus-visible {
+  outline: 2px solid var(--gw-color-accent);
+  outline-offset: 2px;
+}
+
+.card-row-tools {
+  display: flex;
+  gap: var(--gw-space-1);
+  align-items: center;
+}
+
+/* A picture's own settings, under its row */
+.card-row-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gw-space-2);
+}
+
+.card-row-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gw-space-2) var(--gw-space-4);
+  padding-inline: var(--gw-space-2);
+}
+
+.card-row-setting {
+  display: flex;
+  gap: var(--gw-space-2);
+  align-items: center;
+}
+
+.card-row-setting-name {
+  font-size: var(--gw-font-size-s, 0.875rem);
+  color: var(--gw-color-text-secondary);
 }
 
 .card-thumb {

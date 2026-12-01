@@ -100,7 +100,6 @@ import {
   phArrowDown,
   phArrowLeft,
   phArrowUp,
-  phDotsThreeVertical,
   phDownloadSimple,
   phEnvelopeSimple,
   phImage,
@@ -912,42 +911,59 @@ const thumbOf = (media: Media) => {
 };
 
 /** One row of a list: the file's thumbnail, what it is and where, and its menu. */
-const rowOf = (
-  media: Media,
-  where: string,
-  items: readonly MenuItem[],
-  onSelect: (value: string, menu: HTMLElement) => void,
-) => rowFor(describeMedia(media), thumbOf(media), where, items, onSelect);
+/** What a row does: swap what it holds, remove it, and any controls of its own. */
+interface RowActions {
+  /** What a press on the row swaps, such as "Change the picture". */
+  readonly swap: string;
+  readonly onSwap: (row: HTMLElement) => void;
+  /** What the remove button says, such as "Remove the picture". */
+  readonly remove: string;
+  readonly onRemove: () => void;
+  /** Buttons beside remove, such as moving a picture up or down. */
+  readonly tools?: readonly HTMLElement[];
+  /** Settings under the row, such as how a picture sits. */
+  readonly settings?: readonly HTMLElement[];
+}
 
-/** A row from its name, thumbnail, where it is and its menu. */
+const rowOf = (media: Media, where: string, actions: RowActions) =>
+  rowFor(describeMedia(media), thumbOf(media), where, actions);
+
+/** A small icon button for a row, named for what it does. */
+const rowButton = (label: string, icon: string, onPress: () => void) => {
+  const button = h("gw-button", {
+    class: "card-row-tool",
+    label,
+    icon,
+    labels: "hide",
+    appearance: "plain",
+    variant: "neutral",
+    size: "small",
+  });
+
+  button.addEventListener("click", onPress);
+
+  return button;
+};
+
+/**
+ * A row from its name, thumbnail and where it is. The whole row is a button
+ * that swaps what it holds; remove and its own tools sit at its end, and its
+ * settings under it.
+ */
 const rowFor = (
   name: string,
   thumb: HTMLElement,
   where: string,
-  items: readonly MenuItem[],
-  onSelect: (value: string, menu: HTMLElement) => void,
+  actions: RowActions,
 ) => {
-  const menu = h("gw-menu-button", {
-    class: "card-row-menu",
-    label: `Options for ${name}`,
-    icon: phDotsThreeVertical,
-    labels: "hide",
-    appearance: "plain",
-  });
-
-  if (menu instanceof GwMenuButton) menu.items = [...items];
-
-  menu.addEventListener("select", (event) => {
-    if (!(event instanceof CustomEvent)) return;
-
-    const value: unknown = event.detail?.value;
-
-    if (isText(value)) onSelect(value, menu);
-  });
-
-  return h(
-    "div",
-    { class: "card-row", role: "listitem" },
+  const main = h(
+    "button",
+    {
+      type: "button",
+      class: "card-row-main",
+      "aria-label": `${name}. ${actions.swap}`,
+      title: actions.swap,
+    },
     thumb,
     h(
       "span",
@@ -955,20 +971,42 @@ const rowFor = (
       h("span", { class: "card-row-name" }, name),
       h("span", { class: "card-row-where" }, where),
     ),
-    menu,
   );
+
+  main.addEventListener("click", () => {
+    actions.onSwap(main);
+  });
+
+  const row = h(
+    "div",
+    { class: "card-row", role: "listitem" },
+    main,
+    h(
+      "span",
+      { class: "card-row-tools" },
+      ...(actions.tools ?? []),
+      rowButton(actions.remove, phTrash, actions.onRemove),
+    ),
+  );
+
+  return actions.settings === undefined || actions.settings.length === 0
+    ? row
+    : h(
+        "div",
+        { class: "card-row-group", role: "listitem" },
+        row,
+        h("div", { class: "card-row-settings" }, ...actions.settings),
+      );
 };
 
-/** The items every row's menu ends with. */
-const changeItems = (kind: string): readonly MenuItem[] => [
-  {
-    value: "change",
-    label: "Change the address",
-    icon: phLinkSimple,
-    separator: true,
-  },
-  { value: "remove", label: `Remove the ${kind}`, icon: phTrash },
-];
+/** A setting under a row: its label and its control, side by side. */
+const rowSetting = (label: string, control: HTMLElement) =>
+  h(
+    "label",
+    { class: "card-row-setting" },
+    h("span", { class: "card-row-setting-name" }, label),
+    control,
+  );
 
 /**
  * A picture's row. The list shows the top one first: it lies over the ones
@@ -978,91 +1016,128 @@ const changeItems = (kind: string): readonly MenuItem[] => [
 const pictureRow = (list: PictureList, item: Item, index: number) => {
   const items = pictures[list];
 
-  const fits = PictureFit.literals.map((fit): MenuItem => ({
-    value: `fit:${fit}`,
-    label: fitLabels[fit],
-    description: placeNames[item.on][fit],
-    checked: item.fit === fit,
-    group: "Sits",
-  }));
+  /** Changes this picture, if it's still in the list, and shows it. */
+  const update = (change: (at: number) => boolean) => {
+    const at = items.indexOf(item);
 
-  const sides =
-    list === "inside"
-      ? (["left", "right"] as const).map((on): MenuItem => ({
-          value: `on:${on}`,
-          label: pageNames[on],
-          checked: item.on === on,
-          group: "Page",
-        }))
-      : [];
+    if (at === -1 || !change(at)) return;
 
-  const order: readonly MenuItem[] =
+    showProblem(undefined);
+    showLists();
+    changed();
+  };
+
+  // How it sits, and on which page inside
+  const fit = h("gw-select", {
+    class: "card-row-fit",
+    label: "Sits",
+    "label-hidden": "",
+    size: "small",
+  });
+
+  if (fit instanceof GwSelect) {
+    fit.options = PictureFit.literals.map((each) => ({
+      value: each,
+      label: fitLabels[each],
+      description: placeNames[item.on][each],
+    }));
+    fit.value = item.fit;
+  }
+
+  fit.addEventListener("change", () => {
+    const picked = PictureFit.literals.find(
+      (each) => fit instanceof GwSelect && each === fit.value,
+    );
+
+    update((at) => {
+      if (picked === undefined) return false;
+
+      items[at] = { ...item, fit: picked };
+
+      return true;
+    });
+  });
+
+  const page = h("gw-segmented", {
+    class: "card-row-page",
+    label: "Page",
+    size: "small",
+  });
+
+  if (page instanceof GwSegmented) {
+    page.options = (["left", "right"] as const).map((on) => ({
+      value: on,
+      label: pageNames[on],
+    }));
+    page.value = item.on;
+  }
+
+  page.addEventListener("change", () => {
+    const on =
+      page instanceof GwSegmented && page.value === "right" ? "right" : "left";
+
+    update((at) => {
+      if (item.media.kind === "video" && hasVideo(on, item)) {
+        showProblem(
+          "That page already plays a video, and a page plays one at a time.",
+        );
+
+        return false;
+      }
+
+      items[at] = { ...item, on };
+
+      return true;
+    });
+  });
+
+  /** Swaps it with the one above or below, as it lies on the card. */
+  const move = (by: number) => () => {
+    update((at) => {
+      const other = items[at + by];
+
+      if (other === undefined) return false;
+
+      items[at + by] = item;
+      items[at] = other;
+
+      return true;
+    });
+  };
+
+  const order =
     items.length < 2
       ? []
       : [
-          {
-            value: "forward",
-            label: "Bring forward",
-            icon: phArrowUp,
-            disabled: index === items.length - 1,
-            separator: true,
-          },
-          {
-            value: "back",
-            label: "Send back",
-            icon: phArrowDown,
-            disabled: index === 0,
-          },
+          ...(index === items.length - 1
+            ? []
+            : [rowButton("Bring forward", phArrowUp, move(1))]),
+          ...(index === 0
+            ? []
+            : [rowButton("Send back", phArrowDown, move(-1))]),
         ];
 
-  return rowOf(
-    item.media,
-    placeNames[item.on][item.fit],
-    [...fits, ...sides, ...order, ...changeItems("picture")],
-    (value, menu) => {
-      const at = items.indexOf(item);
-
-      if (at === -1) return;
-
-      if (value.startsWith("fit:")) {
-        const fit = PictureFit.literals.find((each) => `fit:${each}` === value);
-
-        if (fit !== undefined) items[at] = { ...item, fit };
-      } else if (value.startsWith("on:")) {
-        const on = value === "on:right" ? "right" : "left";
-
-        if (item.media.kind === "video" && hasVideo(on, item)) {
-          showProblem(
-            "That page already plays a video, and a page plays one at a time.",
-          );
-
-          return;
-        }
-
-        items[at] = { ...item, on };
-      } else if (value === "forward" || value === "back") {
-        const to = value === "forward" ? at + 1 : at - 1;
-        const other = items[to];
-
-        if (other === undefined) return;
-
-        items[to] = item;
-        items[at] = other;
-      } else if (value === "change") {
-        askAddress({ list, item }, menu);
-
-        return;
-      } else if (value === "remove") {
-        // A background that shares this picture keeps it
+  return rowOf(item.media, placeNames[item.on][item.fit], {
+    swap: "Change the picture",
+    onSwap: (row) => {
+      askAddress({ list, item }, row);
+    },
+    remove: "Remove the picture",
+    onRemove: () => {
+      // A background that shares this picture keeps it
+      update((at) => {
         items.splice(at, 1);
         prunePictures();
-      }
 
-      showProblem(undefined);
-      showLists();
-      changed();
+        return true;
+      });
     },
-  );
+    tools: order,
+    settings: [
+      rowSetting("Sits", fit),
+      ...(list === "inside" ? [rowSetting("Page", page)] : []),
+    ],
+  });
 };
 
 /** The background's or the music's row, which holds one file at most. */
@@ -1074,19 +1149,19 @@ const singleRow = (list: "background" | "music", media: Media) =>
       : laidItems().some((item) => item.media.id === media.id)
         ? "Behind the card, as on the card"
         : "Filling the page behind the card",
-    changeItems(list),
-    (value, menu) => {
-      if (value === "change") {
-        askAddress({ list }, menu);
+    {
+      swap: list === "music" ? "Change the track" : "Change the background",
+      onSwap: (row) => {
+        askAddress({ list }, row);
+      },
+      remove: list === "music" ? "Remove the track" : "Remove the background",
+      onRemove: () => {
+        if (list === "music") music = undefined;
+        else background = undefined;
 
-        return;
-      }
-
-      if (list === "music") music = undefined;
-      else background = undefined;
-
-      showLists();
-      changed();
+        showLists();
+        changed();
+      },
     },
   );
 
@@ -1327,7 +1402,7 @@ const importAbc = async (text: string) => {
   return undefined;
 };
 
-/** The tune's row: its name, what it's played on, and its menu. */
+/** The tune's row: its name and what it's played on; a press picks another. */
 const tuneRow = (playing: Tune) => {
   const thumb = h("span", { class: "card-thumb", "aria-hidden": "true" });
 
@@ -1339,20 +1414,18 @@ const tuneRow = (playing: Tune) => {
     `On the ${instrumentNames[playing.instrument].toLowerCase()}, ${
       play === undefined ? "once the card is open" : playWhere[play]
     }`,
-    [
-      {
-        value: "remove",
-        label: "Remove the tune",
-        icon: phTrash,
+    {
+      swap: "Pick another tune",
+      onSwap: () => {
+        if (tunePicker instanceof GwSelect) tunePicker.show();
       },
-    ],
-    (value) => {
-      if (value === "remove") {
+      remove: "Remove the tune",
+      onRemove: () => {
         tune = undefined;
         play = undefined;
         showLists();
         changed();
-      }
+      },
     },
   );
 };

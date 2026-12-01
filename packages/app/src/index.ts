@@ -65,7 +65,8 @@ connectPwa(config);
 
 /**
  * The app's own pages, by path, each with its section, the app bar link it
- * sits under and its code.
+ * sits under and its code. Browse is the home page, so anything else falls
+ * back to it.
  */
 const pages = [
   {
@@ -75,10 +76,10 @@ const pages = [
     load: () => import("./editor.ts"),
   },
   {
-    matches: (path: string) => path === "/browse",
-    section: "browse",
-    nav: "browse",
-    load: () => import("./browse.ts"),
+    matches: (path: string) => path === "/cards",
+    section: "cards",
+    nav: "cards",
+    load: () => import("./cards.ts"),
   },
   {
     matches: (path: string) => path === "/settings",
@@ -94,9 +95,9 @@ const pages = [
   },
   {
     matches: () => true,
-    section: "cards",
-    nav: "cards",
-    load: () => import("./cards.ts"),
+    section: "browse",
+    nav: "browse",
+    load: () => import("./browse.ts"),
   },
 ] as const;
 

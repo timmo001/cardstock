@@ -25,16 +25,18 @@ copy on your device, and the one you were sent stays as it is.
 
 The app has:
 
-- **Cards:** the cards you've made on this device. They stay in this
-  browser and are sent nowhere; each one goes out only as its link.
-- **Browse:** ready-made cards in two parts. **Featured** shows off every
-  setup a card can have, grouped by what it does: pop-up books, 3D scenes,
-  crackers, pop-ups, tunes played by hand, and the ways to open and sizes.
-  Each has a line on what it does and a badge for every part of it.
-  **Templates** are plain cards for every occasion, grouped by occasion,
-  each with its tone and tune. A filters sidebar narrows both by occasion,
-  tone (funny, cheeky, punny, dry, heartfelt or sweet) and design, and stays
-  as you left it. **Shuffle** starts a new card picked at random.
+- **Browse,** the home page: ready-made cards in two parts. **Featured**
+  shows off every setup a card can have, grouped by what it does: pop-up
+  books, 3D scenes, crackers, pop-ups, tunes played by hand, and the ways to
+  open and sizes. Each has a line on what it does and a badge for every part
+  of it. **Templates** are plain cards for every occasion, grouped by
+  occasion, each with its tone and tune. A filters sidebar narrows both by
+  occasion, tone (funny, cheeky, punny, dry, heartfelt or sweet) and design,
+  and stays as you left it. **Shuffle** starts a new card picked at random,
+  and **New card** a blank one.
+- **My cards:** the cards you've made on this device. They stay in this
+  browser and are sent nowhere; each one goes out only as its link. **New
+  card** starts one here too.
 - **Card:** a live preview, which plays just as the card's link does and
   stays where it is while you edit, with what a tap does next under it and
   Envelope, Front and Inside to move it between stages, beside the occasion and four panels, one open at a

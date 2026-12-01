@@ -2114,7 +2114,7 @@ const program = async () => {
       }
 
       dirty.dispose();
-      location.assign("/");
+      location.assign("/cards");
     });
   });
 

@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Cardstock's page: your cards, and the viewer that opens one from its
-     link. The script fills the page in. -->
+<!-- Cardstock's page: Browse, your cards, the editor, and the viewer that
+     opens a card from its link. The script fills the page in. -->
 <html lang="en" data-gw-theme="cardstock">
   <head>
     <meta charset="UTF-8" />
@@ -36,10 +36,10 @@
         Cardstock
       </a>
       <gw-button variant="neutral" appearance="plain"
-        ><a href="./" data-nav="cards">Cards</a></gw-button
+        ><a href="./" data-nav="browse">Browse</a></gw-button
       >
       <gw-button variant="neutral" appearance="plain"
-        ><a href="browse" data-nav="browse">Browse</a></gw-button
+        ><a href="cards" data-nav="cards">My cards</a></gw-button
       >
       <!-- One theme, so only the modes show -->
       <gw-theme-picker
@@ -60,7 +60,7 @@
     <gw-page>
       <gw-stack class="cards" hidden>
         <gw-page-header
-          heading="Cards"
+          heading="My cards"
           description="The cards you've made on this device. They stay here; each one goes out as its link."
         >
           <gw-button slot="actions" class="cards-new" href="cards/new"
@@ -72,8 +72,8 @@
           Make one here, or open a card's link and edit a copy.
         </gw-empty-state>
       </gw-stack>
-      <!-- Browse, at /browse: featured cards by what they do, then the
-           templates by occasion, with filters -->
+      <!-- Browse, the home page at / and /browse: featured cards by what
+           they do, then the templates by occasion, with filters -->
 
       <gw-stack class="browse" hidden>
         <gw-page-header
@@ -86,6 +86,9 @@
             href="cards/new?shuffle"
             appearance="outlined"
             >Shuffle</gw-button
+          >
+          <gw-button slot="actions" class="browse-new" href="cards/new"
+            >New card</gw-button
           >
         </gw-page-header>
         <div class="browse-layout">
@@ -121,11 +124,11 @@
           <gw-button
             slot="start"
             class="card-back"
-            href="./"
+            href="cards"
             variant="neutral"
             appearance="plain"
             labels="hide"
-            >All cards</gw-button
+            >My cards</gw-button
           >
           <gw-button
             slot="actions"
@@ -428,7 +431,7 @@
           </form>
         </div>
         <gw-empty-state class="card-missing" hidden>
-          <gw-button slot="actions" href="./">See your cards</gw-button>
+          <gw-button slot="actions" href="cards">See your cards</gw-button>
         </gw-empty-state>
         <gw-dialog class="card-delete-dialog" heading="Delete this card?">
           <p>

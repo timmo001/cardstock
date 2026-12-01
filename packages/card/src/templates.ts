@@ -7,15 +7,17 @@
  * share them, and a card made from one is an ordinary card, so changing a
  * template later changes no one's card.
  */
-import type {
-  CardSizeValue,
-  DesignIdValue,
-  EffectIdValue,
-  OpeningValue,
-  PaletteIdValue,
-  PlayIdValue,
-  PopUpIdValue,
-  SceneIdValue,
+import {
+  artIds,
+  type ArtIdValue,
+  type CardSizeValue,
+  type DesignIdValue,
+  type EffectIdValue,
+  type OpeningValue,
+  type PaletteIdValue,
+  type PlayIdValue,
+  type PopUpIdValue,
+  type SceneIdValue,
 } from "./registry.ts";
 import type { Card } from "./schema.ts";
 import type { Tone } from "./shuffle.ts";
@@ -57,6 +59,8 @@ interface Words<Id extends DesignIdValue> {
   readonly tone?: Tone;
   readonly design: Id;
   readonly palette?: PaletteIdValue<Id>;
+  /** The artwork on its front; one picked steadily from the template's id without it. */
+  readonly art?: ArtIdValue<Id>;
   readonly effect: EffectIdValue;
   readonly title: string;
   readonly message: string;
@@ -94,7 +98,23 @@ type Extras = {
       | "cracker"
       | "joke"
       | "palette"
+      | "art"
   ]?: Card[Key];
+};
+
+/**
+ * An artwork for a template that doesn't name one, picked from its id so
+ * it's the same every time, and the design's racks vary along their length.
+ */
+const artFor = (id: string, design: DesignIdValue) => {
+  const own: readonly string[] = artIds[design];
+
+  // Ids are plain ASCII, so each character code is one letter
+  let sum = 0;
+
+  for (let index = 0; index < id.length; index++) sum += id.charCodeAt(index);
+
+  return own.length < 2 ? undefined : own[sum % own.length];
 };
 
 const template = <Id extends DesignIdValue>(
@@ -146,6 +166,10 @@ const template = <Id extends DesignIdValue>(
 
   if (words.palette !== undefined) extras.palette = words.palette;
 
+  const art = words.art ?? artFor(id, words.design);
+
+  if (art !== undefined) extras.art = art;
+
   const made = {
     id,
     name,
@@ -163,6 +187,7 @@ export const templates: readonly Template[] = [
   template("christmas-wreath", "Wreath", "Seasonal", {
     occasion: "Christmas",
     design: "christmas",
+    art: "wreath",
     effect: "snow",
     title: "Merry Christmas",
     message:
@@ -1091,6 +1116,7 @@ export const templates: readonly Template[] = [
     tune: "silent-night",
   }),
   template("christmas-teacher", "For a teacher", "Seasonal", {
+    art: "star",
     occasion: "Christmas",
     tone: "sweet",
     design: "christmas",

@@ -37,6 +37,9 @@ import {
   toneNames,
   tones,
   DesignId,
+  artIds,
+  artOf,
+  type ArtIdValue,
   paletteIds,
   type PaletteIdValue,
   type InstrumentIdValue,
@@ -374,10 +377,43 @@ const showPalettes = () => {
   if (kept !== undefined) picker.value = kept;
 };
 
+const artNames = {
+  wreath: "Wreath",
+  tree: "Engraved tree",
+  baubles: "Hanging baubles",
+  star: "Star of rays",
+  snowfall: "Snowfall",
+  confetti: "Confetti",
+  rings: "Linked rings",
+  sprigs: "Sprigs",
+} satisfies { readonly [Id in ArtIdValue]: string };
+
+/**
+ * Fills the Artwork picker with the chosen design's artworks, keeping the
+ * choice where the design has it, and hides it for a design with only one.
+ */
+const showArts = () => {
+  const design = field("design")?.value ?? "";
+  const picker = field("art");
+
+  if (!isDesignId(design) || !(picker instanceof GwSelect)) return;
+
+  const ids: readonly ArtIdValue[] = artIds[design];
+  const kept = ids.find((id) => id === picker.value) ?? ids[0];
+
+  picker.options = ids.map((id) => ({ value: id, label: artNames[id] }));
+
+  if (kept !== undefined) picker.value = kept;
+
+  picker.toggleAttribute("hidden", ids.length < 2);
+};
+
 interface Fields {
   readonly occasion: string;
   readonly design: string;
   readonly palette: string;
+  /** The front's artwork, one of the design's. */
+  readonly art: string;
   readonly effect: string;
   readonly size: string;
   readonly opening: string;
@@ -399,6 +435,7 @@ const fieldNames = [
   "occasion",
   "design",
   "palette",
+  "art",
   "effect",
   "size",
   "opening",
@@ -427,6 +464,7 @@ const readFields = (): Fields => {
     occasion: value("occasion").trim(),
     design: value("design"),
     palette: value("palette"),
+    art: value("art"),
     effect: value("effect"),
     size: value("size"),
     opening: value("opening"),
@@ -458,18 +496,25 @@ const writeFields = (fields: Fields) => {
 
   showSlip();
 
-  // The colourways depend on the design, so they're filled once it's set
+  // The colourways and artworks depend on the design, so they're filled
+  // once it's set
   showPalettes();
+  showArts();
 
   const picker = field("palette");
 
   if (picker !== undefined) picker.value = fields.palette;
+
+  const artPicker = field("art");
+
+  if (artPicker !== undefined) artPicker.value = fields.art;
 };
 
 const fieldsOf = (card: Card): Fields => ({
   occasion: card.occasion,
   design: card.design,
   palette: card.palette ?? paletteIds[card.design][0],
+  art: artOf(card),
   effect: card.effect,
   size: sizeOf(card),
   opening:
@@ -525,10 +570,20 @@ const cardOf = (fields: Fields, occasion?: string) => {
     ? paletteIds[fields.design][0]
     : undefined;
 
-  const coloured =
+  const tinted =
     fields.palette === "" || fields.palette === own
       ? spec
       : { ...spec, palette: fields.palette };
+
+  // So is its first artwork
+  const ownArt = isDesignId(fields.design)
+    ? artIds[fields.design][0]
+    : undefined;
+
+  const coloured =
+    fields.art === "" || fields.art === ownArt
+      ? tinted
+      : { ...tinted, art: fields.art };
 
   // Portrait is how a card without a size shows, so it's left unnamed too
   const sized =
@@ -1789,6 +1844,7 @@ const program = async () => {
     occasion: "",
     design: "any",
     palette: paletteIds.any[0],
+    art: artIds.any[0],
     effect: "sparkle",
     size: cardSizes[0],
     opening: openings[0],
@@ -2494,8 +2550,12 @@ for (const select of form?.querySelectorAll("gw-select") ?? []) {
       ],
     }));
 
-    // The colourways follow the design, keeping the choice where it can
-    select.addEventListener("change", showPalettes);
+    // The colourways and artworks follow the design, keeping the choice
+    // where they can
+    select.addEventListener("change", () => {
+      showPalettes();
+      showArts();
+    });
   }
 
   if (select.name === "effect") {
@@ -2529,5 +2589,7 @@ for (const select of form?.querySelectorAll("gw-select") ?? []) {
 }
 
 showPalettes();
+
+showArts();
 
 await program();

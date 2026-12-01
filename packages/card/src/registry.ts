@@ -29,6 +29,30 @@ export const paletteIds = {
 export type PaletteIdValue<Id extends DesignIdValue = DesignIdValue> =
   (typeof paletteIds)[Id][number];
 
+/**
+ * Each design's artworks for its front, the first its own, so a card made
+ * before there was a choice keeps the front it had. A card names one with
+ * `art`, or takes the first without it.
+ */
+export const artIds = {
+  christmas: ["wreath", "tree", "baubles", "star", "snowfall"],
+  birthday: ["confetti"],
+  anniversary: ["rings"],
+  any: ["sprigs"],
+} as const satisfies {
+  readonly [Id in DesignIdValue]: readonly [string, ...string[]];
+};
+
+export type ArtIdValue<Id extends DesignIdValue = DesignIdValue> =
+  (typeof artIds)[Id][number];
+
+/** The artwork a card's front is drawn with: the one it names, or its design's first. */
+export const artOf = <Id extends DesignIdValue>(card: {
+  readonly design: Id;
+  readonly art?: string | undefined;
+}): ArtIdValue<Id> =>
+  artIds[card.design].find((id) => id === card.art) ?? artIds[card.design][0];
+
 /** The card's size, the first the one a card without `size` takes. */
 export const cardSizes = ["portrait", "landscape", "square", "tall"] as const;
 

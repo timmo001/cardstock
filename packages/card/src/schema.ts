@@ -8,6 +8,7 @@
 import { Effect, Match, Schema } from "effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import {
+  artIds,
   cardSizes,
   designIds,
   effectIds,
@@ -166,6 +167,8 @@ export const Card = Schema.Struct({
   design: DesignId,
   /** One of the design's colourways, such as `red` for Christmas; its first without it. */
   palette: Schema.optionalKey(Schema.String),
+  /** The artwork on its front, one of the design's, such as `tree` for Christmas; its first without it. */
+  art: Schema.optionalKey(Schema.String),
   /** The card's size: portrait, landscape, square or tall; `portrait` without it. */
   size: Schema.optionalKey(CardSize),
   /**
@@ -254,6 +257,14 @@ export const Card = Schema.Struct({
       : {
           path: ["palette"],
           issue: `The ${card.design} design comes in ${paletteIds[card.design].join(", ")}`,
+        },
+  ),
+  Schema.makeFilter((card) =>
+    card.art === undefined || artIds[card.design].some((id) => id === card.art)
+      ? undefined
+      : {
+          path: ["art"],
+          issue: `The ${card.design} design's artworks are ${artIds[card.design].join(", ")}`,
         },
   ),
   Schema.makeFilter((card) =>

@@ -43,8 +43,9 @@ The app has:
 - **Card:** a live preview, which plays just as the card's link does and
   stays where it is while you edit, with what a tap does next under it and
   Envelope, Front and Inside to move it between stages, beside the occasion and four panels, one open at a
-  time and all closed when the page opens: **Design** (design, colours,
-  effect, size and how it opens), **Front** (its title and pictures),
+  time and all closed when the page opens: **Design** (design, colours, the
+  artwork on the front where the design has a choice, effect, size and how
+  it opens), **Front** (its title and pictures),
   **Inside** (who it's to, the message, who it's from and pictures) and
   **Background and music** (the background behind the card, music and Links
   on the back). **Shuffle** under the occasion picks a new design, colourway,

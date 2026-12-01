@@ -1,19 +1,15 @@
 /**
- * Christmas: deep green stock inside a fine foil frame, a line-drawn foil
- * wreath with red berries and a bow, and the title set in Fraunces italic.
- * Cream pages inside, and a red envelope lined in green printed with gold.
+ * Christmas: deep green stock with a choice of foil artwork on the front (a
+ * line-drawn wreath, an engraved tree, hanging baubles, a star of rays, or
+ * snow over hills), and the title set in Fraunces italic where the artwork
+ * places it. Cream pages inside, and a red envelope lined in green printed
+ * with gold.
  */
+import { artOf } from "../registry.ts";
 import { cardFonts } from "../render/fonts.ts";
+import { christmasArt } from "./christmas-art.ts";
 import { defineDesign } from "./define.ts";
-import {
-  bow,
-  flourish,
-  frame,
-  pattern,
-  sprig,
-  star,
-  wreath,
-} from "./ornaments.ts";
+import { flourish, frame, pattern, sprig, star } from "./ornaments.ts";
 import {
   back,
   framePictures,
@@ -72,60 +68,20 @@ export const christmas = defineDesign({
 
     const picture = frontPicture(front, build);
 
-    foiled(front, colours.foil, (paint) => frame(paint, front, unit * 0.055));
+    // The card's artwork places its own title; with pictures instead, they
+    // sit in the fine frame with the title under them
+    const place = picture.ornaments
+      ? christmasArt[artOf({ design: "christmas", art: build.card.art })](
+          front,
+          build,
+        )
+      : { top: 0.68, size: 0.105, flourish: true };
 
-    if (picture.ornaments) {
-      const middle = { x: width / 2, y: height * 0.37 };
-      const radius = unit * 0.25;
+    if (!picture.ornaments) {
+      foiled(front, colours.foil, (paint) => frame(paint, front, unit * 0.055));
+    }
 
-      // Ink first: the leaves in three greens and the bow in red ribbon
-      wreath(front.colour, middle.x, middle.y, radius, 24, [
-        "#2f6d4f",
-        "#3d7f5d",
-        "#255a41",
-      ]);
-
-      front.colour.fillStyle = colours.accent;
-      front.colour.strokeStyle = colours.accent;
-      bow(
-        front.colour,
-        middle.x,
-        middle.y + radius * 1.05,
-        radius * 0.42,
-        true,
-      );
-
-      // Then the foil outlines over them; the wreath is seeded, so this pass
-      // lays the leaves out the same way and returns the same berry spots
-      let berries: [number, number][] = [];
-
-      foiled(front, colours.foil, (paint) => {
-        berries = wreath(paint, middle.x, middle.y, radius, 24);
-        bow(paint, middle.x, middle.y + radius * 1.05, radius * 0.42);
-        star(paint, middle.x, middle.y, radius * 0.16);
-      });
-
-      // Berries are printed in red ink, three to a cluster
-      front.colour.fillStyle = colours.accent;
-
-      for (const [x, y] of berries) {
-        for (const [dx, dy] of [
-          [0, 0],
-          [0.9, 0.5],
-          [0.1, 1],
-        ] as const) {
-          front.colour.beginPath();
-          front.colour.arc(
-            x + dx * unit * 0.012,
-            y + dy * unit * 0.012,
-            unit * 0.009,
-            0,
-            Math.PI * 2,
-          );
-          front.colour.fill();
-        }
-      }
-    } else if (picture.framed.length > 0) {
+    if (picture.framed.length > 0) {
       framePictures(
         front,
         build,
@@ -141,15 +97,17 @@ export const christmas = defineDesign({
     }
 
     const end = title(front, build, {
-      top: picture.framed.length === 0 ? height * 0.66 : height * 0.68,
-      largest: Math.round(unit * 0.105),
+      top: height * place.top,
+      largest: Math.round(unit * place.size),
       italic: true,
       weight: 400,
     });
 
-    foiled(front, colours.foil, (paint) =>
-      flourish(paint, width / 2, end + unit * 0.06, unit * 0.3),
-    );
+    if (place.flourish) {
+      foiled(front, colours.foil, (paint) =>
+        flourish(paint, width / 2, end + unit * 0.06, unit * 0.3),
+      );
+    }
 
     // Inside left: cream, with a small sprig low down
     fill(insideLeft, colours.inside);

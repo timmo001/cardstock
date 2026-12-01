@@ -111,6 +111,10 @@ An `art` picks the artwork on the front, one of its design's:
 Without one, the card takes the design's first, so a card made before there
 was a choice keeps its front.
 
+An `on` gives the day the card is for, as `YYYY-MM-DD`, such as `2026-12-25`.
+Its envelope then wears a foil postmark with the date. Without one, the card
+is for any day.
+
 A `size` sets the card's shape: `portrait`, `landscape`, `square` or `tall`.
 Without one, the card is portrait. The design lays itself out to suit, and a
 still of a wide card lies on its side.

@@ -437,6 +437,8 @@ interface Fields {
   readonly footnote: string;
   /** The words on the cracker's slip, or empty for a built-in joke. */
   readonly joke: string;
+  /** The day it's for, as `YYYY-MM-DD`, or empty for any day. */
+  readonly on: string;
 }
 
 const fieldNames = [
@@ -453,6 +455,7 @@ const fieldNames = [
   "message",
   "from",
   "joke",
+  "on",
 ] as const satisfies ReadonlyArray<keyof Fields>;
 
 const field = (name: keyof Fields) => {
@@ -483,6 +486,7 @@ const readFields = (): Fields => {
     message: value("message"),
     from: value("from"),
     joke: value("joke"),
+    on: value("on"),
     footnote: footnoteSwitch()?.checked === true ? "on" : "",
   };
 };
@@ -537,6 +541,7 @@ const fieldsOf = (card: Card): Fields => ({
   from: card.inside.from,
   footnote: card.footnote === true ? "on" : "",
   joke: card.joke ?? "",
+  on: card.on ?? "",
 });
 
 const toCard = Schema.decodeUnknownOption(Card);
@@ -605,7 +610,10 @@ const cardOf = (fields: Fields, occasion?: string) => {
       ? sized
       : { ...sized, opening: fields.opening };
 
-  const opening = fields.cracker === "on" ? { ...opens, cracker: true } : opens;
+  const cracked = fields.cracker === "on" ? { ...opens, cracker: true } : opens;
+
+  // A card for any day leaves its date out
+  const opening = fields.on === "" ? cracked : { ...cracked, on: fields.on };
 
   // The Pop-up list holds the 3D scenes too, which a card names as `scene`
   const isScene = sceneIds.some((id) => id === fields.popUp);
@@ -1864,6 +1872,7 @@ const program = async () => {
     from: "",
     footnote: "",
     joke: "",
+    on: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,

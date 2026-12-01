@@ -27,6 +27,7 @@ import {
   type PaintedFace,
   type PaintedFaces,
 } from "../designs/faces.ts";
+import { foiled } from "../designs/paint.ts";
 import type { Dimensions } from "../size.ts";
 import { facePaper, plainPaper } from "./paper.ts";
 import { mixed } from "./pop-up.ts";
@@ -166,11 +167,94 @@ const paintFlap = (envelope: Envelope, colour: string) => {
   return face;
 };
 
+const months = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
+
+/**
+ * The bottom flap's outside: its colour, and for a card that's for a day, a
+ * round foil postmark low on the right with the date in it, and wavy lines
+ * running off to the left, as a sorting office stamps one. The flap's
+ * texture spans the whole envelope, so the mark lands where it's drawn.
+ */
+const paintPocket = (
+  envelope: Envelope,
+  colours: Colours,
+  font: string,
+  on: string,
+) => {
+  const face = blankFace(
+    1024,
+    Math.round((1024 * envelope.height) / envelope.width),
+  );
+
+  const { width, height } = face;
+  const [year, month, day] = on.split("-");
+  const x = width * 0.62;
+  const y = height * 0.77;
+  const radius = width * 0.085;
+
+  face.colour.fillStyle = colours.envelope;
+  face.colour.fillRect(0, 0, width, height);
+
+  foiled(face, colours.foil, (paint) => {
+    paint.lineWidth = radius * 0.05;
+
+    for (const ring of [1, 0.8]) {
+      paint.beginPath();
+      paint.arc(x, y, radius * ring, 0, Math.PI * 2);
+      paint.stroke();
+    }
+
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+    paint.font = `600 ${radius * 0.34}px ${font}`;
+    paint.fillText(
+      `${Number(day)} ${months[Number(month) - 1] ?? ""}`,
+      x,
+      y - radius * 0.14,
+    );
+    paint.font = `500 ${radius * 0.26}px ${font}`;
+    paint.fillText(year ?? "", x, y + radius * 0.24);
+
+    // The cancellation: four waves running off to the left
+    paint.lineWidth = radius * 0.04;
+
+    for (let line = 0; line < 4; line++) {
+      const along = y - radius * 0.45 + line * radius * 0.3;
+
+      paint.beginPath();
+
+      for (let step = 0; step <= 40; step++) {
+        const at = x - radius * 1.15 - (step / 40) * width * 0.26;
+
+        paint.lineTo(at, along + Math.sin(step * 0.6) * radius * 0.07);
+      }
+
+      paint.stroke();
+    }
+  });
+
+  return face;
+};
+
 export const buildStage = (
   design: Design,
   colours: Colours,
   faces: PaintedFaces,
   card: Dimensions,
+  on?: string,
 ): Stage => {
   const envelope = envelopeFor(card);
   const { left, right, top, bottom } = edges(envelope);
@@ -350,7 +434,13 @@ export const buildStage = (
         0.05,
       ),
     ),
-    [envelopeEdge, outside, outside],
+    [
+      envelopeEdge,
+      on === undefined
+        ? outside
+        : painted(paintPocket(envelope, colours, design.fonts.display, on)),
+      outside,
+    ],
   );
 
   const flapCut = outline(flapCorners(envelope), 0.01);

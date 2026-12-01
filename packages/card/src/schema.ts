@@ -169,6 +169,13 @@ export const Card = Schema.Struct({
   palette: Schema.optionalKey(Schema.String),
   /** The artwork on its front, one of the design's, such as `tree` for Christmas; its first without it. */
   art: Schema.optionalKey(Schema.String),
+  /**
+   * The day it's for, as `YYYY-MM-DD`, such as `2026-12-25`: its envelope
+   * wears a foil postmark with the date. Without it, the card is for any day.
+   */
+  on: Schema.optionalKey(
+    Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u)),
+  ),
   /** The card's size: portrait, landscape, square or tall; `portrait` without it. */
   size: Schema.optionalKey(CardSize),
   /**

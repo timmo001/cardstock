@@ -183,7 +183,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = VSMShadowMap;
 
-  const stage = buildStage(design, colours, faces, size);
+  const stage = buildStage(design, colours, faces, size, card.on);
   const environment = roomLight(renderer);
 
   stage.scene.environment = environment.texture;

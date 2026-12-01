@@ -8,12 +8,8 @@
  * so a drag can turn it about its middle once it's open.
  */
 import {
-  BackSide,
-  BoxGeometry,
-  BufferGeometry,
+  type BufferGeometry,
   DirectionalLight,
-  Float32BufferAttribute,
-  FrontSide,
   Group,
   HemisphereLight,
   type Material,
@@ -33,9 +29,17 @@ import {
 } from "../designs/faces.ts";
 import type { Dimensions } from "../size.ts";
 import { facePaper, plainPaper } from "./paper.ts";
+import { mixed } from "./pop-up.ts";
+import { outline, paperSheet, roundedRectangle } from "./sheet.ts";
 
 /** How thick the card's stock is, in scene units. */
 export const thickness = 0.006;
+
+/** How round the card's corners are, in scene units: just softened. */
+const cardCorner = 0.014;
+
+/** How thick the envelope's paper is, a little thinner than the card. */
+const envelopeThickness = 0.0025;
 
 /** Where the closed flap and the open one sit, in front of and behind the card. */
 export const flapDepth = { closed: 0.022, open: -0.02 } as const;
@@ -83,44 +87,6 @@ const edges = (envelope: Envelope) => ({
   bottom: -envelope.height / 2,
 });
 
-/**
- * A flat piece of paper from its corners and the triangles between them,
- * each anticlockwise from the front. Its texture spans the envelope's width,
- * and `height` from `base` up.
- */
-const flat = (
-  envelope: Envelope,
-  corners: readonly (readonly [number, number])[],
-  triangles: readonly (readonly [number, number, number])[],
-  base: number,
-  height: number,
-) => {
-  const { left } = edges(envelope);
-  const geometry = new BufferGeometry();
-
-  geometry.setAttribute(
-    "position",
-    new Float32BufferAttribute(
-      corners.flatMap(([x, y]) => [x, y, 0]),
-      3,
-    ),
-  );
-  geometry.setAttribute(
-    "uv",
-    new Float32BufferAttribute(
-      corners.flatMap(([x, y]) => [
-        (x - left) / envelope.width,
-        (y - base) / height,
-      ]),
-      2,
-    ),
-  );
-  geometry.setIndex(triangles.flat());
-  geometry.computeVertexNormals();
-
-  return geometry;
-};
-
 /** The flap's outline: straight sides meeting in a softly rounded point. */
 const flapCorners = (envelope: Envelope) => {
   const { left, right } = edges(envelope);
@@ -152,53 +118,6 @@ const flapCorners = (envelope: Envelope) => {
   corners.push([left, 0]);
 
   return corners;
-};
-
-/** Triangles fanning out from the first corner, for a convex outline. */
-const fan = (count: number) =>
-  Array.from(
-    { length: count - 2 },
-    (_, index) => [0, index + 1, index + 2] as const,
-  );
-
-/** The back of the envelope as it's seen: its colour, with the folded seams. */
-const paintPocket = (envelope: Envelope, colour: string) => {
-  const face = blankFace(
-    1024,
-    Math.round((1024 * envelope.height) / envelope.width),
-  );
-
-  const { colour: paint, width, height } = face;
-  const seam = height * 0.47;
-
-  paint.fillStyle = colour;
-  paint.fillRect(0, 0, width, height);
-
-  // The bottom flap lies over the sides: a soft shadow along its edges
-  const shade = paint.createLinearGradient(
-    0,
-    seam - height * 0.04,
-    0,
-    seam + height * 0.1,
-  );
-
-  shade.addColorStop(0, "rgba(0, 0, 0, 0)");
-  shade.addColorStop(1, "rgba(0, 0, 0, 0.07)");
-  paint.fillStyle = shade;
-  paint.beginPath();
-  paint.moveTo(0, height);
-  paint.lineTo(width / 2, seam);
-  paint.lineTo(width, height);
-  paint.fill();
-  paint.strokeStyle = "rgba(0, 0, 0, 0.22)";
-  paint.lineWidth = 3;
-  paint.beginPath();
-  paint.moveTo(0, height);
-  paint.lineTo(width / 2, seam);
-  paint.lineTo(width, height);
-  paint.stroke();
-
-  return face;
 };
 
 /**
@@ -321,25 +240,32 @@ export const buildStage = (
   backdrop.receiveShadow = true;
   scene.add(backdrop);
 
-  // The card: the page with the message, and the cover on its hinge
+  // The card: the page with the message, and the cover on its hinge, each
+  // a sheet of stock with softly rounded corners and edges
   const edge = plain(colours.inside);
-  const panel = new BoxGeometry(card.width, card.height, thickness);
+
+  const panel = paperSheet(
+    roundedRectangle(card.width, card.height, cardCorner),
+    thickness,
+    {
+      area: {
+        left: -card.width / 2,
+        bottom: -card.height / 2,
+        width: card.width,
+        height: card.height,
+      },
+    },
+  );
 
   geometries.push(panel);
 
   const page = new Mesh(panel, [
-    edge,
-    edge,
-    edge,
     edge,
     painted(faces.insideRight),
     painted(faces.back),
   ]);
 
   const cover = new Mesh(panel, [
-    edge,
-    edge,
-    edge,
     edge,
     painted(faces.front),
     painted(faces.insideLeft),
@@ -356,85 +282,111 @@ export const buildStage = (
   cardGroup.add(page, hinge);
   turn.add(cardGroup);
 
-  // The envelope: its lined inside, the pocket with a V cut, and the flap
-  const backGeometry = flat(
-    envelope,
-    [
-      [left, bottom],
-      [right, bottom],
-      [right, top],
-      [left, top],
-    ],
-    [
-      [0, 1, 2],
-      [0, 2, 3],
-    ],
+  // The envelope, folded as a real one is: its lined back, the two side
+  // flaps folded in, the bottom flap over them, and the top flap, each a
+  // sheet of its own that shades the ones under it
+  const whole = {
+    left,
     bottom,
-    envelope.height,
+    width: envelope.width,
+    height: envelope.height,
+  };
+
+  const sheet = (cut: Parameters<typeof paperSheet>[0], area = whole) => {
+    const geometry = paperSheet(cut, envelopeThickness, { area });
+
+    geometries.push(geometry);
+
+    return geometry;
+  };
+
+  const envelopeEdge = plain(colours.envelope);
+  const outside = plain(colours.envelope);
+  // The side flaps sit a shade darker under the bottom one, as folded paper does
+  const folded = plain(mixed(colours.envelope, "#000000", 0.06));
+
+  const back = new Mesh(
+    sheet(roundedRectangle(envelope.width, envelope.height, 0.012)),
+    [envelopeEdge, painted(faces.liner), outside],
   );
 
-  const pocketGeometry = flat(
-    envelope,
+  // The side flaps reach just past the middle, tapering to a blunt point,
+  // so the top and bottom flaps always lie over them and nothing shows
+  // between; the right one sits a hair above the left where they overlap
+  const reach = envelope.width * 0.04;
+
+  const sides = ([-1, 1] as const).map((side) => {
+    const flap = new Mesh(
+      sheet(
+        outline(
+          [
+            [side * envelope.width * 0.5, top],
+            [side * envelope.width * 0.5, bottom],
+            [-side * reach, bottom * 0.45],
+            [-side * reach, top * 0.55],
+          ],
+          0.04,
+        ),
+      ),
+      [envelopeEdge, folded, outside],
+    );
+
+    flap.position.z = side < 0 ? 0.011 : 0.0125;
+
+    return flap;
+  });
+
+  // The bottom flap rises to a soft point just below the middle
+  const bottomFlap = new Mesh(
+    sheet(
+      outline(
+        [
+          [left, bottom],
+          [right, bottom],
+          [right * 0.12, -envelope.height * 0.02],
+          [0, envelope.height * 0.01],
+          [left * 0.12, -envelope.height * 0.02],
+        ],
+        0.05,
+      ),
+    ),
+    [envelopeEdge, outside, outside],
+  );
+
+  const flapCut = outline(flapCorners(envelope), 0.01);
+
+  // The top flap: its lining towards +z, which faces the pocket while it's
+  // shut, and its outside towards -z
+  const flap = new Mesh(
+    sheet(flapCut, {
+      left,
+      bottom: 0,
+      width: envelope.width,
+      height: envelope.flap,
+    }),
     [
-      [left, bottom],
-      [right, bottom],
-      [right, top],
-      // The V's point rises past the flap's rounded tip, so the flap overlaps
-      // the pocket and nothing shows between them
-      [0, envelope.height * 0.1],
-      [left, top],
+      envelopeEdge,
+      painted(faces.liner),
+      painted(paintFlap(envelope, colours.envelope)),
     ],
-    [
-      [0, 1, 3],
-      [1, 2, 3],
-      [0, 3, 4],
-    ],
-    bottom,
-    envelope.height,
   );
 
-  const outline = flapCorners(envelope);
-
-  const flapGeometry = flat(
-    envelope,
-    outline,
-    fan(outline.length),
-    0,
-    envelope.flap,
-  );
-
-  geometries.push(backGeometry, pocketGeometry, flapGeometry);
-
-  const back = new Mesh(backGeometry, painted(faces.liner));
-
-  const pocket = new Mesh(
-    pocketGeometry,
-    painted(paintPocket(envelope, colours.envelope)),
-  );
-
-  // The flap's outside faces away from it while it's closed, so it's the back side
-  const flapOutside = new Mesh(
-    flapGeometry,
-    painted(paintFlap(envelope, colours.envelope), BackSide),
-  );
-
-  const flapLining = new Mesh(flapGeometry, painted(faces.liner, FrontSide));
   const flapHinge = new Group();
   const envelopeGroup = new Group();
 
   back.position.z = -0.016;
-  pocket.position.z = 0.016;
+  bottomFlap.position.z = 0.016;
 
   // Every piece of paper casts a soft shadow on the ones behind it
-  for (const mesh of [page, cover, back, pocket, flapOutside, flapLining]) {
+  for (const mesh of [page, cover, back, ...sides, bottomFlap, flap]) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
   }
 
-  flapHinge.add(flapOutside, flapLining);
+  flapHinge.add(flap);
   flapHinge.position.set(0, top, flapDepth.closed);
   flapHinge.rotation.x = Math.PI;
-  envelopeGroup.add(back, pocket, flapHinge);
+  envelopeGroup.add(back, ...sides, bottomFlap, flapHinge);
 
   // Sealed: the card sits in the pocket, a little below the envelope's top
   turn.position.y = -0.05;

@@ -149,6 +149,19 @@ run = "pitchfork start docs"
 description = "Stop the background docs dev server"
 run = "pitchfork stop docs"
 
+# Blender's own Python breaks with mise's Python first on PATH, so it runs
+# with the system's PATH. The blender MCP server in opencode.json talks to it.
+[tasks."blender:setup"]
+description = "Install and enable the MCP for Blender add-on, in step with opencode.json"
+run = [
+  "uvx --python 3.11 mcp-for-blender@2.2.7 install-addon --addons-dir \"$(env PATH=/usr/local/bin:/usr/bin:/bin blender -b --factory-startup --python-expr \"import bpy; print('ADDONS=' + bpy.utils.user_resource('SCRIPTS', path='addons', create=True))\" 2>/dev/null | sed -n 's/^ADDONS=//p')\"",
+  "env PATH=/usr/local/bin:/usr/bin:/bin blender -b --python-expr \"import bpy; bpy.ops.preferences.addon_enable(module='blender_mcp'); bpy.ops.wm.save_userpref()\"",
+]
+
+[tasks.blender]
+description = "Open Blender in the background, its MCP server starting with it"
+run = "env PATH=/usr/local/bin:/usr/bin:/bin setsid -f blender"
+
 [tasks.check]
 description = "Lint, type-check, verify formatting and check the docs"
 depends = ["lint", "typecheck", "format:check", "docs:check"]

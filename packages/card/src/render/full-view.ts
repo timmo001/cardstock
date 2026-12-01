@@ -19,7 +19,7 @@ import {
   VideoTexture,
 } from "three/webgpu";
 import type { Build } from "../designs/define.ts";
-import { paintFullView } from "../designs/full.ts";
+import { measureWords, paintFullView } from "../designs/full.ts";
 import { leadPicture, placedVideo } from "../designs/paint.ts";
 
 /** How far in front of the camera the sheet hangs. */
@@ -43,14 +43,30 @@ const footRoom = 120;
 /** How far a popover keeps from the view's edges, in CSS pixels. */
 const margin = 24;
 
+/** How many lines a note's message takes before its words are set smaller. */
+const noteLines = 16;
+
+/** A canvas only for measuring words, never drawn. */
+const measuring = new OffscreenCanvas(1, 1).getContext("2d");
+
 /**
  * Where a popover's note sits on a `width` by `height` view, in the same
  * units, its middle from the view's middle: low down, out of the scene's
- * way, across a phone and in the lower right corner of a wider screen.
+ * way, across a phone and on the right of a wider screen. Its words stay
+ * one easy size, and it grows upwards as tall as they need; only a message
+ * too long for the whole view is set smaller.
  */
-const panelFor = (width: number, height: number) => {
+const panelFor = (width: number, height: number, build: Build) => {
   const wide = Math.min(width - margin * 2, 480);
-  const tall = Math.min(height * 0.46, wide * 0.78);
+
+  const words =
+    measuring === null
+      ? undefined
+      : measureWords(measuring, build, wide, wide * 0.9, noteLines);
+
+  const room = height - footRoom - margin * 2;
+  const needs = words === undefined ? wide * 0.78 : words.blockHeight / 0.82;
+  const tall = Math.min(Math.max(needs, wide * 0.45), room);
   const roomy = width >= 760;
 
   return {
@@ -124,7 +140,7 @@ export const buildFullView = (
 
   const fit = (width: number, height: number, pixelRatio: number) => {
     const panel = popover
-      ? panelFor(width, height)
+      ? panelFor(width, height, build)
       : { wide: width, tall: height, x: 0, y: 0 };
 
     const scale = Math.min(
@@ -155,7 +171,13 @@ export const buildFullView = (
       build,
       canvas.width,
       canvas.height,
-      popover ? { backing: popoverBacking, unit: canvas.width * 0.9 } : {},
+      popover
+        ? {
+            backing: popoverBacking,
+            unit: canvas.width * 0.9,
+            lines: noteLines,
+          }
+        : {},
     );
     colourMap.dispose();
     colourMap = next;

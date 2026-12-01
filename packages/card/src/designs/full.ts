@@ -11,6 +11,64 @@ import { cover, fitText, leadPicture, wrap } from "./paint.ts";
 const wash = 0.42;
 
 /**
+ * Measures the words for a full view `width` wide, set from `size`, the
+ * message taking up to `lines` lines: their sizes, lines and how tall the
+ * whole block is, so a note can be made tall enough for them.
+ */
+export const measureWords = (
+  paint: Paint,
+  build: Build,
+  width: number,
+  size: number,
+  lines = 9,
+) => {
+  const { card, fonts } = build;
+  const across = Math.min(width * 0.84, size * 0.92);
+
+  const titleSize = fitText(paint, card.front.title, {
+    font: (pixels) => `600 ${pixels}px ${fonts.display}`,
+    largest: Math.round(size * 0.07),
+    width: across,
+    lines: 2,
+  });
+
+  const titleLines =
+    card.front.title === "" ? [] : wrap(paint, card.front.title, across);
+
+  const toSize = Math.round(size * 0.065);
+
+  const messageSize = fitText(paint, card.inside.message, {
+    font: (pixels) => `500 ${pixels}px ${fonts.hand}`,
+    largest: Math.round(size * 0.085),
+    width: across,
+    lines,
+  });
+
+  const messageLines = wrap(paint, card.inside.message, across);
+  const fromSize = Math.round(size * 0.075);
+  const titleHeight = titleLines.length * titleSize * 1.15;
+  const gap = size * 0.07;
+
+  const blockHeight =
+    (titleHeight === 0 ? 0 : titleHeight + gap) +
+    (card.inside.to === undefined ? 0 : toSize * 1.5) +
+    messageLines.length * messageSize * 1.25 +
+    fromSize * 1.9;
+
+  return {
+    column: across,
+    titleSize,
+    titleLines,
+    toSize,
+    messageSize,
+    messageLines,
+    fromSize,
+    gap,
+    blockHeight,
+  };
+};
+
+/**
  * Paints the full view over a `width` by `height` canvas. The inside picture
  * fills it, or the front's; without either, it's the card's paper, or left
  * clear over a page background so that shows through.
@@ -28,6 +86,8 @@ export const paintFullView = (
      * size gives; they shrink from it only as far as they must to fit.
      */
     readonly unit?: number;
+    /** How many lines the message can take before it's set smaller; 9 without it. */
+    readonly lines?: number;
   } = {},
 ) => {
   const { card, colours, fonts } = build;
@@ -89,52 +149,10 @@ export const paintFullView = (
   paint.shadowColor = onPicture ? "rgb(0 0 0 / 0.45)" : "transparent";
   paint.shadowBlur = onPicture ? unit * 0.02 : 0;
 
-  // The words, measured first so the block sits in the middle, at `size`
-  const measure = (size: number) => {
-    const across = Math.min(width * 0.84, size * 0.92);
+  const lines = options.lines ?? 9;
 
-    const titleSize = fitText(paint, card.front.title, {
-      font: (pixels) => `600 ${pixels}px ${fonts.display}`,
-      largest: Math.round(size * 0.07),
-      width: across,
-      lines: 2,
-    });
-
-    const titleLines =
-      card.front.title === "" ? [] : wrap(paint, card.front.title, across);
-
-    const toSize = Math.round(size * 0.065);
-
-    const messageSize = fitText(paint, card.inside.message, {
-      font: (pixels) => `500 ${pixels}px ${fonts.hand}`,
-      largest: Math.round(size * 0.085),
-      width: across,
-      lines: 9,
-    });
-
-    const messageLines = wrap(paint, card.inside.message, across);
-    const fromSize = Math.round(size * 0.075);
-    const titleHeight = titleLines.length * titleSize * 1.15;
-    const gap = size * 0.07;
-
-    const blockHeight =
-      (titleHeight === 0 ? 0 : titleHeight + gap) +
-      (card.inside.to === undefined ? 0 : toSize * 1.5) +
-      messageLines.length * messageSize * 1.25 +
-      fromSize * 1.9;
-
-    return {
-      column: across,
-      titleSize,
-      titleLines,
-      toSize,
-      messageSize,
-      messageLines,
-      fromSize,
-      gap,
-      blockHeight,
-    };
-  };
+  const measure = (size: number) =>
+    measureWords(paint, build, width, size, lines);
 
   // As large as asked, then smaller only as far as it takes to fit
   let fitted = measure(unit);

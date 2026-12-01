@@ -24,9 +24,7 @@ import {
   newCardId,
   type OpeningValue,
   openings,
-  type ArrivalValue,
-  arrivals,
-  arrivalOf,
+  hasCracker,
   newMediaId,
   openWholeCardUrl,
   PictureFit,
@@ -152,6 +150,18 @@ const footnoteSwitch = () => {
   return found instanceof GwSwitch ? found : undefined;
 };
 
+/** Whether a cracker lies beside the envelope. */
+const crackerSwitch = () => {
+  const found = form?.querySelector(".card-cracker");
+
+  return found instanceof GwSwitch ? found : undefined;
+};
+
+/** Shows the cracker slip's words only while there's a cracker to hold them. */
+const showSlip = () => {
+  field("joke")?.toggleAttribute("hidden", crackerSwitch()?.checked !== true);
+};
+
 /**
  * The editor's lists: the front's pictures, the inside's (on the left or
  * the right page), and the one background and track.
@@ -243,11 +253,6 @@ const openingNames = {
   "pop-up": "A pop-up book",
   world: "A 3D world",
 } satisfies { readonly [Id in OpeningValue]: string };
-
-const arrivalNames = {
-  envelope: "An envelope",
-  cracker: "A cracker, with a joke",
-} satisfies { readonly [Id in ArrivalValue]: string };
 
 const popUpNames = {
   tree: "Christmas tree",
@@ -371,8 +376,8 @@ interface Fields {
   readonly effect: string;
   readonly size: string;
   readonly opening: string;
-  /** What it arrives in: an envelope or a cracker. */
-  readonly arrives: string;
+  /** `on` when a cracker lies beside the envelope. */
+  readonly cracker: string;
   /** The pop-up scene's id, or empty for none. */
   readonly popUp: string;
   readonly title: string;
@@ -381,7 +386,7 @@ interface Fields {
   readonly from: string;
   /** `on` when the back lists the web addresses the files load from. */
   readonly footnote: string;
-  /** The cracker's joke, or empty for a built-in one. */
+  /** The words on the cracker's slip, or empty for a built-in joke. */
   readonly joke: string;
 }
 
@@ -392,7 +397,6 @@ const fieldNames = [
   "effect",
   "size",
   "opening",
-  "arrives",
   "popUp",
   "title",
   "to",
@@ -421,7 +425,7 @@ const readFields = (): Fields => {
     effect: value("effect"),
     size: value("size"),
     opening: value("opening"),
-    arrives: value("arrives"),
+    cracker: crackerSwitch()?.checked === true ? "on" : "",
     popUp: value("popUp"),
     title: value("title"),
     to: value("to"),
@@ -443,6 +447,12 @@ const writeFields = (fields: Fields) => {
 
   if (footnote !== undefined) footnote.checked = fields.footnote === "on";
 
+  const cracker = crackerSwitch();
+
+  if (cracker !== undefined) cracker.checked = fields.cracker === "on";
+
+  showSlip();
+
   // The colourways depend on the design, so they're filled once it's set
   showPalettes();
 
@@ -461,7 +471,7 @@ const fieldsOf = (card: Card): Fields => ({
     card.opening === undefined || card.opening === "cracker"
       ? openings[0]
       : card.opening,
-  arrives: arrivalOf(card),
+  cracker: hasCracker(card) ? "on" : "",
   popUp: card.scene ?? card.popUp ?? "",
   title: card.front.title,
   to: card.inside.to ?? "",
@@ -521,16 +531,13 @@ const cardOf = (fields: Fields, occasion?: string) => {
       ? coloured
       : { ...coloured, size: fields.size };
 
-  // And a card that opens as a card, from an envelope
+  // And a card that opens as a card, with no cracker
   const opens =
     fields.opening === "" || fields.opening === openings[0]
       ? sized
       : { ...sized, opening: fields.opening };
 
-  const opening =
-    fields.arrives === "" || fields.arrives === arrivals[0]
-      ? opens
-      : { ...opens, arrives: fields.arrives };
+  const opening = fields.cracker === "on" ? { ...opens, cracker: true } : opens;
 
   // The Pop-up list holds the 3D scenes too, which a card names as `scene`
   const isScene = sceneIds.some((id) => id === fields.popUp);
@@ -571,8 +578,8 @@ const cardOf = (fields: Fields, occasion?: string) => {
   const footed =
     fields.footnote === "on" ? { ...scored, footnote: true } : scored;
 
-  // A joke of the sender's own, kept whatever the opening, so it's there
-  // if they switch to a cracker
+  // The slip's own words, kept with the cracker off, so they're there if
+  // it's switched back on
   const noted =
     fields.joke.trim() === ""
       ? footed
@@ -711,6 +718,7 @@ const makeBoard = async (track: string, wanted: Playing) => {
 };
 
 const stageNames = {
+  cracker: "Cracker",
   sealed: "Envelope",
   out: "Front",
   open: "Inside",
@@ -721,12 +729,9 @@ const stageNames = {
 const showStages = (own: readonly CardStage[]) => {
   if (!(stagePicker instanceof GwSegmented)) return;
 
-  // A cracker comes in place of the envelope
-  const cracked = readFields().arrives === "cracker";
-
   stagePicker.options = own.map((stage) => ({
     value: stage,
-    label: cracked && stage === "sealed" ? "Cracker" : stageNames[stage],
+    label: stageNames[stage],
   }));
 
   showStage();
@@ -1762,7 +1767,7 @@ const program = async () => {
     effect: "sparkle",
     size: cardSizes[0],
     opening: openings[0],
-    arrives: arrivals[0],
+    cracker: "",
     popUp: "",
     title: "",
     to: "",
@@ -1855,6 +1860,7 @@ const program = async () => {
 
   form?.addEventListener("input", changed);
   form?.addEventListener("change", changed);
+  crackerSwitch()?.addEventListener("change", showSlip);
 
   for (const add of page?.querySelectorAll("gw-button.card-add") ?? []) {
     add.addEventListener("click", () => {
@@ -2257,7 +2263,8 @@ const program = async () => {
         effect: input.effect ?? now.effect,
         size: input.size ?? now.size,
         opening: input.opening ?? now.opening,
-        arrives: input.arrives ?? now.arrives,
+        cracker:
+          input.cracker === undefined ? now.cracker : input.cracker ? "on" : "",
         popUp:
           input.popUp === undefined
             ? now.popUp
@@ -2452,13 +2459,6 @@ for (const select of form?.querySelectorAll("gw-select") ?? []) {
     select.options = openings.map((id) => ({
       value: id,
       label: openingNames[id],
-    }));
-  }
-
-  if (select.name === "arrives") {
-    select.options = arrivals.map((id) => ({
-      value: id,
-      label: arrivalNames[id],
     }));
   }
 

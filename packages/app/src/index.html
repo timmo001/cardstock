@@ -203,10 +203,25 @@
                       <gw-select name="palette" label="Colours"></gw-select>
                       <gw-select name="effect" label="Effect"></gw-select>
                       <gw-select name="size" label="Size"></gw-select>
-                      <gw-select name="arrives" label="Arrives in"></gw-select>
-                      <gw-select name="opening" label="Opens into"></gw-select>
+                      <gw-select name="opening" label="Opens"></gw-select>
                       <gw-select name="popUp" label="Pop-up"></gw-select>
                     </gw-row>
+                    <gw-setting-row
+                      heading="A cracker"
+                      description="Lies beside the envelope, pulled first with a bang for the slip inside."
+                    >
+                      <gw-switch
+                        class="card-cracker"
+                        label="A cracker"
+                        label-hidden
+                      ></gw-switch>
+                    </gw-setting-row>
+                    <gw-input
+                      name="joke"
+                      label="On the cracker's slip"
+                      description="A joke, or a line of your own, apart from the message. Leave it empty for one of our jokes."
+                      maxlength="160"
+                    ></gw-input>
                   </div>
                 </gw-expansion>
                 <gw-expansion
@@ -272,12 +287,6 @@
                       name="from"
                       label="From"
                       maxlength="80"
-                    ></gw-input>
-                    <gw-input
-                      name="joke"
-                      label="Cracker joke"
-                      description="For a card that opens out of a cracker. Leave it empty for one of ours."
-                      maxlength="160"
                     ></gw-input>
                     <div class="card-list" data-list="inside">
                       <div class="card-list-head">

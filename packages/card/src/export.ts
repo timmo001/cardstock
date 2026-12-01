@@ -29,7 +29,7 @@ import {
   wholeCard,
 } from "./render/scene.ts";
 import type { Card, Tune } from "./schema.ts";
-import { type CardStage, stagesFor } from "./render/timeline.ts";
+import { type CardStage, stagesOf } from "./render/timeline.ts";
 import {
   loadSound,
   musicOf,
@@ -109,7 +109,13 @@ export const exportTypes = {
 const backdrop = "#221b25";
 
 /** The pauses in a video, in seconds, at each stage on the way through. */
-const holds = { sealed: 0.6, out: 1, open: 1.4, full: 2.5 } as const;
+const holds = {
+  cracker: 0.8,
+  sealed: 0.6,
+  out: 1,
+  open: 1.4,
+  full: 2.5,
+} as const;
 
 /** The pause at the end, on the inside or the full view. */
 const lastHold = 2.5;
@@ -163,11 +169,13 @@ const record = Effect.fnUntraced(function* (
 });
 
 /**
- * When a video's sounds play, in seconds into it: the flap as the envelope
- * starts to open, if it has one, and the cover's sound and the music as the
- * card starts to open, or at once for a card that's only a full view.
+ * When a video's sounds play, in seconds into it: the snap as a cracker's
+ * pulled, if it has one, the flap as the envelope starts to open, if it has
+ * one, and the cover's sound and the music as the card starts to open, or at
+ * once for a card that's only a full view.
  */
 interface Cues {
+  readonly snap: number | undefined;
   readonly flap: number | undefined;
   readonly open: number;
   /** When the music starts: as it opens, or once out of the envelope. */
@@ -180,7 +188,11 @@ const reel = (
   fps: number,
   musicStarts: Card["musicStarts"],
 ) => {
-  const order: readonly CardStage[] = stagesFor[scene.opening];
+  const order: readonly CardStage[] = stagesOf(
+    scene.opening,
+    scene.withCracker,
+  );
+
   const at = (stage: CardStage) => scene.timeline.labels[stage] ?? 0;
 
   // A pause at each stage, then the way to the next, the last held longest
@@ -226,17 +238,18 @@ const reel = (
     clock += part.seconds;
   }
 
-  const second = order[1];
   const opened = order.includes("open") ? "open" : "full";
+  const afterSealed = order[order.indexOf("sealed") + 1];
 
   const flap =
-    order[0] === "sealed" && second !== undefined
-      ? starts.get(second)
+    order.includes("sealed") && afterSealed !== undefined
+      ? starts.get(afterSealed)
       : undefined;
 
   const open = starts.get(opened) ?? 0;
 
   const cues: Cues = {
+    snap: order[0] === "cracker" ? starts.get("sealed") : undefined,
     flap,
     open,
     music: musicStarts === "out" && flap !== undefined ? flap : open,
@@ -285,7 +298,6 @@ const soundtrack = Effect.fnUntraced(function* (
   seconds: number,
   tune: Tune | undefined,
   music: ArrayBuffer | undefined,
-  cracked: boolean,
 ) {
   const context = new OfflineAudioContext(
     2,
@@ -313,16 +325,13 @@ const soundtrack = Effect.fnUntraced(function* (
     source.start(when);
   };
 
-  // A cracker snaps where an envelope's flap would open
-  if (cracked) {
-    play(
-      snapSound(context),
-      cues.flap === undefined ? undefined : cues.flap + 0.25,
-    );
-  } else {
-    play(flap, cues.flap);
-    play(slide, cues.flap === undefined ? undefined : cues.flap + slideDelay);
-  }
+  // A cracker snaps a moment into its pull, before the envelope's opened
+  play(
+    cues.snap === undefined ? undefined : snapSound(context),
+    cues.snap === undefined ? undefined : cues.snap + 0.25,
+  );
+  play(flap, cues.flap);
+  play(slide, cues.flap === undefined ? undefined : cues.flap + slideDelay);
 
   play(open, cues.open);
 
@@ -399,7 +408,6 @@ const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
           frames.seconds,
           card.tune,
           options.music,
-          scene.arrival === "cracker",
         ).pipe(Effect.option);
 
   const audio =

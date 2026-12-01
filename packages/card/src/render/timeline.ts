@@ -3,15 +3,16 @@
  * tap opens the flap, the card slides out and the envelope drops away, to
  * `out`. A second tap opens the cover, to `open`. A card that grows goes on
  * to `full`, its full view; a letter goes from `sealed` straight there, and a
- * page starts there. It only moves the stage's groups and the full view's
+ * page starts there. A card with a cracker starts at `cracker`, the cracker
+ * beside the envelope, and a pull snaps it on to `sealed`. It only moves the stage's groups and the full view's
  * progress, so it runs without a renderer.
  */
 import { gsap } from "gsap";
-import type { ArrivalValue, OpeningValue } from "../registry.ts";
+import type { OpeningValue } from "../registry.ts";
 import { type Dimensions, sizeDimensions } from "../size.ts";
 import { envelopeFor, flapDepth } from "./stage.ts";
 
-export const stages = ["sealed", "out", "open", "full"] as const;
+export const stages = ["cracker", "sealed", "out", "open", "full"] as const;
 
 export type CardStage = (typeof stages)[number];
 
@@ -26,6 +27,18 @@ export const stagesFor = {
 } as const satisfies {
   readonly [Opening in OpeningValue]: readonly [CardStage, ...CardStage[]];
 };
+
+/**
+ * The stages a card that opens as `opening` passes through, with its
+ * cracker pulled first when it has one beside its envelope.
+ */
+export const stagesOf = (
+  opening: OpeningValue,
+  cracker = false,
+): readonly [CardStage, ...CardStage[]] =>
+  cracker && opening !== "page"
+    ? ["cracker", ...stagesFor[opening]]
+    : stagesFor[opening];
 
 interface Movable {
   readonly position: { x: number; y: number; z: number };
@@ -48,8 +61,9 @@ export interface TimelineTargets {
   /** How far a card that opens into a world has dived into it, from 0 to 1. */
   readonly dive?: FullView;
   /**
-   * How far a cracker's gone from pulled to the card out of it, from 0 to 1,
-   * evenly over `cracking` seconds, so its pieces move by the clock.
+   * How far a cracker's gone from pulled to its halves gone and the view
+   * back on the envelope, from 0 to 1, evenly over `cracking` seconds, so
+   * its pieces move by the clock.
    */
   readonly crack?: FullView;
 }
@@ -72,21 +86,21 @@ const unfolding = 2.2;
 /** How long a card takes to dive into its world, in seconds. */
 const diving = 3.2;
 
-/** How long a cracker takes from its pull to the card out of it, in seconds. */
+/** How long a cracker takes from its pull to the view back on the envelope, in seconds. */
 export const cracking = 2.4;
 
 /**
- * The timeline for a card of `size` that opens as `opening`: the card rises
- * by enough to clear its envelope, and the open spread centres by half its
- * width.
+ * The timeline for a card of `size` that opens as `opening`, with a cracker
+ * beside its envelope or not: the card rises by enough to clear its
+ * envelope, and the open spread centres by half its width.
  */
 export const buildTimeline = (
   targets: TimelineTargets,
   size: Dimensions = sizeDimensions.portrait,
   opening: OpeningValue = "card",
-  arrival: ArrivalValue = "envelope",
+  cracker = false,
 ) => {
-  const { turn, full } = targets;
+  const { full } = targets;
   const timeline = gsap.timeline({ paused: true });
 
   if (opening === "page") {
@@ -95,29 +109,21 @@ export const buildTimeline = (
     return timeline.addLabel("full");
   }
 
-  // A cracker snaps, and what's in it comes out of its middle, in place of
-  // an envelope opening; then it opens as it would have
-  if (arrival === "cracker") {
-    timeline.addLabel("sealed");
+  // The cracker's pulled first: it snaps, its slip falls out, and the view
+  // comes back in on the envelope, still sealed
+  if (cracker) {
+    timeline.addLabel("cracker");
 
     if (targets.crack !== undefined) {
       timeline.to(
         targets.crack,
         { progress: 1, duration: cracking, ease: "none" },
-        "sealed",
+        "cracker",
       );
     }
-
-    timeline
-      .to(
-        turn.position,
-        { y: 0, z: 0.2, duration: 1.2, ease: "power2.out" },
-        "sealed+=0.3",
-      )
-      .addLabel("out", `sealed+=${cracking}`);
-  } else {
-    envelopeOpens(timeline, targets, size);
   }
+
+  envelopeOpens(timeline, targets, size);
 
   return opens(timeline, targets, size, opening);
 };
@@ -248,24 +254,32 @@ const opens = (
 
 export type CardTimeline = ReturnType<typeof buildTimeline>;
 
-/** The stage after `current` for a card that opens as `opening`, staying at its last. */
+/**
+ * The stage after `current` for a card that opens as `opening`, with a
+ * cracker or not, staying at its last.
+ */
 export const nextStage = (
   current: CardStage,
   opening: OpeningValue = "card",
+  cracker = false,
 ): CardStage => {
-  const order: readonly CardStage[] = stagesFor[opening];
+  const order: readonly CardStage[] = stagesOf(opening, cracker);
   const last = order.at(-1) ?? current;
   const at = order.indexOf(current);
 
   return at === -1 ? last : (order[at + 1] ?? last);
 };
 
-/** The stage before `current` for a card that opens as `opening`, staying at its first. */
+/**
+ * The stage before `current` for a card that opens as `opening`, with a
+ * cracker or not, staying at its first.
+ */
 export const previousStage = (
   current: CardStage,
   opening: OpeningValue = "card",
+  cracker = false,
 ): CardStage => {
-  const order: readonly CardStage[] = stagesFor[opening];
+  const order: readonly CardStage[] = stagesOf(opening, cracker);
   const at = order.indexOf(current);
 
   return at <= 0 ? (order[0] ?? current) : (order[at - 1] ?? current);

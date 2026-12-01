@@ -24,14 +24,14 @@ import {
 } from "../designs/index.ts";
 import { blankFaces } from "../designs/faces.ts";
 import { effects } from "../effects/index.ts";
-import { arrivalOf, type Card, openingOf } from "../schema.ts";
+import { type Card, hasCracker, openingOf } from "../schema.ts";
 import { type Dimensions, dimensionsOf } from "../size.ts";
 import { backdropOf } from "./backdrop.ts";
 import { roomLight } from "./environment.ts";
 import { loadCardFonts } from "./fonts.ts";
 import { buildFullView } from "./full-view.ts";
 import { particlesFor } from "./particles.ts";
-import { buildStage, thickness } from "./stage.ts";
+import { buildStage, envelopeFor, thickness } from "./stage.ts";
 import {
   buildTimeline,
   cracking,
@@ -90,6 +90,16 @@ export interface Framing {
   readonly width: number;
   readonly height: number;
 }
+
+/** How large a cracker lies beside the envelope; at 1 it's 2 long. */
+const crackerScale = 0.8;
+
+/** Smooth in and out, from 0 to 1. */
+const smoothly = (amount: number) => {
+  const clamped = Math.min(Math.max(amount, 0), 1);
+
+  return clamped * clamped * (3 - 2 * clamped);
+};
 
 /** The most pixels a drawing is rendered at, so a big screen stays smooth. */
 const pixelBudget = 9_000_000;
@@ -243,31 +253,46 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const dive: FullView = { progress: 0 };
   const crack: FullView = { progress: 0 };
 
-  // A page arrives in nothing; anything else in an envelope or a cracker
-  const arrival = opening === "page" ? "envelope" : arrivalOf(card);
+  const withCracker = hasCracker(card);
 
   const timeline = buildTimeline(
     { ...stage, full, dive, crack },
     size,
     opening,
-    arrival,
+    withCracker,
   );
 
-  // A cracker what's in it comes out of, instead of an envelope
-  const cracker =
-    arrival === "cracker"
-      ? buildCracker(
-          colours,
-          design.paper,
-          jokeOf(card),
-          build.fonts.hand,
-          cracking,
-        )
-      : undefined;
+  // A cracker lying beside the envelope, pulled before it's opened
+  const cracker = withCracker
+    ? buildCracker(
+        colours,
+        design.paper,
+        jokeOf(card),
+        build.fonts.hand,
+        cracking,
+      )
+    : undefined;
+
+  /**
+   * Where the envelope and the cracker beside it sit together, across: the
+   * whole width they take and its middle, which the view frames until the
+   * pull.
+   */
+  const together = (() => {
+    const half = envelopeFor(size).width / 2;
+    const reach = crackerScale * 1.05;
+    const middle = half + 0.18 + reach;
+
+    return {
+      middle,
+      width: half + middle + reach,
+      centre: (middle + reach - half) / 2,
+    };
+  })();
 
   if (cracker !== undefined) {
-    cracker.group.position.z = 0.3;
-    stage.envelope.visible = false;
+    cracker.group.scale.setScalar(crackerScale);
+    cracker.group.position.set(together.middle, -0.1, 0.15);
     stage.scene.add(cracker.group);
   }
 
@@ -438,12 +463,24 @@ export const buildCardScene = Effect.fnUntraced(function* (
     const opened = book === undefined ? 0 : stage.hinge.rotation.y / -Math.PI;
     const sway = 0.05 + opened * 0.05;
 
+    // With a cracker beside the envelope, the view stands back to take in
+    // both, and comes in on the envelope once the cracker's pulled
+    const aside =
+      cracker === undefined ? 0 : 1 - smoothly((crack.progress - 0.3) / 0.55);
+
+    const seen =
+      2 * distance * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+
+    const back = Math.max((together.width * 1.12) / seen, 1);
+    const far = distance * (1 + (back - 1) * aside);
+    const lookX = together.centre * aside;
+
     camera.position.set(
-      Math.sin((seconds * 1000) / 1900) * distance * sway,
-      Math.cos((seconds * 1000) / 2700) * distance * 0.025,
-      distance,
+      lookX + Math.sin((seconds * 1000) / 1900) * far * sway,
+      Math.cos((seconds * 1000) / 2700) * far * 0.025,
+      far,
     );
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(lookX, 0, 0);
 
     // The page behind the card steps back from a book lying on the table
     stage.backdrop.position.z = -0.22 - opened * 2;
@@ -452,15 +489,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
     popUp?.tick(seconds);
     book?.tick(seconds);
 
-    // The card grows out of the cracker's middle as it snaps, or, when it
-    // holds just the message, nothing does and the message comes in after
-    if (cracker !== undefined) {
-      cracker.set(crack.progress, seconds);
-      stage.envelope.visible = false;
-      stage.turn.scale.setScalar(
-        opening === "letter" ? 0.0001 : cracker.cardScale(crack.progress),
-      );
-    }
+    cracker?.set(crack.progress, seconds);
 
     toys?.tick(seconds);
 
@@ -645,8 +674,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
     size,
     /** How the card opens, so a viewer knows its stages. */
     opening,
-    /** What it arrives in, so a viewer knows a cracker's pulled. */
-    arrival,
+    /** Whether a cracker lies beside the envelope, pulled at its own stage first. */
+    withCracker,
     fit,
     draw,
     ready,

@@ -11,7 +11,7 @@ import {
   type CardStage,
   nextStage,
   previousStage,
-  stagesFor,
+  stagesOf,
 } from "./timeline.ts";
 import type { Card } from "../schema.ts";
 
@@ -80,9 +80,10 @@ export const mountCard = Effect.fnUntraced(function* (
   // than all at once inside it, which would hold the page up
   yield* scene.ready;
 
-  const order: readonly CardStage[] = stagesFor[opening];
+  const { withCracker } = scene;
+  const order: readonly CardStage[] = stagesOf(opening, withCracker);
 
-  let current: CardStage = stagesFor[opening][0];
+  let current: CardStage = stagesOf(opening, withCracker)[0];
 
   /** Whether this card passes through `stage`, as a card that never opens has no `open`. */
   const ownStage = (stage: CardStage) => order.includes(stage);
@@ -143,7 +144,7 @@ export const mountCard = Effect.fnUntraced(function* (
   };
 
   const advance = () => {
-    const next = nextStage(current, opening);
+    const next = nextStage(current, opening, withCracker);
 
     if (next === current) return current;
 
@@ -159,7 +160,7 @@ export const mountCard = Effect.fnUntraced(function* (
   };
 
   const back = () => {
-    const before = previousStage(current, opening);
+    const before = previousStage(current, opening, withCracker);
 
     if (before === current) return current;
 
@@ -223,7 +224,10 @@ export const mountCard = Effect.fnUntraced(function* (
     const point = onDrawing(event);
 
     // A cracker's joke, once it's out, is thrown away with a tap
-    if (current !== "sealed" && scene.tossJoke(point.across, point.up, clock)) {
+    if (
+      current !== "cracker" &&
+      scene.tossJoke(point.across, point.up, clock)
+    ) {
       press = undefined;
 
       return;
@@ -308,7 +312,7 @@ export const mountCard = Effect.fnUntraced(function* (
     press = undefined;
 
     // A cracker's pulled, by a drag as well as a tap
-    const pulled = scene.arrival === "cracker" && current === "sealed";
+    const pulled = current === "cracker";
 
     if (moved >= tapSlop && !pulled) return;
 

@@ -1,10 +1,11 @@
 /**
- * A Christmas cracker a card comes out of: a paper tube with gathered necks
- * and flared ends in the card's own stock, tone on tone, with a fine foil
- * line at each neck. A pull snaps it in two: the halves fly apart, confetti
- * bursts out, and a slip with a joke on it flutters down below the card,
- * which grows out of the middle. Everything follows `crack`, how far it's
- * gone from pulled to the card being out, so a saved video shows it too.
+ * A Christmas cracker lying beside a card's envelope: a paper tube with
+ * gathered necks and flared ends in the card's own stock, tone on tone, with
+ * a fine foil line at each neck. A pull snaps it in two: the halves fly
+ * apart, confetti bursts out, and a creased slip with the card's joke or
+ * line on it flutters down beside the envelope, to be thrown away with a
+ * tap. Everything follows `crack`, how far it's gone from pulled to its
+ * halves gone, so a saved video shows it too.
  */
 import {
   CanvasTexture,
@@ -42,6 +43,9 @@ const settled = (seed: number) => {
 
 /** Where along a half the pull snaps it, as a share of `crack`. */
 const snapsAt = 0.12;
+
+/** Where the slip comes to rest in the scene, beside the card's lower left. */
+const slipRests = { x: -0.92, y: -0.6, z: 0.4 };
 
 /** The radius of one half at `along`, from the middle (0) to its end (1). */
 const radiusAt = (along: number) => {
@@ -192,10 +196,8 @@ const paintSlip = (joke: string, colours: Colours, hand: string) => {
 
 export interface Cracker {
   readonly group: Group;
-  /** Moves it to `crack` (0 pulled to 1 the card out), at `seconds`. */
+  /** Moves it to `crack` (0 whole to 1 its halves gone), at `seconds`. */
   readonly set: (crack: number, seconds: number) => void;
-  /** How large the card is as it comes out, from 0 to 1. */
-  readonly cardScale: (crack: number) => number;
   /** Throws the joke's slip away if a ray through a press meets it, at `seconds`. */
   readonly toss: (ray: Raycaster, seconds: number) => boolean;
   readonly dispose: () => void;
@@ -307,11 +309,13 @@ export const buildCracker = (
     const since = Math.max(crack - snapsAt, 0) * cracking;
     const snapped = crack > snapsAt;
 
+    // The half nearer the envelope drops away where it is, so it never
+    // crosses it, while the other flies off
     for (const { holder, side } of halves) {
       holder.visible = since < 2;
       holder.position.set(
-        side * (0.02 + tug * 0.05 + since * 1.7),
-        -since * since * 1.1,
+        side * (0.02 + tug * 0.05) + since * (side > 0 ? 1.7 : -0.25),
+        -since * since * (side > 0 ? 1.1 : 1.8),
         0,
       );
       holder.rotation.set(
@@ -336,16 +340,19 @@ export const buildCracker = (
       mesh.rotation.set(spin * out, spin * 0.7 * out, spin * 0.4 * out);
     }
 
-    // The slip flutters out and settles small in the lower left corner,
-    // beside what came out rather than over it, until it's thrown away
+    // The slip flutters out and settles small in the lower left of the
+    // view, beside the envelope and out of the card's way once it opens,
+    // wherever the cracker lay, until it's thrown away
     const fall = smooth((since - 0.2) / 1.3);
+    const across = group.scale.x;
 
     slip.visible = since > 0.2;
-    slip.scale.setScalar(0.3 + fall * 0.15);
+    slip.scale.setScalar((0.3 + fall * 0.15) / across);
     slip.position.set(
-      -0.92 * fall + Math.sin(since * 3) * 0.12 * (1 - fall),
-      -0.6 * fall,
-      0.12 - fall * 0.02,
+      ((slipRests.x - group.position.x) / across) * fall +
+        Math.sin(since * 3) * 0.12 * (1 - fall),
+      ((slipRests.y - group.position.y) / across) * fall,
+      0.12 * (1 - fall) + ((slipRests.z - group.position.z) / across) * fall,
     );
     slip.rotation.set(0, 0, 0.1 + Math.sin(since * 4) * 0.4 * (1 - fall));
 
@@ -367,7 +374,6 @@ export const buildCracker = (
   return {
     group,
     set,
-    cardScale: (crack) => Math.max(smooth((crack - snapsAt) / 0.45), 0.0001),
     toss: (ray, seconds) => {
       if (
         !slip.visible ||

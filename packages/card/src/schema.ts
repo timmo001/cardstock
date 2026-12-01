@@ -8,8 +8,6 @@
 import { Effect, Match, Schema } from "effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import {
-  type ArrivalValue,
-  arrivals,
   cardSizes,
   designIds,
   effectIds,
@@ -175,14 +173,16 @@ export const Card = Schema.Struct({
    * full view of its message), `letter` (straight into the full view, with
    * no card), `page` (the full view, with no card or envelope), `pop-up` (a
    * pop-up book) or `world` (into a 3D scene). `cracker` is how the first
-   * cracker cards said `"arrives": "cracker"`, and opens as `card`.
+   * cracker cards said `"cracker": true`, and opens as `card`.
    */
   opening: Schema.optionalKey(Schema.Literals([...openings, "cracker"])),
   /**
-   * What it arrives in before it opens: `envelope` (without it) or
-   * `cracker`, pulled with a bang and a joke. A page arrives in neither.
+   * A Christmas cracker lying beside the envelope, pulled first with a bang
+   * for the slip inside; the card stays in its envelope. A page has none.
    */
-  arrives: Schema.optionalKey(Schema.Literals(arrivals)),
+  cracker: Schema.optionalKey(Schema.Boolean),
+  /** How cracker cards said `"cracker": true` for a while: `"cracker"` is one. */
+  arrives: Schema.optionalKey(Schema.Literals(["envelope", "cracker"])),
   effect: EffectId,
   /**
    * A pop-up scene in paper layers that stands up from the fold as the card
@@ -195,8 +195,9 @@ export const Card = Schema.Struct({
    */
   scene: Schema.optionalKey(Schema.Literals(sceneIds)),
   /**
-   * The joke on the slip that falls out of a cracker, for a card that
-   * arrives in one; one of the built-in ones without it.
+   * The words on the slip that falls out of the card's cracker, its own and
+   * apart from the message: a joke, or a line of the sender's; one of the
+   * built-in jokes without it.
    */
   joke: Schema.optionalKey(Schema.String),
   front: Schema.Struct({
@@ -299,9 +300,15 @@ export const openingOf = (card: Card): Opening => {
     : card.opening;
 };
 
-/** What `card` arrives in: its own choice, a cracker for the first cracker cards, or an envelope. */
-export const arrivalOf = (card: Card): ArrivalValue =>
-  card.arrives ?? (card.opening === "cracker" ? "cracker" : "envelope");
+/**
+ * Whether `card` has a cracker beside its envelope, however it said so; a
+ * page, with no envelope, never does.
+ */
+export const hasCracker = (card: Card) =>
+  openingOf(card) !== "page" &&
+  (card.cracker === true ||
+    card.arrives === "cracker" ||
+    card.opening === "cracker");
 
 /**
  * What someone reuses from card to card, such as how they sign off or the

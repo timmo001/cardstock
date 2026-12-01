@@ -16,7 +16,13 @@ export {
   type StageDirection,
 } from "./mount.ts";
 
-export { type CardStage, nextStage, stages, stagesFor } from "./timeline.ts";
+export {
+  type CardStage,
+  nextStage,
+  stages,
+  stagesFor,
+  stagesOf,
+} from "./timeline.ts";
 
 export { loadVideo } from "./video.ts";
 

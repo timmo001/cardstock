@@ -7,7 +7,13 @@
 import { describe, expect, test } from "bun:test";
 import { sizeDimensions } from "../size.ts";
 import { flapDepth } from "./stage.ts";
-import { bookTilt, buildTimeline, nextStage, openAngle } from "./timeline.ts";
+import {
+  bookTilt,
+  buildTimeline,
+  nextStage,
+  openAngle,
+  stagesOf,
+} from "./timeline.ts";
 
 const movable = (
   position: { x?: number; y?: number; z?: number } = {},
@@ -123,7 +129,7 @@ describe("timeline", () => {
     expect(targets.full.progress).toBeCloseTo(1);
   });
 
-  test("a cracker snaps, the card comes out, then opens", () => {
+  test("a cracker's pulled first, and the card's still sealed after", () => {
     const crack = { progress: 0 };
     const targets = { ...stage(), crack };
 
@@ -131,35 +137,23 @@ describe("timeline", () => {
       targets,
       sizeDimensions.portrait,
       "card",
-      "cracker",
+      true,
     );
 
-    timeline.seek("out");
+    timeline.seek("sealed");
     expect(crack.progress).toBeCloseTo(1);
-    expect(targets.turn.position.y).toBeCloseTo(0);
+    expect(targets.flap.rotation.x).not.toBeCloseTo(0);
     expect(targets.envelope.position.y).toBe(0);
-    expect(targets.hinge.rotation.y).toBeCloseTo(0);
     timeline.seek("open");
     expect(targets.hinge.rotation.y).toBeCloseTo(openAngle);
-  });
-
-  test("a cracker can hold just the message, or a pop-up book", () => {
-    const letter = { ...stage(), crack: { progress: 0 } };
-
-    buildTimeline(letter, sizeDimensions.portrait, "letter", "cracker").seek(
-      "full",
-    );
-    expect(letter.crack.progress).toBeCloseTo(1);
-    expect(letter.full.progress).toBeCloseTo(1);
-    expect(letter.hinge.rotation.y).toBeCloseTo(0);
-
-    const book = { ...stage(), crack: { progress: 0 } };
-
-    buildTimeline(book, sizeDimensions.portrait, "pop-up", "cracker").seek(
+    expect(stagesOf("card", true)).toEqual([
+      "cracker",
+      "sealed",
+      "out",
       "open",
-    );
-    expect(book.crack.progress).toBeCloseTo(1);
-    expect(book.hinge.rotation.y).toBeCloseTo(-Math.PI);
+    ]);
+    expect(nextStage("cracker", "letter", true)).toBe("sealed");
+    expect(stagesOf("page", true)).toEqual(["full"]);
   });
 
   test("a page starts in its full view", () => {

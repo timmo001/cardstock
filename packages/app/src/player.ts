@@ -6,8 +6,8 @@
  * forward, and the mute button.
  */
 import {
-  arrivalOf,
   type Card,
+  hasCracker,
   openingOf,
   type PlayIdValue,
   type PopUpIdValue,
@@ -18,7 +18,7 @@ import {
   mountCard,
   nextStage,
   type Picture,
-  stagesFor,
+  stagesOf,
 } from "@timmo001/cardstock-card/render";
 import { slideDelay, type SoundBoard } from "@timmo001/cardstock-card/sounds";
 import { h } from "@timmo001/groundwork-ui";
@@ -33,6 +33,7 @@ import { saveMuted } from "./sound.ts";
 
 /** A line under the card saying what a tap does next. */
 const hints = {
+  cracker: "Pull the cracker, or tap it",
   sealed: "Tap the envelope to open it",
   out: "Tap the card to open it",
   open: "Drag to turn it over",
@@ -84,10 +85,6 @@ const hintAt = (stage: CardStage, order: readonly CardStage[], card: Card) => {
       : sceneHints[scene];
   }
 
-  if (arrivalOf(card) === "cracker" && stage === "sealed") {
-    return "Pull the cracker, or tap it";
-  }
-
   if (shown && card.play !== undefined) return playHints[card.play];
 
   if (shown && card.popUp !== undefined) return popUpHints[card.popUp];
@@ -135,7 +132,8 @@ export const playCard = Effect.fnUntraced(function* (
   options: PlayOptions,
 ) {
   const opening = openingOf(card);
-  const order: readonly CardStage[] = stagesFor[opening];
+  const cracker = hasCracker(card);
+  const order: readonly CardStage[] = stagesOf(opening, cracker);
   const first = order[0] ?? "full";
   // A letter's flap and the card's cover make their sounds on the way to
   // whichever stage comes after them
@@ -218,7 +216,7 @@ export const playCard = Effect.fnUntraced(function* (
     clearTimeout(waiting);
 
     // The tap mark shows where a tap moves it on, which on a book it doesn't
-    if (nextStage(stage, opening) !== stage && !onBook) {
+    if (nextStage(stage, opening, cracker) !== stage && !onBook) {
       waiting = setTimeout(() => {
         prompt.removeAttribute("hidden");
       }, delay);
@@ -237,14 +235,17 @@ export const playCard = Effect.fnUntraced(function* (
 
       if (direction !== "forward") return;
 
-      if (stage === order[1] && first === "sealed") {
-        // A cracker snaps; an envelope's flap opens and the card slides out
-        if (arrivalOf(card) === "cracker") {
-          sounds?.play("snap", 0.25);
-        } else {
-          sounds?.play("flap");
-          sounds?.play("slide", slideDelay);
-        }
+      // A cracker snaps as it's pulled
+      if (stage === "sealed" && first === "cracker") {
+        sounds?.play("snap", 0.25);
+      }
+
+      const sealedAt = order.indexOf("sealed");
+
+      if (sealedAt !== -1 && stage === order[sealedAt + 1]) {
+        // The envelope's flap opens and the card slides out
+        sounds?.play("flap");
+        sounds?.play("slide", slideDelay);
 
         // Music that starts once it's out of the envelope starts here
         if (card.musicStarts === "out") sounds?.startMusic();

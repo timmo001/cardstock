@@ -53,6 +53,14 @@ export const artOf = <Id extends DesignIdValue>(card: {
 }): ArtIdValue<Id> =>
   artIds[card.design].find((id) => id === card.art) ?? artIds[card.design][0];
 
+/**
+ * Light round the card, from small bulbs or flames only: a string of bulbs
+ * draped above it, or a candle either side of it.
+ */
+export const lightIds = ["string", "candles"] as const;
+
+export type LightIdValue = (typeof lightIds)[number];
+
 /** The card's size, the first the one a card without `size` takes. */
 export const cardSizes = ["portrait", "landscape", "square", "tall"] as const;
 

@@ -153,6 +153,19 @@ export const mountCard = Effect.fnUntraced(function* (
     straighten(then);
   };
 
+  /**
+   * Switches the light round the card on once it's past its envelope: in
+   * time, from `seconds`, as the envelope's opened, or all at once for a
+   * card shown past it already, such as one kept open.
+   */
+  const lightPast = (stage: CardStage, seconds?: number) => {
+    if (order.indexOf(stage) > order.indexOf("sealed")) {
+      scene.light?.switchOn(seconds);
+    }
+  };
+
+  lightPast(current);
+
   /** A press rubbing the frost: where it went down, on the page and on the pane. */
   let rubbing:
     | {
@@ -216,6 +229,7 @@ export const mountCard = Effect.fnUntraced(function* (
     current = next;
     settleThen(from, next, () => {
       timeline.tweenTo(next);
+      lightPast(next, clock);
       options.onStage?.(next, "forward");
     });
 
@@ -518,6 +532,7 @@ export const mountCard = Effect.fnUntraced(function* (
       if (!ownStage(next)) return;
 
       current = next;
+      lightPast(next);
       straighten(() => {
         timeline.seek(next);
       }, true);
@@ -526,6 +541,7 @@ export const mountCard = Effect.fnUntraced(function* (
       if (!ownStage(next)) return;
 
       current = next;
+      lightPast(next, clock);
       straighten(() => {
         timeline.tweenTo(next);
         options.onStage?.(next, "picked");

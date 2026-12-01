@@ -45,7 +45,8 @@ The app has:
   Envelope, Front and Inside to move it between stages, beside the occasion and four panels, one open at a
   time and all closed when the page opens: **Design** (design, colours, the
   artwork on the front where the design has a choice, effect, size, how it
-  opens, a cracker, a frosted front to wipe clear, and the day it's for, which puts a foil postmark with
+  opens, a string of bulbs or a pair of candles that light up as it's opened,
+  a cracker, a frosted front to wipe clear, and the day it's for, which puts a foil postmark with
   the date on its envelope), **Front** (its title and pictures),
   **Inside** (who it's to, the message, who it's from and pictures) and
   **Background and music** (the background behind the card, music and Links

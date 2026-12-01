@@ -115,6 +115,11 @@ was a choice keeps its front.
 reader wipes it clear with a finger before it opens, or clears it a patch at
 a time with taps or Enter, so no one has to drag.
 
+A `light` lights the card once its envelope's opened: `string` drapes a
+string of small warm bulbs above it, which come on one after another along
+the wire, and `candles` stands a slim candle either side of it. Leave it out
+for none.
+
 An `on` gives the day the card is for, as `YYYY-MM-DD`, such as `2026-12-25`.
 Its envelope then wears a foil postmark with the date. Until that day, by the
 device's clock, it also comes wrapped in a paper band saying "Not before 25

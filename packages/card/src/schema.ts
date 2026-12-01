@@ -13,6 +13,7 @@ import {
   designIds,
   effectIds,
   instrumentIds,
+  lightIds,
   openings,
   paletteIds,
   playIds,
@@ -196,6 +197,12 @@ export const Card = Schema.Struct({
    * patch at a time with taps or keys, before it opens.
    */
   frost: Schema.optionalKey(Schema.Boolean),
+  /**
+   * Light round the card, which comes on as the envelope's opened: `string`,
+   * a string of small warm bulbs draped above it, or `candles`, a slim
+   * candle either side of it. None without it.
+   */
+  light: Schema.optionalKey(Schema.Literals(lightIds)),
   /** How cracker cards said `"cracker": true` for a while: `"cracker"` is one. */
   arrives: Schema.optionalKey(Schema.Literals(["envelope", "cracker"])),
   effect: EffectId,

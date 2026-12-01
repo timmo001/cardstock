@@ -46,6 +46,7 @@ import { holdVideo } from "./video.ts";
 import { loadWorld } from "./world.ts";
 import { buildCracker } from "./cracker.ts";
 import { frostPane } from "./frost.ts";
+import { buildLight } from "./light.ts";
 import { jokeOf } from "../jokes.ts";
 import { readNotes } from "../tunes/notes.ts";
 
@@ -207,6 +208,12 @@ export const buildCardScene = Effect.fnUntraced(function* (
     frost.position(thickness);
     stage.cover.add(frost.mesh);
   }
+
+  // Bulbs or candles round the card, dark till the envelope's opened
+  const light =
+    card.light === undefined ? undefined : buildLight(card.light, size);
+
+  if (light !== undefined) stage.scene.add(light.group);
 
   stage.scene.environment = environment.texture;
   stage.scene.environmentIntensity = 0.75;
@@ -373,6 +380,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       cracker?.dispose();
       sheet?.dispose();
       frost?.dispose();
+      light?.dispose();
       environment.dispose();
       stage.dispose();
       void renderer.dispose();
@@ -481,6 +489,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   const draw = (seconds: number, step: number) => {
     frost?.update(step);
+    light?.tick(seconds);
 
     // The camera drifts a little, so the paper and foil catch the light as
     // they would in a hand; the whole scene moves together, so nothing clips.
@@ -733,6 +742,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
     /** The frost over the front, if it arrives frosted. */
     frost,
     frostAt,
+    /** The bulbs or candles round the card, if it has them. */
+    light,
   };
 });
 

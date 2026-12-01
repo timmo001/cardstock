@@ -45,6 +45,8 @@ import {
   type InstrumentIdValue,
   instrumentIds,
   libraryTuneOf,
+  type LightIdValue,
+  lightIds,
   makeTune,
   type Mood,
   moods,
@@ -278,6 +280,11 @@ const popUpNames = {
   heart: "Heart",
 } satisfies { readonly [Id in PopUpIdValue]: string };
 
+const lightNames = {
+  string: "A string of bulbs",
+  candles: "A pair of candles",
+} satisfies { readonly [Id in LightIdValue]: string };
+
 /** The 3D scenes, in the same list; one opens the card as a pop-up book. */
 const sceneNames = {
   globe: "Snow globe (3D, opens as a book)",
@@ -448,6 +455,8 @@ interface Fields {
   readonly on: string;
   /** `on` when the front arrives frosted over. */
   readonly frost: string;
+  /** The light round the card, or empty for none. */
+  readonly light: string;
 }
 
 const fieldNames = [
@@ -465,6 +474,7 @@ const fieldNames = [
   "from",
   "joke",
   "on",
+  "light",
 ] as const satisfies ReadonlyArray<keyof Fields>;
 
 const field = (name: keyof Fields) => {
@@ -497,6 +507,7 @@ const readFields = (): Fields => {
     from: value("from"),
     joke: value("joke"),
     on: value("on"),
+    light: value("light"),
     footnote: footnoteSwitch()?.checked === true ? "on" : "",
   };
 };
@@ -557,6 +568,7 @@ const fieldsOf = (card: Card): Fields => ({
   footnote: card.footnote === true ? "on" : "",
   joke: card.joke ?? "",
   on: card.on ?? "",
+  light: card.light ?? "",
 });
 
 const toCard = Schema.decodeUnknownOption(Card);
@@ -629,8 +641,11 @@ const cardOf = (fields: Fields, occasion?: string) => {
 
   const frosted = fields.frost === "on" ? { ...cracked, frost: true } : cracked;
 
+  const lit =
+    fields.light === "" ? frosted : { ...frosted, light: fields.light };
+
   // A card for any day leaves its date out
-  const opening = fields.on === "" ? frosted : { ...frosted, on: fields.on };
+  const opening = fields.on === "" ? lit : { ...lit, on: fields.on };
 
   // The Pop-up list holds the 3D scenes too, which a card names as `scene`
   const isScene = sceneIds.some((id) => id === fields.popUp);
@@ -1891,6 +1906,7 @@ const program = async () => {
     joke: "",
     on: "",
     frost: "",
+    light: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,
@@ -2619,6 +2635,13 @@ for (const select of form?.querySelectorAll("gw-select") ?? []) {
       { value: "", label: "None" },
       ...popUpIds.map((id) => ({ value: id, label: popUpNames[id] })),
       ...sceneIds.map((id) => ({ value: id, label: sceneNames[id] })),
+    ];
+  }
+
+  if (select.name === "light") {
+    select.options = [
+      { value: "", label: "None" },
+      ...lightIds.map((id) => ({ value: id, label: lightNames[id] })),
     ];
   }
 }

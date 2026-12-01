@@ -483,6 +483,27 @@
                           ></gw-segmented>
                         </gw-setting-row>
                         <gw-setting-row
+                          class="card-tune-setting card-hand-setting"
+                          heading="Your playing"
+                          description="Tap it in your own time, and it plays the way you played it"
+                        >
+                          <gw-row>
+                            <gw-button
+                              class="card-hand-written"
+                              appearance="plain"
+                              size="small"
+                              hidden
+                              >As written</gw-button
+                            >
+                            <gw-button
+                              class="card-hand-play"
+                              appearance="outlined"
+                              size="small"
+                              >Play it in</gw-button
+                            >
+                          </gw-row>
+                        </gw-setting-row>
+                        <gw-setting-row
                           class="card-tune-setting"
                           heading="Your own tune"
                           description="Written in ABC, pasted or by its file's address"
@@ -542,6 +563,30 @@
             load from their web addresses.
           </p>
           <gw-copy class="card-whole-copy" label="The card's link"></gw-copy>
+        </gw-dialog>
+        <!-- The sender taps the tune in, and the card keeps their timing -->
+        <gw-dialog class="card-hand-dialog" heading="Play it yourself">
+          <gw-stack>
+            <p>
+              Tap the pad, or press Space, once for each note, in your own time.
+              The card plays it back just as you played it. Stop whenever you
+              like: the rest follows at your speed.
+            </p>
+            <gw-button class="card-hand-pad" appearance="outlined" size="large"
+              >Tap for the next note</gw-button
+            >
+            <p class="card-hand-count" aria-live="polite"></p>
+          </gw-stack>
+          <gw-button
+            slot="actions"
+            class="card-hand-again"
+            variant="neutral"
+            appearance="plain"
+            >Start again</gw-button
+          >
+          <gw-button slot="actions" class="card-hand-keep" disabled
+            >Keep it</gw-button
+          >
         </gw-dialog>
         <!-- One field, so it opens beside the button that asked for it -->
         <gw-popover class="card-web-popover" heading="From a web address">

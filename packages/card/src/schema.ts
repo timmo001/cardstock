@@ -157,6 +157,11 @@ export const Tune = Schema.Struct({
       Schema.isMaxLength(800),
     ),
   ),
+  /**
+   * Whether its timing is the sender's own, tapped in by hand, rather than as
+   * written. Its notes' lengths already hold that timing.
+   */
+  hand: Schema.optionalKey(Schema.Boolean),
 });
 
 export interface Tune extends Schema.Schema.Type<typeof Tune> {}

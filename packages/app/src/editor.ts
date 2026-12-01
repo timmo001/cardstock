@@ -120,6 +120,7 @@ import {
 import { takeCopy } from "./copy.ts";
 import { registerEditorTools } from "./editor-tools.ts";
 import { decodePicture, run, webBytes, webFile } from "./picture.ts";
+import { playItIn } from "./play-in.ts";
 import { playCard } from "./player.ts";
 import { readMuted } from "./sound.ts";
 
@@ -1362,6 +1363,26 @@ const instrumentPicker = musicSettings?.querySelector(".card-instrument");
 const playPicker = musicSettings?.querySelector(".card-play");
 const startsPicker = musicSettings?.querySelector(".card-starts");
 const importAbcButton = musicSettings?.querySelector(".card-import-abc");
+const handSetting = musicSettings?.querySelector(".card-hand-setting");
+const handPlayButton = musicSettings?.querySelector(".card-hand-play");
+const handWrittenButton = musicSettings?.querySelector(".card-hand-written");
+
+/** The tune as written, before it was last played in by hand. */
+let written: Tune | undefined;
+
+/**
+ * A tune as written: itself, or, for one played in by hand, what it was
+ * played from, here or in the library, on the instrument it's on now.
+ * `undefined` when that's not known, such as a card made elsewhere.
+ */
+const writtenOf = (playing: Tune) => {
+  if (playing.hand !== true) return playing;
+
+  const from =
+    written ?? tuneLibrary.find((each) => each.name === playing.name)?.tune;
+
+  return from === undefined ? undefined : playedOn(from, playing.instrument);
+};
 
 /** The tune picker's value for a tune not in the library. */
 const ownTune = "own";
@@ -1405,6 +1426,24 @@ const showMusicSettings = () => {
       })),
     ];
     tunePicker.value = known === undefined ? ownTune : `tune:${known.id}`;
+  }
+
+  // Once it's played in, it can be played again, or put back as written
+  const byHand = tune?.hand === true;
+
+  handSetting?.setAttribute(
+    "description",
+    byHand
+      ? "Played in by you. Play it again, or put it back as it's written"
+      : "Tap it in your own time, and it plays the way you played it",
+  );
+  handWrittenButton?.toggleAttribute(
+    "hidden",
+    !byHand || tune === undefined || writtenOf(tune) === undefined,
+  );
+
+  if (handPlayButton instanceof GwButton) {
+    handPlayButton.textContent = byHand ? "Play it again" : "Play it in";
   }
 
   if (instrumentPicker instanceof GwSelect) {
@@ -1564,7 +1603,9 @@ const tuneRow = (playing: Tune) => {
   return rowFor(
     tuneName(playing),
     thumb,
-    `On the ${instrumentNames[playing.instrument].toLowerCase()}, ${
+    `${playing.hand === true ? "Played in by you on" : "On"} the ${instrumentNames[
+      playing.instrument
+    ].toLowerCase()}, ${
       play === undefined ? "once the card is open" : playWhere[play]
     }`,
     {
@@ -2076,6 +2117,33 @@ const program = async () => {
 
   importAbcButton?.addEventListener("click", () => {
     askAbc(importAbcButton);
+  });
+
+  // Played in from the tune as written, so a second go starts afresh
+  handPlayButton?.addEventListener("click", () => {
+    if (tune === undefined) return;
+
+    const from = writtenOf(tune) ?? tune;
+
+    void playItIn(from).then((played) => {
+      if (played === undefined) return;
+
+      written = from;
+      tune = played;
+      showLists();
+      changed();
+    });
+  });
+
+  handWrittenButton?.addEventListener("click", () => {
+    const from = tune === undefined ? undefined : writtenOf(tune);
+
+    if (from === undefined) return;
+
+    tune = from;
+    written = undefined;
+    showLists();
+    changed();
   });
 
   abcUse?.addEventListener("click", () => {

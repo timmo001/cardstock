@@ -589,6 +589,22 @@ gw-skeleton.browse-front {
   margin-block-start: var(--gw-space-2);
 }
 
+/* Playing a tune in: a wide pad that's easy to keep tapping in time */
+.card-hand-pad {
+  display: block;
+}
+
+.card-hand-pad::part(button) {
+  width: 100%;
+  min-height: 7rem;
+  touch-action: manipulation;
+}
+
+.card-hand-count {
+  margin: 0;
+  color: var(--gw-color-text-secondary);
+}
+
 /* A list of files: its name and Add on one line, then a row for each */
 .card-list {
   display: flex;

@@ -22,6 +22,7 @@ import {
   openText,
   openWholeCardUrl,
   pictureMedia,
+  playedBy,
   readAbc,
   readChords,
   readNotes,
@@ -29,6 +30,7 @@ import {
   shuffleCard,
   templates,
   tones,
+  type Tune,
   tuneLibrary,
   WebSource,
   wholeCardUrl,
@@ -326,6 +328,41 @@ describe("tunes", () => {
       beatsOf(readNotes(tune.notes)),
     );
     await run(makeCard({ ...spec, tune }));
+  });
+
+  test("a tune played in by hand keeps the sender's timing", async () => {
+    const written: Tune = {
+      instrument: "music-box",
+      tempo: 120,
+      notes: "C5 D5:.5 E5:.5 - G5:2",
+      chords: "C:2 G:3",
+    };
+
+    // Played exactly as written, half a second a beat, it comes back the same
+    const asWritten = playedBy(written, [0, 0.5, 0.75, 1.5]);
+
+    expect(Result.isSuccess(asWritten)).toBe(true);
+
+    if (Result.isFailure(asWritten)) return;
+
+    expect(asWritten.success.tempo).toBe(120);
+    expect(asWritten.success.notes).toBe("C5 D5:.5 E5:.5 - G5:2");
+    expect(asWritten.success.hand).toBe(true);
+
+    // Held back before the last note, the gap before it grows, and the chords
+    // still last as long as the melody
+    const heldBack = playedBy(written, [0, 0.5, 0.75, 2]);
+
+    if (Result.isFailure(heldBack)) throw new Error(heldBack.failure.reason);
+
+    const notes = readNotes(heldBack.success.notes);
+    const chords = readChords(heldBack.success.chords ?? "");
+
+    expect((notes[2]?.beats ?? 0) + (notes[3]?.beats ?? 0)).toBeGreaterThan(
+      1.5,
+    );
+    expect(beatsOf(chords)).toBeCloseTo(beatsOf(notes), 1);
+    await run(makeCard({ ...spec, tune: heldBack.success }));
   });
 
   test("a card plays its music or a tune, not both", async () => {

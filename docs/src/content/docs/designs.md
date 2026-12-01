@@ -165,6 +165,18 @@ chord is a root and kind, such as `C`, `Am`, `G7`, `Fmaj7`, `Bdim` or
 instrument breaks each chord up, one note a beat, and the choir and chiptune
 hold it.
 
+### Played in by hand
+
+In the editor, **Your playing** under the music opens a pad to play the tune
+in yourself: each tap, or press of Space, plays its next note, in your own
+time. Keep it, and the card plays it back the way you played it, with the
+chords moved to stay under the melody. Stop early and the rest follows at
+your speed. **As written** puts it back.
+
+Your timing is written into the lengths of the notes, so the card needs
+nothing new to play it, and the tune is marked `"hand": true`. It can't be
+written by hand in a spec: it comes from someone playing it.
+
 ## Adding one
 
 Designs live in `packages/card/src/designs/<id>.ts` and effects in

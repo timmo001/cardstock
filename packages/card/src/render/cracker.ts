@@ -9,9 +9,11 @@
  * halves gone, so a saved video shows it too.
  */
 import {
+  BackSide,
   CanvasTexture,
   CylinderGeometry,
   DoubleSide,
+  FrontSide,
   Group,
   LatheGeometry,
   type Material,
@@ -49,6 +51,9 @@ const snapsAt = 0.12;
 
 /** Where the slip comes to rest in the scene, beside the card's lower left. */
 const slipRests = { x: -0.92, y: -0.6, z: 0.4 };
+
+/** Where the slip's held up to read, in the middle and in front of the card. */
+const slipReads = { x: 0, y: 0.05, z: 0.9 };
 
 /** The radius of one half at `along`, from the middle (0) to its end (1). */
 const radiusAt = (along: number) => {
@@ -260,8 +265,11 @@ export interface Cracker {
   readonly group: Group;
   /** Moves it to `crack` (0 whole to 1 its halves gone), at `seconds`. */
   readonly set: (crack: number, seconds: number) => void;
-  /** Throws the joke's slip away if a ray through a press meets it, at `seconds`. */
-  readonly toss: (ray: Raycaster, seconds: number) => boolean;
+  /**
+   * Opens the folded slip to read, or throws it away once it's been read,
+   * if a ray through a press meets it, at `seconds`.
+   */
+  readonly tapSlip: (ray: Raycaster, seconds: number) => boolean;
   readonly dispose: () => void;
 }
 
@@ -362,38 +370,70 @@ export const buildCracker = (
     group.add(piece);
   }
 
-  // The joke's slip, which flutters out and can be thrown away
+  // The joke's slip, which flutters out folded, opens to read and can be
+  // thrown away; its words are on its front only
   const slipMap = paintSlip(joke, colours, hand);
 
   const slipMaterial = new MeshBasicMaterial({
     map: slipMap,
-    side: DoubleSide,
+    side: FrontSide,
   });
 
-  // Folded in half to fit in the cracker, so it opens out with a crease down
-  // its middle that still stands a little proud
+  // Folded in half, words in, to fit in the cracker: its right half turns
+  // over onto its left about the crease down its middle, which stands a
+  // little proud once it's opened out
   const slipGeometry = new PlaneGeometry(1.1, 0.226, 2, 1);
   const corners = slipGeometry.getAttribute("position");
+  const crease = 0.05;
+  const indices = Array.from({ length: corners.count }, (_, index) => index);
+  const rightEdge = indices.filter((index) => corners.getX(index) > 1e-6);
 
-  for (let index = 0; index < corners.count; index++) {
-    if (Math.abs(corners.getX(index)) < 1e-6) corners.setZ(index, 0.05);
+  for (const index of indices) {
+    if (Math.abs(corners.getX(index)) < 1e-6) corners.setZ(index, crease);
   }
 
-  slipGeometry.computeVertexNormals();
+  /** Folds the slip, from 0 (open) to 1 (shut, the halves almost together). */
+  const foldSlip = (amount: number) => {
+    const angle = amount * (Math.PI - 0.08);
+
+    // The right half turns over about the crease, towards you
+    for (const index of rightEdge) {
+      corners.setX(index, 0.55 * Math.cos(angle));
+      corners.setZ(index, crease * (1 - amount) + 0.55 * Math.sin(angle));
+    }
+
+    corners.needsUpdate = true;
+    slipGeometry.computeVertexNormals();
+    slipGeometry.computeBoundingSphere();
+  };
+
+  // Its back is plain paper, which is what shows while it's folded
+  const backMaterial = new MeshBasicMaterial({
+    color: colours.inside,
+    side: BackSide,
+  });
 
   const slip = new Mesh(slipGeometry, slipMaterial);
 
-  materials.push(slipMaterial);
+  slip.add(new Mesh(slipGeometry, backMaterial));
+  materials.push(slipMaterial, backMaterial);
   textures.push(slipMap);
   slip.visible = false;
   group.add(slip);
 
-  /** When the slip was thrown away, if it has been. */
+  /** When the slip was opened to read, and thrown away, if they have been. */
+  let readAt: number | undefined;
   let tossedAt: number | undefined;
+
+  /** How far folded the slip is drawn now, so it's only bent again when it moves. */
+  let folded = -1;
 
   const set = (crack: number, seconds: number) => {
     // Pulled again, as going back and on again does, it's a new slip
-    if (crack <= snapsAt) tossedAt = undefined;
+    if (crack <= snapsAt) {
+      readAt = undefined;
+      tossedAt = undefined;
+    }
 
     // Before the pull, it rocks a little in the hands, then tugs
     const tug = smooth(crack / snapsAt);
@@ -458,21 +498,44 @@ export const buildCracker = (
     );
     toy.rotation.set(0.4 + since * 1.6, since * 22, since * 0.9);
 
-    // The slip flutters out and settles small in the lower left of the
-    // view, beside the envelope and out of the card's way once it opens,
-    // wherever the cracker lay, until it's thrown away
+    // The slip flutters out folded and settles in the lower left of the
+    // view, beside the envelope, wherever the cracker lay; a tap brings it
+    // up to the middle, large, and opens it out to read
     const fall = smooth((since - 0.2) / 1.3);
     const across = group.scale.x;
 
+    const reading = readAt === undefined ? 0 : smooth((seconds - readAt) / 0.6);
+
+    const opened =
+      readAt === undefined ? 0 : smooth((seconds - readAt - 0.15) / 0.55);
+
+    /** Where along `axis` the slip is in the cracker's group, between resting and read. */
+    const at = (axis: "x" | "y" | "z") => {
+      const rests = (slipRests[axis] - group.position[axis]) / across;
+      const reads = (slipReads[axis] - group.position[axis]) / across;
+
+      return rests * fall * (1 - reading) + reads * reading;
+    };
+
     slip.visible = since > 0.2;
-    slip.scale.setScalar((0.3 + fall * 0.15) / across);
+    slip.scale.setScalar((0.3 + fall * 0.4 + reading * 0.5) / across);
     slip.position.set(
-      ((slipRests.x - group.position.x) / across) * fall +
-        Math.sin(since * 3) * 0.12 * (1 - fall),
-      ((slipRests.y - group.position.y) / across) * fall,
-      0.12 * (1 - fall) + ((slipRests.z - group.position.z) / across) * fall,
+      at("x") + Math.sin(since * 3) * 0.12 * (1 - fall),
+      at("y"),
+      at("z") + 0.12 * (1 - fall),
     );
-    slip.rotation.set(0, 0, 0.1 + Math.sin(since * 4) * 0.4 * (1 - fall));
+    slip.rotation.set(
+      0,
+      0,
+      (0.1 + Math.sin(since * 4) * 0.4 * (1 - fall)) * (1 - reading),
+    );
+
+    const fold = 1 - opened;
+
+    if (fold !== folded) {
+      folded = fold;
+      foldSlip(fold);
+    }
 
     // Thrown away: it spins off up and out of view, and stays gone
     if (tossedAt !== undefined) {
@@ -492,16 +555,18 @@ export const buildCracker = (
   return {
     group,
     set,
-    toss: (ray, seconds) => {
+    tapSlip: (ray, seconds) => {
       if (
         !slip.visible ||
         tossedAt !== undefined ||
-        ray.intersectObject(slip, false).length === 0
+        ray.intersectObject(slip, true).length === 0
       ) {
         return false;
       }
 
-      tossedAt = seconds;
+      // The first tap opens it to read, the next throws it away
+      if (readAt === undefined) readAt = seconds;
+      else tossedAt = seconds;
 
       return true;
     },

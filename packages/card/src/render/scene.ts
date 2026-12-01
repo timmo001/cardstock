@@ -591,16 +591,17 @@ export const buildCardScene = Effect.fnUntraced(function* (
   };
 
   /**
-   * Throws a cracker's joke away if a press at a point on the drawing, from
-   * -1 to 1 across and up, is on its slip, at `seconds`.
+   * Opens a cracker's folded slip to read, or throws it away once read, if
+   * a press at a point on the drawing, from -1 to 1 across and up, is on
+   * it, at `seconds`.
    */
-  const tossJoke = (across: number, up: number, seconds: number) => {
+  const tapJoke = (across: number, up: number, seconds: number) => {
     if (cracker === undefined) return false;
 
     camera.updateMatrixWorld();
     ray.setFromCamera(new Vector2(across, up), camera);
 
-    return cracker.toss(ray, seconds);
+    return cracker.tapSlip(ray, seconds);
   };
 
   /** Brings the pop-up, or one of the book's pieces, to life, as a tap on it does. */
@@ -687,7 +688,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
     /** What a tap on the pop-up brings to life, if it has one. */
     popUpLife: popUp?.life,
     pick,
-    tossJoke,
+    tapJoke,
     tapPopUp,
     crankOnScreen,
     autoplay,

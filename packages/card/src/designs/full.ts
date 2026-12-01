@@ -20,13 +20,20 @@ export const paintFullView = (
   build: Build,
   width: number,
   height: number,
-  /** How solid what's behind the words is, from 0 (clear) to 1, the words always solid. */
-  backing = 1,
+  options: {
+    /** How solid what's behind the words is, from 0 (clear) to 1; the words are always solid. */
+    readonly backing?: number;
+    /**
+     * What the words are sized from, larger for a small note than its own
+     * size gives; they shrink from it only as far as they must to fit.
+     */
+    readonly unit?: number;
+  } = {},
 ) => {
   const { card, colours, fonts } = build;
+  const backing = options.backing ?? 1;
   const picture = leadPicture(build);
-  const unit = Math.min(width, height * 0.8);
-  const column = Math.min(width * 0.84, unit * 0.92);
+  const unit = options.unit ?? Math.min(width, height * 0.8);
   const onPicture = picture !== undefined || card.background !== undefined;
 
   paint.clearRect(0, 0, width, height);
@@ -82,39 +89,78 @@ export const paintFullView = (
   paint.shadowColor = onPicture ? "rgb(0 0 0 / 0.45)" : "transparent";
   paint.shadowBlur = onPicture ? unit * 0.02 : 0;
 
-  // The words, measured first so the block sits in the middle
-  const titleSize = fitText(paint, card.front.title, {
-    font: (pixels) => `600 ${pixels}px ${fonts.display}`,
-    largest: Math.round(unit * 0.07),
-    width: column,
-    lines: 2,
-  });
+  // The words, measured first so the block sits in the middle, at `size`
+  const measure = (size: number) => {
+    const across = Math.min(width * 0.84, size * 0.92);
 
-  const titleLines =
-    card.front.title === "" ? [] : wrap(paint, card.front.title, column);
+    const titleSize = fitText(paint, card.front.title, {
+      font: (pixels) => `600 ${pixels}px ${fonts.display}`,
+      largest: Math.round(size * 0.07),
+      width: across,
+      lines: 2,
+    });
 
-  const toSize = Math.round(unit * 0.065);
+    const titleLines =
+      card.front.title === "" ? [] : wrap(paint, card.front.title, across);
 
-  const messageSize = fitText(paint, card.inside.message, {
-    font: (pixels) => `500 ${pixels}px ${fonts.hand}`,
-    largest: Math.round(unit * 0.085),
-    width: column,
-    lines: 9,
-  });
+    const toSize = Math.round(size * 0.065);
 
-  const messageLines = wrap(paint, card.inside.message, column);
-  const fromSize = Math.round(unit * 0.075);
-  const titleHeight = titleLines.length * titleSize * 1.15;
-  const gap = unit * 0.07;
+    const messageSize = fitText(paint, card.inside.message, {
+      font: (pixels) => `500 ${pixels}px ${fonts.hand}`,
+      largest: Math.round(size * 0.085),
+      width: across,
+      lines: 9,
+    });
 
-  const blockHeight =
-    (titleHeight === 0 ? 0 : titleHeight + gap) +
-    (card.inside.to === undefined ? 0 : toSize * 1.5) +
-    messageLines.length * messageSize * 1.25 +
-    fromSize * 1.9;
+    const messageLines = wrap(paint, card.inside.message, across);
+    const fromSize = Math.round(size * 0.075);
+    const titleHeight = titleLines.length * titleSize * 1.15;
+    const gap = size * 0.07;
+
+    const blockHeight =
+      (titleHeight === 0 ? 0 : titleHeight + gap) +
+      (card.inside.to === undefined ? 0 : toSize * 1.5) +
+      messageLines.length * messageSize * 1.25 +
+      fromSize * 1.9;
+
+    return {
+      column: across,
+      titleSize,
+      titleLines,
+      toSize,
+      messageSize,
+      messageLines,
+      fromSize,
+      gap,
+      blockHeight,
+    };
+  };
+
+  // As large as asked, then smaller only as far as it takes to fit
+  let fitted = measure(unit);
+
+  for (
+    let size = unit * 0.92;
+    fitted.blockHeight > height * 0.88 && size > unit * 0.35;
+    size *= 0.92
+  ) {
+    fitted = measure(size);
+  }
+
+  const {
+    column,
+    titleSize,
+    titleLines,
+    toSize,
+    messageSize,
+    messageLines,
+    fromSize,
+    gap,
+    blockHeight,
+  } = fitted;
 
   const left = (width - column) / 2;
-  let y = Math.max(unit * 0.08, (height - blockHeight) / 2);
+  let y = Math.max(height * 0.06, (height - blockHeight) / 2);
 
   paint.textAlign = "center";
   paint.fillStyle = pen;

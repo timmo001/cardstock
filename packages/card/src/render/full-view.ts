@@ -49,8 +49,8 @@ const margin = 24;
  * way, across a phone and in the lower right corner of a wider screen.
  */
 const panelFor = (width: number, height: number) => {
-  const wide = Math.min(width - margin * 2, 420);
-  const tall = Math.min(height * 0.36, wide * 0.68);
+  const wide = Math.min(width - margin * 2, 480);
+  const tall = Math.min(height * 0.46, wide * 0.78);
   const roomy = width >= 760;
 
   return {
@@ -62,7 +62,7 @@ const panelFor = (width: number, height: number) => {
 };
 
 /** How solid a popover's paper is, so the scene shows through it a little. */
-const popoverBacking = 0.72;
+const popoverBacking = 0.9;
 
 /**
  * The full view, filling the screen, or as a `popover`: a small note low in
@@ -149,12 +149,13 @@ export const buildFullView = (
       paint.clip();
     }
 
+    // A note's words are sized from its width, so they stay easy to read
     paintFullView(
       paint,
       build,
       canvas.width,
       canvas.height,
-      popover ? popoverBacking : 1,
+      popover ? { backing: popoverBacking, unit: canvas.width * 0.9 } : {},
     );
     colourMap.dispose();
     colourMap = next;

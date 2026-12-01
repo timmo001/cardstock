@@ -20,6 +20,42 @@
       "action": "gh.write *",
       "resource": "gh_*delete* timmo001/groundwork*",
       "effect": "ask"
+    },
+    { "action": "build123d_*", "resource": "*", "effect": "allow" },
+    { "action": "blender_*", "resource": "*", "effect": "allow" }
+  ],
+  "mcp": {
+    "servers": {
+      "build123d": {
+        "type": "local",
+        "command": [
+          "mise",
+          "exec",
+          "--",
+          "uv",
+          "tool",
+          "run",
+          "--python",
+          "3.12",
+          "build123d-mcp@0.3.91"
+        ]
+      },
+      "blender": {
+        "type": "local",
+        "command": [
+          "mise",
+          "exec",
+          "--",
+          "uvx",
+          "--python",
+          "3.11",
+          "mcp-for-blender@2.2.7"
+        ],
+        "environment": {
+          "DISABLE_TELEMETRY": "true",
+          "UV_PYTHON_PREFERENCE": "only-managed"
+        }
+      }
     }
-  ]
+  }
 }

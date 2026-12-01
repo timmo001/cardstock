@@ -726,6 +726,68 @@ gw-skeleton.browse-front {
   color: var(--gw-color-text-secondary);
 }
 
+/* Writing a tune: two octaves of keys, the black ones over the white ones'
+   gaps, wide enough for a thumb on a phone. A keyboard's an object, like the
+   card's paper, so it keeps its ivory and ebony in light and dark alike */
+.write-keys {
+  --write-ivory: #f6f1e6;
+  --write-ivory-down: #e4dccb;
+  --write-ebony: #1f1b18;
+  --write-ebony-down: #3a332d;
+
+  position: relative;
+  display: flex;
+  height: 9rem;
+  touch-action: manipulation;
+}
+
+.write-key {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 0 var(--gw-space-2);
+  font: inherit;
+  font-size: var(--gw-font-size-xs, 0.75rem);
+  color: #6b6157;
+  cursor: pointer;
+  background: var(--write-ivory);
+  border: 1px solid #cfc6b6;
+  border-radius: 0 0 var(--gw-radius-sm, 4px) var(--gw-radius-sm, 4px);
+}
+
+.write-key:active {
+  background: var(--write-ivory-down);
+}
+
+.write-key-black {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  width: calc(100% / 15 * 0.62);
+  padding: 0;
+  height: 58%;
+  background: var(--write-ebony);
+  border-color: var(--write-ebony);
+}
+
+.write-key-black:active {
+  background: var(--write-ebony-down);
+}
+
+.write-key:focus-visible {
+  outline: 2px solid var(--gw-color-focus-ring, var(--gw-color-accent));
+  outline-offset: -3px;
+}
+
+.write-notes {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--gw-font-size-s, 0.875rem);
+  color: var(--gw-color-text-secondary);
+}
+
 /* Signing: a pad of the card's own paper with a faint line to sign on */
 .card-ink-pad {
   display: block;

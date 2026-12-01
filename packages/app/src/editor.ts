@@ -120,6 +120,7 @@ import {
   phKey,
   phLinkSimple,
   phMusicNotes,
+  phPencilSimple,
   phPlus,
   phShuffle,
   phSparkle,
@@ -131,6 +132,7 @@ import { decodePicture, run, webBytes, webFile } from "./picture.ts";
 import { playItIn } from "./play-in.ts";
 import { playCard } from "./player.ts";
 import { signIt } from "./sign.ts";
+import { writeTune } from "./write-tune.ts";
 import { readMuted } from "./sound.ts";
 
 const page = document.querySelector("gw-stack.card");
@@ -1574,6 +1576,24 @@ const chooseTune = (value: string) => {
   return true;
 };
 
+const writeButton = musicSettings?.querySelector(".card-write-tune");
+
+/**
+ * Opens the keyboard to write a tune, carrying on from one written there
+ * before, and plays what's written in place of the music.
+ */
+const openWriter = () => {
+  void writeTune(tune).then((made) => {
+    if (made === undefined) return;
+
+    tune = made;
+    music = undefined;
+    written = undefined;
+    showLists();
+    changed();
+  });
+};
+
 /** The item that imports a tune written in ABC. */
 const importItem: MenuItem = {
   value: "abc",
@@ -1854,6 +1874,13 @@ const showLists = () => {
     musicAdd.items = [
       suiting,
       ...tuneItems(undefined),
+      {
+        value: "write",
+        label: "Write a tune",
+        description: "On a keyboard, a note at a time",
+        icon: phPencilSimple,
+        separator: true,
+      },
       importItem,
       {
         value: "web",
@@ -2269,8 +2296,16 @@ const program = async () => {
       return;
     }
 
+    if (value === "write") {
+      openWriter();
+
+      return;
+    }
+
     if (isText(value)) chooseTune(value);
   });
+
+  writeButton?.addEventListener("click", openWriter);
 
   // The music's settings change what's playing as they're picked
   tunePicker?.addEventListener("change", () => {

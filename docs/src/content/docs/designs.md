@@ -123,6 +123,12 @@ The app knows these by heart, each with chords under the melody:
 **Make one up** writes a new tune in a mood: calm, bright, festive, dreamy,
 playful or spooky. It's yours: the card keeps its notes, not how it was made.
 
+**Write a tune** opens a two-octave keyboard to write your own, a note at a
+time: pick how long the next note lasts (short, a beat or long), tap a key
+to add it and hear it, add rests, undo, and pick a speed. **Listen** plays it
+through, and **Use it** makes it the card's tune. **Write**, beside Import
+under the music, carries on from it.
+
 **Import a tune in ABC** brings in any tune written in ABC notation, from
 the sites in [Where to find tunes](/tunes) or your own.
 

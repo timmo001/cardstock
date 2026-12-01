@@ -534,6 +534,8 @@ export interface LiveTune {
   readonly next: () => void;
   /** Moves the tune on by `beats`, playing each note it passes, now. */
   readonly wind: (beats: number) => void;
+  /** Plays the tune's note at `index` now, as a key for it does. */
+  readonly strike: (index: number) => void;
 }
 
 /** A tune to play live on `context`, into `into`. */
@@ -635,6 +637,7 @@ export const liveTune = (
         index = (index + 1) % notes.length;
       }
     },
+    strike,
   };
 };
 

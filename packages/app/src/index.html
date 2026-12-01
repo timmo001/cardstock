@@ -553,14 +553,22 @@
                         <gw-setting-row
                           class="card-tune-setting"
                           heading="Your own tune"
-                          description="Written in ABC, pasted or by its file's address"
+                          description="Write one on a keyboard, or import one in ABC"
                         >
-                          <gw-button
-                            class="card-import-abc"
-                            appearance="outlined"
-                            size="small"
-                            >Import</gw-button
-                          >
+                          <gw-row>
+                            <gw-button
+                              class="card-write-tune"
+                              appearance="outlined"
+                              size="small"
+                              >Write</gw-button
+                            >
+                            <gw-button
+                              class="card-import-abc"
+                              appearance="outlined"
+                              size="small"
+                              >Import</gw-button
+                            >
+                          </gw-row>
                         </gw-setting-row>
                       </div>
                     </div>
@@ -633,6 +641,42 @@
           >
           <gw-button slot="actions" class="card-hand-keep" disabled
             >Keep it</gw-button
+          >
+        </gw-dialog>
+        <!-- Writing a tune on a small keyboard, a note at a time -->
+        <gw-dialog class="card-write-dialog" heading="Write a tune">
+          <gw-stack>
+            <p>
+              Pick how long the next note lasts, then tap a key to add it. Each
+              key plays as you add it.
+            </p>
+            <gw-segmented class="write-length" label="How long"></gw-segmented>
+            <div class="write-keys" role="group" aria-label="Keys"></div>
+            <gw-row>
+              <gw-button class="write-rest" appearance="outlined" size="small"
+                >Add a rest</gw-button
+              >
+              <gw-button class="write-undo" appearance="plain" size="small"
+                >Undo</gw-button
+              >
+            </gw-row>
+            <gw-setting-row heading="Speed">
+              <gw-segmented class="write-speed" label="Speed"></gw-segmented>
+            </gw-setting-row>
+            <p class="write-notes" aria-live="polite"></p>
+          </gw-stack>
+          <gw-button
+            slot="actions"
+            class="write-clear"
+            variant="neutral"
+            appearance="plain"
+            >Clear</gw-button
+          >
+          <gw-button slot="actions" class="write-listen" appearance="outlined"
+            >Listen</gw-button
+          >
+          <gw-button slot="actions" class="write-use" disabled
+            >Use it</gw-button
           >
         </gw-dialog>
         <!-- The sender signs, or draws something small, with a finger -->

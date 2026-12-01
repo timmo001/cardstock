@@ -150,6 +150,13 @@ const footnoteSwitch = () => {
   return found instanceof GwSwitch ? found : undefined;
 };
 
+/** Whether the envelope's sealed with wax. */
+const sealSwitch = () => {
+  const found = form?.querySelector(".card-seal");
+
+  return found instanceof GwSwitch ? found : undefined;
+};
+
 /**
  * The editor's lists: the front's pictures, the inside's (on the left or
  * the right page), and the one background and track.
@@ -372,6 +379,8 @@ interface Fields {
   readonly from: string;
   /** `on` when the back lists the web addresses the files load from. */
   readonly footnote: string;
+  /** `on` when the envelope's sealed with wax. */
+  readonly seal: string;
 }
 
 const fieldNames = [
@@ -414,6 +423,7 @@ const readFields = (): Fields => {
     message: value("message"),
     from: value("from"),
     footnote: footnoteSwitch()?.checked === true ? "on" : "",
+    seal: sealSwitch()?.checked === true ? "on" : "",
   };
 };
 
@@ -427,6 +437,10 @@ const writeFields = (fields: Fields) => {
   const footnote = footnoteSwitch();
 
   if (footnote !== undefined) footnote.checked = fields.footnote === "on";
+
+  const seal = sealSwitch();
+
+  if (seal !== undefined) seal.checked = fields.seal === "on";
 
   // The colourways depend on the design, so they're filled once it's set
   showPalettes();
@@ -449,6 +463,7 @@ const fieldsOf = (card: Card): Fields => ({
   message: card.inside.message,
   from: card.inside.from,
   footnote: card.footnote === true ? "on" : "",
+  seal: card.seal === true ? "on" : "",
 });
 
 const toCard = Schema.decodeUnknownOption(Card);
@@ -546,8 +561,13 @@ const cardOf = (fields: Fields, occasion?: string) => {
   const noted =
     fields.footnote === "on" ? { ...scored, footnote: true } : scored;
 
+  // And an unsealed envelope
+  const sealed = fields.seal === "on" ? { ...noted, seal: true } : noted;
+
   return toCard(
-    background === undefined ? noted : { ...noted, background: background.id },
+    background === undefined
+      ? sealed
+      : { ...sealed, background: background.id },
   );
 };
 
@@ -1617,6 +1637,7 @@ const program = async () => {
     message: "",
     from: "",
     footnote: "",
+    seal: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,
@@ -2082,6 +2103,7 @@ const program = async () => {
             : input.popUp === "none"
               ? ""
               : input.popUp,
+        seal: input.seal === undefined ? now.seal : input.seal ? "on" : "",
       });
       changed();
 

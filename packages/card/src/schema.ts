@@ -185,6 +185,11 @@ export const Card = Schema.Struct({
    * opens it as a pop-up book, or a village the card opens into as a world.
    */
   scene: Schema.optionalKey(Schema.Literals(sceneIds)),
+  /**
+   * Whether the envelope's flap is sealed with wax, in the design's accent,
+   * which breaks in two as it opens; off without it.
+   */
+  seal: Schema.optionalKey(Schema.Boolean),
   front: Schema.Struct({
     title: Schema.String,
     image: Schema.optionalKey(MediaId),

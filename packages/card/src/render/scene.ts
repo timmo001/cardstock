@@ -31,7 +31,14 @@ import { roomLight } from "./environment.ts";
 import { loadCardFonts } from "./fonts.ts";
 import { buildFullView } from "./full-view.ts";
 import { particlesFor } from "./particles.ts";
-import { buildStage, thickness } from "./stage.ts";
+import {
+  buildStage,
+  envelopeFor,
+  envelopeThickness,
+  flapDepth,
+  thickness,
+} from "./stage.ts";
+import { loadSeal } from "./seal.ts";
 import { buildTimeline, type FullView, openAngle } from "./timeline.ts";
 import { buildPopUp } from "./pop-up.ts";
 import { buildPopUpBook, paintGround } from "./pop-up-book.ts";
@@ -226,6 +233,21 @@ export const buildCardScene = Effect.fnUntraced(function* (
       ? yield* loadWorld(colours, environment.texture)
       : undefined;
 
+  // A wax seal on the flap's point, which breaks as the flap lifts; a page
+  // has no envelope to seal
+  const envelope = envelopeFor(size);
+
+  const seal =
+    card.seal === true && opening !== "page"
+      ? yield* loadSeal(colours, {
+          flap: stage.flap,
+          envelope: stage.envelope,
+          hinge: { y: envelope.height / 2, z: flapDepth.closed },
+          drop: envelope.flap * 0.8,
+          outside: envelopeThickness / 2,
+        })
+      : undefined;
+
   // A pop-up book's or a world's message is a note over it, so it stays in
   // sight round it
   const sheet =
@@ -272,6 +294,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       popUp?.dispose();
       book?.dispose();
       world?.dispose();
+      seal?.dispose();
       sheet?.dispose();
       environment.dispose();
       stage.dispose();

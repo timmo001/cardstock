@@ -25,6 +25,13 @@ exist, since both are listed in one registry the card format is built from.
 | `hearts`   | Hearts float up            |
 | `sparkle`  | Sparkles catch the light   |
 
+## Wax seal
+
+`"seal": true` (**Wax seal** in the Design panel) seals the envelope's flap
+with a wax seal pressed with a star, in the design's accent. As the flap
+lifts, the seal breaks in two: the top half goes up with the flap and the
+bottom half stays on the envelope.
+
 ## Pop-ups
 
 A card can have a pop-up scene, `popUp` in a spec or **Pop-up** in the

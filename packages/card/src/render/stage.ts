@@ -39,7 +39,7 @@ export const thickness = 0.006;
 const cardCorner = 0.014;
 
 /** How thick the envelope's paper is, a little thinner than the card. */
-const envelopeThickness = 0.0025;
+export const envelopeThickness = 0.0025;
 
 /** Where the closed flap and the open one sit, in front of and behind the card. */
 export const flapDepth = { closed: 0.022, open: -0.02 } as const;

@@ -2,19 +2,22 @@
  * A Christmas cracker lying beside a card's envelope: a paper tube with
  * gathered necks and flared ends in the card's own stock, tone on tone, with
  * a fine foil line at each neck. A pull snaps it in two: the halves fly
- * apart, confetti bursts out, and a creased slip with the card's joke or
- * line on it flutters down beside the envelope, to be thrown away with a
- * tap. Everything follows `crack`, how far it's gone from pulled to its
+ * apart, confetti bursts out, a paper crown springs out and floats away,
+ * a little brass top spins out and drops away, and a creased slip with the
+ * card's joke or line on it flutters down beside the envelope, to be thrown
+ * away with a tap. Everything follows `crack`, how far it's gone from pulled to its
  * halves gone, so a saved video shows it too.
  */
 import {
   CanvasTexture,
+  CylinderGeometry,
   DoubleSide,
   Group,
   LatheGeometry,
   type Material,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PlaneGeometry,
   type Raycaster,
   SRGBColorSpace,
@@ -133,6 +136,65 @@ const paintTube = (colours: Colours) => {
   band(0.49, 0.505, colours.foil, true);
 
   return face;
+};
+
+/**
+ * A tissue paper crown, folded flat in the cracker: an open band whose top
+ * edge rises to `points` points, crinkled a little round its middle.
+ */
+const crownGeometry = (points = 7) => {
+  const radius = 0.16;
+  const band = 0.1;
+  const tips = 0.075;
+
+  const geometry = new CylinderGeometry(
+    radius,
+    radius,
+    band,
+    points * 8,
+    2,
+    true,
+  );
+
+  const position = geometry.getAttribute("position");
+
+  for (let index = 0; index < position.count; index++) {
+    const x = position.getX(index);
+    const y = position.getY(index);
+    const z = position.getZ(index);
+    const angle = Math.atan2(z, x);
+
+    // Up to a point and down again between each, on the top edge only
+    const along = ((((angle / (Math.PI * 2)) * points) % 1) + 1) % 1;
+    const rise = y > band / 4 ? tips * (1 - Math.abs(along * 2 - 1)) : 0;
+    const crinkle = 1 + Math.sin(angle * points * 4) * 0.012;
+
+    position.setXYZ(index, x * crinkle, y + rise, z * crinkle);
+  }
+
+  geometry.computeVertexNormals();
+
+  return geometry;
+};
+
+/** A little spinning top, turned from brass: a point, a body and a stem. */
+const topGeometry = () => {
+  const profile = [
+    [0, -0.07],
+    [0.012, -0.06],
+    [0.05, -0.02],
+    [0.062, 0.004],
+    [0.05, 0.018],
+    [0.014, 0.028],
+    [0.008, 0.07],
+    [0, 0.074],
+  ].map(([x = 0, y = 0]) => new Vector2(x, y));
+
+  const geometry = new LatheGeometry(profile, 48);
+
+  geometry.computeVertexNormals();
+
+  return geometry;
 };
 
 /** A slip of paper with `joke` written on it in the card's hand. */
@@ -271,6 +333,35 @@ export const buildCracker = (
     };
   });
 
+  // The paper hat, a shade lighter than the cracker's own stock, and the
+  // toy, a little brass top in the card's foil
+  const crown = crownGeometry();
+
+  const hatMaterial = new MeshStandardMaterial({
+    color: mixed(colours.paper, colours.inside, 0.3),
+    roughness: 0.95,
+    side: DoubleSide,
+  });
+
+  const hat = new Mesh(crown, hatMaterial);
+  const spinner = topGeometry();
+
+  const toyMaterial = new MeshStandardMaterial({
+    color: colours.foil,
+    metalness: 0.85,
+    roughness: 0.28,
+  });
+
+  const toy = new Mesh(spinner, toyMaterial);
+
+  materials.push(hatMaterial, toyMaterial);
+
+  for (const piece of [hat, toy]) {
+    piece.castShadow = true;
+    piece.visible = false;
+    group.add(piece);
+  }
+
   // The joke's slip, which flutters out and can be thrown away
   const slipMap = paintSlip(joke, colours, hand);
 
@@ -340,6 +431,33 @@ export const buildCracker = (
       mesh.rotation.set(spin * out, spin * 0.7 * out, spin * 0.4 * out);
     }
 
+    // The hat springs out folded flat, opens into its crown, hangs a
+    // moment, then floats up out of view
+    const opens = smooth((since - 0.05) / 0.5);
+    const floats = Math.max(since - 1.1, 0);
+
+    hat.visible = snapped && since < 2.3;
+    hat.scale.set(1, 1, 0.12 + opens * 0.88);
+    hat.position.set(
+      -0.12 * opens + Math.sin(since * 2.2) * 0.03,
+      0.62 * opens + floats * floats * 3.2,
+      0.12 + opens * 0.18,
+    );
+    hat.rotation.set(
+      0.35 + Math.sin(since * 2.6) * 0.12,
+      since * 0.8,
+      -0.25 * (1 - opens) + floats * 0.6,
+    );
+
+    // The toy pops out spinning, arcs over and drops away out of view
+    toy.visible = snapped && since > 0.04 && since < 2.1;
+    toy.position.set(
+      0.1 + since * 0.55,
+      since * 1.05 - since * since * 1.5,
+      0.16 + since * 0.15,
+    );
+    toy.rotation.set(0.4 + since * 1.6, since * 22, since * 0.9);
+
     // The slip flutters out and settles small in the lower left of the
     // view, beside the envelope and out of the card's way once it opens,
     // wherever the cracker lay, until it's thrown away
@@ -389,6 +507,8 @@ export const buildCracker = (
     },
     dispose: () => {
       tube.dispose();
+      crown.dispose();
+      spinner.dispose();
       bitGeometry.dispose();
       slipGeometry.dispose();
 

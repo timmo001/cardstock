@@ -3,6 +3,7 @@
  * if written by hand, and the credits on the back. Designs paint their own
  * fronts and liners with these, and most share the inside and the back.
  */
+import { decodeStroke, drawInk, inkAspect } from "../ink.ts";
 import { credits, type PicturePage } from "../schema.ts";
 import { sizeDimensions } from "../size.ts";
 import type {
@@ -552,13 +553,44 @@ export const handwritten = (face: Face, build: Build) => {
     y += size * 1.22;
   }
 
+  const signedAt = Math.max(y + size * 0.6, height * 0.8);
+
+  // Signed in the sender's own hand, where they drew one, in place of their name
+  if (card.ink !== undefined) {
+    const tall = unit * 0.2;
+    const wide = tall * inkAspect;
+    const strokes = card.ink.strokes.map(decodeStroke);
+
+    const box = {
+      x: width - margin - wide,
+      y: Math.min(signedAt - tall * 0.7, height - margin * 0.6 - tall),
+      width: wide,
+      height: tall,
+    };
+
+    if (card.ink.foil !== true) {
+      colour.strokeStyle = colours.pen;
+      drawInk(colour, strokes, box);
+
+      return;
+    }
+
+    // In foil, as a title on pale stock is: the pen a touch below and right,
+    // so the foil over it reads on pale inside paper as pale foil alone wouldn't
+    const shadow = tall * 0.022;
+
+    colour.strokeStyle = colours.pen;
+    drawInk(colour, strokes, { ...box, x: box.x + shadow, y: box.y + shadow });
+    foiled(face, colours.foil, (paint) => {
+      drawInk(paint, strokes, box);
+    });
+
+    return;
+  }
+
   colour.font = `600 ${Math.round(unit * 0.095)}px ${fonts.hand}`;
   colour.textAlign = "right";
-  line(
-    card.inside.from,
-    width - margin,
-    Math.max(y + size * 0.6, height * 0.8),
-  );
+  line(card.inside.from, width - margin, signedAt);
 };
 
 /** The back: the credits, small, and a foiled mark at the foot. */

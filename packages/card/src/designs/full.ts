@@ -4,6 +4,7 @@
  * the screen it's on, so its type stays sharp on a phone and a wide monitor
  * alike. Every design shares it, in the design's own colours and fonts.
  */
+import { decodeStroke, drawInk, inkAspect } from "../ink.ts";
 import type { Build, Paint } from "./define.ts";
 import { cover, fitText, leadPicture, wrap } from "./paint.ts";
 
@@ -53,7 +54,8 @@ export const measureWords = (
     (titleHeight === 0 ? 0 : titleHeight + gap) +
     (card.inside.to === undefined ? 0 : toSize * 1.5) +
     messageLines.length * messageSize * 1.25 +
-    fromSize * 1.9;
+    // A signature in ink stands taller than a name
+    fromSize * (card.ink === undefined ? 1.9 : 2.6);
 
   return {
     column: across,
@@ -214,8 +216,23 @@ export const paintFullView = (
     paint.fillText(line, width / 2, y);
   }
 
-  paint.font = `600 ${fromSize}px ${fonts.hand}`;
-  paint.textAlign = "right";
-  paint.fillText(card.inside.from, left + column, y + fromSize * 1.6);
+  if (card.ink === undefined) {
+    paint.font = `600 ${fromSize}px ${fonts.hand}`;
+    paint.textAlign = "right";
+    paint.fillText(card.inside.from, left + column, y + fromSize * 1.6);
+  } else {
+    // Signed in the sender's own hand, in place of their name
+    const tall = fromSize * 2;
+    const wide = tall * inkAspect;
+
+    paint.strokeStyle = pen;
+    drawInk(paint, card.ink.strokes.map(decodeStroke), {
+      x: left + column - wide,
+      y: y + fromSize * 0.4,
+      width: wide,
+      height: tall,
+    });
+  }
+
   paint.shadowColor = "transparent";
 };

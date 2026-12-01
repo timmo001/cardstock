@@ -44,6 +44,7 @@ import {
   type PaletteIdValue,
   type InstrumentIdValue,
   instrumentIds,
+  type Ink,
   libraryTuneOf,
   type LightIdValue,
   lightIds,
@@ -122,6 +123,7 @@ import { registerEditorTools } from "./editor-tools.ts";
 import { decodePicture, run, webBytes, webFile } from "./picture.ts";
 import { playItIn } from "./play-in.ts";
 import { playCard } from "./player.ts";
+import { signIt } from "./sign.ts";
 import { readMuted } from "./sound.ts";
 
 const page = document.querySelector("gw-stack.card");
@@ -208,6 +210,9 @@ let play: PlayIdValue | undefined;
 
 /** Whether the music starts once the card's out of its envelope, not as it opens. */
 let startsOut = false;
+
+/** The sender's signature or small drawing, in place of their typed name. */
+let ink: Ink | undefined;
 
 const laidItems = () => [...pictures.front, ...pictures.inside];
 
@@ -694,8 +699,12 @@ const cardOf = (fields: Fields, occasion?: string) => {
       ? footed
       : { ...footed, joke: fields.joke.trim() };
 
+  const signed = ink === undefined ? noted : { ...noted, ink };
+
   return toCard(
-    background === undefined ? noted : { ...noted, background: background.id },
+    background === undefined
+      ? signed
+      : { ...signed, background: background.id },
   );
 };
 
@@ -1624,8 +1633,31 @@ const tuneRow = (playing: Tune) => {
   );
 };
 
+const inkSetting = page?.querySelector(".card-ink-setting");
+const inkSign = page?.querySelector(".card-ink-sign");
+const inkRemove = page?.querySelector(".card-ink-remove");
+
+/** Says whether it's signed by hand, with Sign again and Remove once it is. */
+const showInk = () => {
+  const signed = ink !== undefined;
+
+  inkSetting?.setAttribute(
+    "description",
+    signed
+      ? "Signed in your hand, in place of your typed name"
+      : "Sign it, or draw something small, in place of your name",
+  );
+  inkRemove?.toggleAttribute("hidden", !signed);
+
+  if (inkSign instanceof GwButton) {
+    inkSign.textContent = signed ? "Sign again" : "Sign it";
+  }
+};
+
 /** Draws every list's rows, and shows Add where it can take another. */
 const showLists = () => {
+  showInk();
+
   for (const list of ["front", "inside", "background", "music"] as const) {
     const box = page?.querySelector(`.card-list[data-list='${list}']`);
     const rows = box?.querySelector(".card-rows");
@@ -1854,6 +1886,7 @@ const fillLists = (card: Card) => {
   tune = card.tune;
   play = card.play;
   startsOut = card.musicStarts === "out";
+  ink = card.ink;
 };
 
 /** Fills the lists from a card and loads its pictures for the preview. */
@@ -1990,6 +2023,7 @@ const program = async () => {
     track: music?.id ?? "",
     tune: tune === undefined ? "" : JSON.stringify({ tune, play }),
     starts: startsOut ? "out" : "",
+    ink: ink === undefined ? "" : JSON.stringify(ink),
   });
 
   const dirty = new DirtyState<ReturnType<typeof current>>();
@@ -2005,6 +2039,7 @@ const program = async () => {
           track: "",
           tune: "",
           starts: "",
+          ink: "",
         },
   );
   dirty.subscribe((isDirty) => {
@@ -2117,6 +2152,22 @@ const program = async () => {
 
   importAbcButton?.addEventListener("click", () => {
     askAbc(importAbcButton);
+  });
+
+  inkSign?.addEventListener("click", () => {
+    void signIt(ink).then((signed) => {
+      if (signed === undefined) return;
+
+      ink = signed;
+      showLists();
+      changed();
+    });
+  });
+
+  inkRemove?.addEventListener("click", () => {
+    ink = undefined;
+    showLists();
+    changed();
   });
 
   // Played in from the tune as written, so a second go starts afresh

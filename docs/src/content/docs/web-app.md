@@ -48,7 +48,9 @@ The app has:
   opens, a string of bulbs or a pair of candles that light up as it's opened,
   a cracker, a frosted front to wipe clear, and the day it's for, which puts a foil postmark with
   the date on its envelope), **Front** (its title and pictures),
-  **Inside** (who it's to, the message, who it's from and pictures) and
+  **Inside** (who it's to, the message, who it's from, **Signed by hand** to
+  sign it, or draw something small, with a finger in place of your typed
+  name, in the design's pen or in foil, and pictures) and
   **Background and music** (the background behind the card, music and Links
   on the back). **Shuffle** under the occasion picks a new design, colourway,
   effect and words that suit it, in any tone or the one you pick (funny,

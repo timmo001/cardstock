@@ -377,6 +377,27 @@
                       label="From"
                       maxlength="80"
                     ></gw-input>
+                    <gw-setting-row
+                      class="card-ink-setting"
+                      heading="Signed by hand"
+                      description="Sign it, or draw something small, in place of your name"
+                    >
+                      <gw-row>
+                        <gw-button
+                          class="card-ink-remove"
+                          appearance="plain"
+                          size="small"
+                          hidden
+                          >Remove</gw-button
+                        >
+                        <gw-button
+                          class="card-ink-sign"
+                          appearance="outlined"
+                          size="small"
+                          >Sign it</gw-button
+                        >
+                      </gw-row>
+                    </gw-setting-row>
                     <div class="card-list" data-list="inside">
                       <div class="card-list-head">
                         <h3>Pictures</h3>
@@ -585,6 +606,40 @@
             >Start again</gw-button
           >
           <gw-button slot="actions" class="card-hand-keep" disabled
+            >Keep it</gw-button
+          >
+        </gw-dialog>
+        <!-- The sender signs, or draws something small, with a finger -->
+        <gw-dialog class="card-ink-dialog" heading="Sign it">
+          <gw-stack>
+            <p>
+              Sign with a finger, a pen or the mouse, or draw something small.
+              It goes where you sign off, in place of your typed name.
+            </p>
+            <canvas
+              class="card-ink-pad"
+              aria-label="Where you sign: draw with a finger, a pen or the mouse"
+              role="img"
+            ></canvas>
+            <gw-setting-row
+              heading="In foil"
+              description="Laid in foil, so it catches the light, rather than in the design's pen"
+            >
+              <gw-switch
+                class="card-ink-foil"
+                label="In foil"
+                label-hidden
+              ></gw-switch>
+            </gw-setting-row>
+          </gw-stack>
+          <gw-button
+            slot="actions"
+            class="card-ink-clear"
+            variant="neutral"
+            appearance="plain"
+            >Clear</gw-button
+          >
+          <gw-button slot="actions" class="card-ink-keep" disabled
             >Keep it</gw-button
           >
         </gw-dialog>

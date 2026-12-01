@@ -9,7 +9,9 @@ import {
   cardOrigin,
   credits,
   decodeCard,
+  decodeStroke,
   encodeCard,
+  encodeStroke,
   generateKey,
   layersOf,
   makeCard,
@@ -363,6 +365,39 @@ describe("tunes", () => {
     );
     expect(beatsOf(chords)).toBeCloseTo(beatsOf(notes), 1);
     await run(makeCard({ ...spec, tune: heldBack.success }));
+  });
+
+  test("ink strokes come back from their text as they were drawn", async () => {
+    // Lengths that leave one, two and no bytes over a whole group of three
+    for (const count of [2, 3, 5]) {
+      const points = Array.from({ length: count }, (_, index) => ({
+        x: index / count,
+        y: 1 - index / (count + 1),
+      }));
+
+      const back = decodeStroke(encodeStroke(points));
+
+      expect(back.length).toBe(count);
+
+      for (const [index, point] of back.entries()) {
+        expect(point.x).toBeCloseTo(points[index]?.x ?? -1, 2);
+        expect(point.y).toBeCloseTo(points[index]?.y ?? -1, 2);
+      }
+    }
+
+    await run(
+      makeCard({
+        ...spec,
+        ink: {
+          strokes: [
+            encodeStroke([
+              { x: 0, y: 0 },
+              { x: 1, y: 1 },
+            ]),
+          ],
+        },
+      }),
+    );
   });
 
   test("a card plays its music or a tune, not both", async () => {

@@ -166,6 +166,23 @@ export const Tune = Schema.Struct({
 
 export interface Tune extends Schema.Schema.Type<typeof Tune> {}
 
+/**
+ * The sender's signature, or a small doodle, in their own hand: strokes as
+ * `ink.ts` packs them, drawn where the card's signed off, in its pen or in foil.
+ */
+export const Ink = Schema.Struct({
+  strokes: Schema.Array(
+    Schema.String.check(
+      Schema.isPattern(/^[A-Za-z0-9_-]{2,}$/u),
+      Schema.isMaxLength(1100),
+    ),
+  ).check(Schema.isMinLength(1), Schema.isMaxLength(80)),
+  /** Whether it's laid in foil, rather than the design's pen. */
+  foil: Schema.optionalKey(Schema.Boolean),
+});
+
+export interface Ink extends Schema.Schema.Type<typeof Ink> {}
+
 export const Card = Schema.Struct({
   version: Schema.Literal(1),
   /** What it's for, in a word or two, such as `Christmas` or `Mum's 60th`. */
@@ -202,6 +219,11 @@ export const Card = Schema.Struct({
    * patch at a time with taps or keys, before it opens.
    */
   frost: Schema.optionalKey(Schema.Boolean),
+  /**
+   * The sender's signature or a small doodle, drawn by hand in the editor,
+   * in place of their typed name where the card's signed off.
+   */
+  ink: Schema.optionalKey(Ink),
   /**
    * Light round the card, which comes on as the envelope's opened: `string`,
    * a string of small warm bulbs draped above it, or `candles`, a slim

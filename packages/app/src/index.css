@@ -605,6 +605,24 @@ gw-skeleton.browse-front {
   color: var(--gw-color-text-secondary);
 }
 
+/* Signing: a pad of the card's own paper with a faint line to sign on */
+.card-ink-pad {
+  display: block;
+  width: 100%;
+  color: var(--gw-color-text-strong);
+  cursor: crosshair;
+  touch-action: none;
+  background:
+    linear-gradient(
+        var(--gw-color-border-normal),
+        var(--gw-color-border-normal)
+      )
+      12% 72% / 76% 1px no-repeat,
+    var(--gw-color-surface-lower);
+  border: 1px solid var(--gw-color-border-normal);
+  border-radius: var(--gw-radius-control-inner, 12px);
+}
+
 /* A list of files: its name and Add on one line, then a row for each */
 .card-list {
   display: flex;

@@ -115,6 +115,11 @@ was a choice keeps its front.
 reader wipes it clear with a finger before it opens, or clears it a patch at
 a time with taps or Enter, so no one has to drag.
 
+An `ink` is a signature, or a small drawing, made with a finger in the web
+app's editor and drawn where the card signs off, in place of the typed name.
+Its strokes are packed points, so it comes from someone drawing it, not from
+a spec; a card copied with one keeps it.
+
 A `light` lights the card once its envelope's opened: `string` drapes a
 string of small warm bulbs above it, which come on one after another along
 the wire, and `candles` stands a slim candle either side of it. Leave it out

@@ -165,6 +165,13 @@ const crackerSwitch = () => {
   return found instanceof GwSwitch ? found : undefined;
 };
 
+/** Whether the front arrives frosted over. */
+const frostSwitch = () => {
+  const found = form?.querySelector(".card-frost");
+
+  return found instanceof GwSwitch ? found : undefined;
+};
+
 /** Shows the cracker slip's words only while there's a cracker to hold them. */
 const showSlip = () => {
   field("joke")?.toggleAttribute("hidden", crackerSwitch()?.checked !== true);
@@ -439,6 +446,8 @@ interface Fields {
   readonly joke: string;
   /** The day it's for, as `YYYY-MM-DD`, or empty for any day. */
   readonly on: string;
+  /** `on` when the front arrives frosted over. */
+  readonly frost: string;
 }
 
 const fieldNames = [
@@ -480,6 +489,7 @@ const readFields = (): Fields => {
     size: value("size"),
     opening: value("opening"),
     cracker: crackerSwitch()?.checked === true ? "on" : "",
+    frost: frostSwitch()?.checked === true ? "on" : "",
     popUp: value("popUp"),
     title: value("title"),
     to: value("to"),
@@ -505,6 +515,10 @@ const writeFields = (fields: Fields) => {
   const cracker = crackerSwitch();
 
   if (cracker !== undefined) cracker.checked = fields.cracker === "on";
+
+  const frost = frostSwitch();
+
+  if (frost !== undefined) frost.checked = fields.frost === "on";
 
   showSlip();
 
@@ -534,6 +548,7 @@ const fieldsOf = (card: Card): Fields => ({
       ? openings[0]
       : card.opening,
   cracker: hasCracker(card) ? "on" : "",
+  frost: card.frost === true ? "on" : "",
   popUp: card.scene ?? card.popUp ?? "",
   title: card.front.title,
   to: card.inside.to ?? "",
@@ -612,8 +627,10 @@ const cardOf = (fields: Fields, occasion?: string) => {
 
   const cracked = fields.cracker === "on" ? { ...opens, cracker: true } : opens;
 
+  const frosted = fields.frost === "on" ? { ...cracked, frost: true } : cracked;
+
   // A card for any day leaves its date out
-  const opening = fields.on === "" ? cracked : { ...cracked, on: fields.on };
+  const opening = fields.on === "" ? frosted : { ...frosted, on: fields.on };
 
   // The Pop-up list holds the 3D scenes too, which a card names as `scene`
   const isScene = sceneIds.some((id) => id === fields.popUp);
@@ -1873,6 +1890,7 @@ const program = async () => {
     footnote: "",
     joke: "",
     on: "",
+    frost: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,

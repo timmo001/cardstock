@@ -191,6 +191,11 @@ export const Card = Schema.Struct({
    * for the slip inside; the card stays in its envelope. A page has none.
    */
   cracker: Schema.optionalKey(Schema.Boolean),
+  /**
+   * Whether the front arrives frosted over, wiped clear with a finger, or a
+   * patch at a time with taps or keys, before it opens.
+   */
+  frost: Schema.optionalKey(Schema.Boolean),
   /** How cracker cards said `"cracker": true` for a while: `"cracker"` is one. */
   arrives: Schema.optionalKey(Schema.Literals(["envelope", "cracker"])),
   effect: EffectId,

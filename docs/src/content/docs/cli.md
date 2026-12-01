@@ -111,6 +111,10 @@ An `art` picks the artwork on the front, one of its design's:
 Without one, the card takes the design's first, so a card made before there
 was a choice keeps its front.
 
+`"frost": true` brings the front out of its envelope frosted over. The
+reader wipes it clear with a finger before it opens, or clears it a patch at
+a time with taps or Enter, so no one has to drag.
+
 An `on` gives the day the card is for, as `YYYY-MM-DD`, such as `2026-12-25`.
 Its envelope then wears a foil postmark with the date. Until that day, by the
 device's clock, it also comes wrapped in a paper band saying "Not before 25

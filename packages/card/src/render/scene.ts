@@ -45,6 +45,7 @@ import { beatsPerTurn, buildToys, type ToyHit } from "./toys.ts";
 import { holdVideo } from "./video.ts";
 import { loadWorld } from "./world.ts";
 import { buildCracker } from "./cracker.ts";
+import { frostPane } from "./frost.ts";
 import { jokeOf } from "../jokes.ts";
 import { readNotes } from "../tunes/notes.ts";
 
@@ -198,6 +199,14 @@ export const buildCardScene = Effect.fnUntraced(function* (
   );
 
   const environment = roomLight(renderer);
+
+  // Frost over the front, lying on the cover so it opens with it
+  const frost = card.frost === true ? frostPane(size) : undefined;
+
+  if (frost !== undefined) {
+    frost.position(thickness);
+    stage.cover.add(frost.mesh);
+  }
 
   stage.scene.environment = environment.texture;
   stage.scene.environmentIntensity = 0.75;
@@ -363,6 +372,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       world?.dispose();
       cracker?.dispose();
       sheet?.dispose();
+      frost?.dispose();
       environment.dispose();
       stage.dispose();
       void renderer.dispose();
@@ -470,6 +480,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
   };
 
   const draw = (seconds: number, step: number) => {
+    frost?.update(step);
+
     // The camera drifts a little, so the paper and foil catch the light as
     // they would in a hand; the whole scene moves together, so nothing clips.
     // Round a pop-up book it sways further, to show off its depth.
@@ -617,6 +629,19 @@ export const buildCardScene = Effect.fnUntraced(function* (
     return cracker.tapSlip(ray, seconds);
   };
 
+  /**
+   * Where a point on the drawing, from -1 to 1 across and up, meets the
+   * frost on the front, from 0 to 1 across and up, while there's frost.
+   */
+  const frostAt = (across: number, up: number) => {
+    if (frost === undefined) return undefined;
+
+    camera.updateMatrixWorld();
+    ray.setFromCamera(new Vector2(across, up), camera);
+
+    return frost.hit(ray);
+  };
+
   /** Brings the pop-up, or one of the book's pieces, to life, as a tap on it does. */
   const tapPopUp = (picked: Picked, seconds: number) => {
     if ("piece" in picked) {
@@ -705,6 +730,9 @@ export const buildCardScene = Effect.fnUntraced(function* (
     tapPopUp,
     crankOnScreen,
     autoplay,
+    /** The frost over the front, if it arrives frosted. */
+    frost,
+    frostAt,
   };
 });
 

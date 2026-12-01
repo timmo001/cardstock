@@ -43,6 +43,8 @@ export interface MountOptions extends SceneOptions {
   readonly hold?: (stage: CardStage) => boolean;
   /** Called when a tap meets a held stage, to say why it stays. */
   readonly onHeld?: (stage: CardStage) => void;
+  /** Called once the frost over the front is clear enough to open it. */
+  readonly onCleared?: () => void;
 }
 
 export interface CardView {
@@ -151,6 +153,31 @@ export const mountCard = Effect.fnUntraced(function* (
     straighten(then);
   };
 
+  /** A press rubbing the frost: where it went down, on the page and on the pane. */
+  let rubbing:
+    | {
+        readonly x: number;
+        readonly y: number;
+        readonly u: number;
+        readonly v: number;
+      }
+    | undefined;
+
+  /** How many patches a key or a tap off the card has cleared, for the next one's place. */
+  let patched = 0;
+
+  const frostLeft = () => scene.frost !== undefined && !scene.frost.cleared();
+
+  let saidClear = false;
+
+  /** Says once that the frost's clear, so a hint can move on. */
+  const sayIfClear = () => {
+    if (saidClear || frostLeft()) return;
+
+    saidClear = true;
+    options.onCleared?.();
+  };
+
   const advance = () => {
     const next = nextStage(current, opening, withCracker);
 
@@ -160,6 +187,26 @@ export const mountCard = Effect.fnUntraced(function* (
     // says so instead
     if (options.hold?.(current) === true) {
       options.onHeld?.(current);
+
+      return current;
+    }
+
+    // A front still frosted over loses a patch of frost instead, so a key
+    // or a tap off the card clears it as well as a finger does
+    if (current === "out" && frostLeft()) {
+      const patches = [
+        [0.5, 0.5],
+        [0.28, 0.25],
+        [0.72, 0.75],
+        [0.72, 0.25],
+        [0.28, 0.75],
+      ] as const;
+
+      const [u, v] = patches[patched % patches.length] ?? patches[0];
+
+      patched += 1;
+      scene.frost?.clearPatch(u, v);
+      sayIfClear();
 
       return current;
     }
@@ -246,6 +293,18 @@ export const mountCard = Effect.fnUntraced(function* (
       return;
     }
 
+    // Frost on the front is rubbed where it's pressed, and on as it's dragged
+    const frosted =
+      current === "out" ? scene.frostAt(point.across, point.up) : undefined;
+
+    if (frosted !== undefined) {
+      scene.frost?.wipe(frosted.u, frosted.v);
+      rubbing = { x: event.clientX, y: event.clientY, ...frosted };
+      press = undefined;
+
+      return;
+    }
+
     const hit =
       current === "open" || current === "full"
         ? scene.pick(point.across, point.up)
@@ -278,6 +337,15 @@ export const mountCard = Effect.fnUntraced(function* (
   };
 
   const onMove = (event: PointerEvent) => {
+    if (rubbing !== undefined) {
+      const point = onDrawing(event);
+      const at = scene.frostAt(point.across, point.up);
+
+      if (at !== undefined) scene.frost?.wipe(at.u, at.v);
+
+      return;
+    }
+
     if (cranking !== undefined) {
       const angle = angleRound(event);
 
@@ -315,6 +383,21 @@ export const mountCard = Effect.fnUntraced(function* (
   };
 
   const onUp = (event: PointerEvent) => {
+    // A tap on the frost clears a patch of it, so no one has to drag
+    if (rubbing !== undefined) {
+      const moved = Math.hypot(
+        event.clientX - rubbing.x,
+        event.clientY - rubbing.y,
+      );
+
+      if (moved < tapSlop) scene.frost?.clearPatch(rubbing.u, rubbing.v);
+
+      rubbing = undefined;
+      sayIfClear();
+
+      return;
+    }
+
     // Let go, the handle coasts on with the speed it had
     cranking = undefined;
 

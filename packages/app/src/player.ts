@@ -190,6 +190,9 @@ export const playCard = Effect.fnUntraced(function* (
   const beforeDay = card.on !== undefined && localDay < card.on;
   let openedEarly = false;
 
+  // A frosted front asks to be wiped before it's opened
+  let frostClear = card.frost !== true;
+
   const dayName =
     card.on === undefined
       ? ""
@@ -241,10 +244,14 @@ export const playCard = Effect.fnUntraced(function* (
   /** Shows what the stage asks for: the hint, Back, and the tap mark once it settles. */
   const show = (stage: CardStage, delay: number) => {
     const held = beforeDay && !openedEarly && stage === "sealed";
+    const frosted = !frostClear && stage === "out";
 
     hint.textContent = held
       ? `It's for ${dayName}, so it's wrapped till then`
       : hintAt(stage, order, card);
+
+    if (frosted)
+      hint.textContent = "Wipe the frost off with a finger, or tap it";
     back.toggleAttribute("hidden", stage === first);
     early.toggleAttribute("hidden", !held);
 
@@ -268,6 +275,10 @@ export const playCard = Effect.fnUntraced(function* (
     hold: (stage) => beforeDay && !openedEarly && stage === "sealed",
     onHeld: () => {
       hint.textContent = `It's for ${dayName}. Open it early, or keep it till then`;
+    },
+    onCleared: () => {
+      frostClear = true;
+      hint.textContent = hintAt("out", order, card);
     },
     onPlay: (event) => {
       if (event.kind === "note") sounds?.playNext();

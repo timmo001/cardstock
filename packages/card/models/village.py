@@ -810,26 +810,7 @@ snowman_object.location = (3.6, -3.2, 0)
 snowman_object.rotation_euler = (0, 0, math.radians(-30))
 
 
-# Picket fences along the lane, snow on their rails, and two benches
-fence = Kit(["trim"])
-
-for post in range(15):
-    px = post * 0.55
-    fence.box((px, 0, 0.5), (0.12, 0.06, 1.0), "trim")
-    fence.cone((px, 0, 1.0), 0.09, 0.16, "trim", sides=4, twist=math.pi / 4)
-
-fence.box((3.85, 0.05, 0.75), (7.9, 0.06, 0.1), "trim")
-fence.box((3.85, 0.05, 0.35), (7.9, 0.06, 0.1), "trim")
-fence.box((3.85, 0.05, 0.83), (7.9, 0.1, 0.06), "snow")
-fence_mesh = fence.done("fence_0", bevel=0.01)
-
-for index, (x, y, turn) in enumerate([(-8.6, -9.2, 0.1), (3.2, -9.6, -0.1), (-9.0, -20.0, 0.3), (3.4, -21.0, -0.25)]):
-    if index == 0:
-        fence_mesh.location = (x, y, 0)
-        fence_mesh.rotation_euler = (0, 0, turn)
-    else:
-        spot("fence", index, (x, y, 0), turn)
-
+# Two benches facing the square
 bench = Kit(["wood"])
 
 for slat in range(3):

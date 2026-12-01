@@ -194,7 +194,7 @@ export const loadWorld = Effect.fnUntraced(function* (
 
   const glowOf = (name: string) => glows.get(name);
 
-  // The pines, fences and benches come once in the file, with a spot for
+  // The pines and benches come once in the file, with a spot for
   // each other copy: each spot gets one, sharing its mesh and paint
   const spots: Object3D[] = [];
 

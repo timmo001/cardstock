@@ -1,7 +1,7 @@
 /**
- * A Christmas cracker a card comes out of: a paper tube with crimped,
- * pleated necks and flared ends, printed in the design's colours with foil
- * bands and stars. A pull snaps it in two: the halves fly apart, confetti
+ * A Christmas cracker a card comes out of: a paper tube with gathered necks
+ * and flared ends in the card's own stock, tone on tone, with a fine foil
+ * line at each neck. A pull snaps it in two: the halves fly apart, confetti
  * bursts out, and a slip with a joke on it flutters down below the card,
  * which grows out of the middle. Everything follows `crack`, how far it's
  * gone from pulled to the card being out, so a saved video shows it too.
@@ -23,7 +23,7 @@ import type { Colours, Paper } from "../designs/define.ts";
 import { blankFace } from "../designs/faces.ts";
 import { wrap } from "../designs/paint.ts";
 import { facePaper } from "./paper.ts";
-import { starPath } from "./pop-up.ts";
+import { mixed } from "./pop-up.ts";
 
 /** Smooth in and out, from 0 to 1. */
 const smooth = (amount: number) => {
@@ -63,9 +63,9 @@ const radiusAt = (along: number) => {
 const pleatAt = (along: number) => {
   if (along < 0.5) return 0;
 
-  if (along < 0.8) return 0.14 * Math.sin(((along - 0.5) / 0.3) * Math.PI);
+  if (along < 0.8) return 0.08 * Math.sin(((along - 0.5) / 0.3) * Math.PI);
 
-  return 0.04;
+  return 0.015;
 };
 
 /** One half's tube, lying along +x from the middle, about 1 long. */
@@ -119,26 +119,13 @@ const paintTube = (colours: Colours) => {
     }
   };
 
+  // Tone on tone, as the card is: the body in its stock, the gathered necks
+  // a shade deeper, the flared ends a shade lighter, and one fine foil
+  // line where the body meets each neck
   band(0, 1, colours.paper, false);
-  // A band of the accent across the middle, edged in foil
-  band(0, 0.1, colours.accent, false);
-  band(0.1, 0.12, colours.foil, true);
-  // Foil round the necks, and the accent on the flared ends with a foil hem
-  band(0.52, 0.78, colours.foil, true);
-  band(0.8, 1, colours.accent, false);
-  band(0.95, 0.98, colours.foil, true);
-
-  // Foil stars scattered over the body
-  for (let star = 0; star < 26; star++) {
-    const x = settled(star * 1.7) * width;
-    const y = row(0.15 + settled(star * 3.1) * 0.32);
-    const path = starPath(x, y, 10 + settled(star * 5.3) * 8);
-
-    colour.fillStyle = colours.foil;
-    colour.fill(path);
-    foil.fillStyle = "#fff";
-    foil.fill(path);
-  }
+  band(0.52, 0.8, mixed(colours.paper, "#000000", 0.12), false);
+  band(0.8, 1, mixed(colours.paper, colours.inside, 0.14), false);
+  band(0.49, 0.505, colours.foil, true);
 
   return face;
 };
@@ -223,9 +210,9 @@ export const buildCracker = (
     return { holder, side };
   });
 
-  // Confetti, in the design's colours, bursting out of the middle
+  // Paper confetti in the card's own colours, bursting out of the middle
   const bitGeometry = new PlaneGeometry(0.032, 0.018);
-  const tints = [colours.accent, colours.foil, colours.inside, colours.paper];
+  const tints = [colours.inside, colours.foil, colours.paper];
 
   const bitMaterials = tints.map((tint) => {
     const material = new MeshBasicMaterial({ color: tint, side: DoubleSide });

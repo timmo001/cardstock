@@ -240,7 +240,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const popUp =
     card.popUp === undefined || opening === "pop-up" || opening === "world"
       ? undefined
-      : buildPopUp(card.popUp, colours, design.paper, size);
+      : buildPopUp(card.popUp, colours, design.paper, size, card.hidden);
 
   // A pop-up book stands across the whole spread, from the spine, sized
   // from the portrait card's
@@ -651,16 +651,21 @@ export const buildCardScene = Effect.fnUntraced(function* (
     return frost.hit(ray);
   };
 
-  /** Brings the pop-up, or one of the book's pieces, to life, as a tap on it does. */
+  /**
+   * Brings the pop-up, or one of the book's pieces, to life, as a tap on it
+   * does, and draws out the next thing hidden behind the pop-up: which, if any.
+   */
   const tapPopUp = (picked: Picked, seconds: number) => {
     if ("piece" in picked) {
       book?.tap(picked.piece, seconds);
       world?.tap(picked.piece, seconds);
 
-      return;
+      return undefined;
     }
 
     popUp?.tap(seconds);
+
+    return popUp?.reveal(seconds);
   };
 
   /** Where the music box's handle turns about, from -1 to 1 across and up. */
@@ -680,6 +685,17 @@ export const buildCardScene = Effect.fnUntraced(function* (
     if (popUp !== undefined && !autoTapped && playing >= 2) {
       autoTapped = true;
       popUp.tap(seconds);
+    }
+
+    // And draws out what's hidden behind it, one every second and a half
+    const hiddenCount = card.hidden?.length ?? 0;
+
+    if (
+      popUp !== undefined &&
+      popUp.hiddenLeft() > 0 &&
+      playing >= 2 + (hiddenCount - popUp.hiddenLeft()) * 1.5
+    ) {
+      popUp.reveal(seconds);
     }
 
     book?.autoplay(playing, seconds);
@@ -744,6 +760,10 @@ export const buildCardScene = Effect.fnUntraced(function* (
     frostAt,
     /** The bulbs or candles round the card, if it has them. */
     light,
+    /** Draws out the next thing hidden behind the pop-up, without aiming at it. */
+    revealHidden: (seconds: number) => popUp?.reveal(seconds),
+    /** How many things are still hidden behind the pop-up. */
+    hiddenLeft: () => popUp?.hiddenLeft() ?? 0,
   };
 });
 

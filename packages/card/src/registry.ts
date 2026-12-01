@@ -54,6 +54,21 @@ export const artOf = <Id extends DesignIdValue>(card: {
   artIds[card.design].find((id) => id === card.art) ?? artIds[card.design][0];
 
 /**
+ * Small paper keepsakes the sender tucks behind a pop-up, each drawn out
+ * by a tap on it, in the order they were hidden.
+ */
+export const hiddenIds = [
+  "heart",
+  "star",
+  "key",
+  "bird",
+  "ring",
+  "letter",
+] as const;
+
+export type HiddenIdValue = (typeof hiddenIds)[number];
+
+/**
  * Light round the card, from small bulbs or flames only: a string of bulbs
  * draped above it, or a candle either side of it.
  */

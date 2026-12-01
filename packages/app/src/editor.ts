@@ -44,6 +44,9 @@ import {
   type PaletteIdValue,
   type InstrumentIdValue,
   instrumentIds,
+  type Hidden,
+  type HiddenIdValue,
+  hiddenIds,
   type Ink,
   libraryTuneOf,
   type LightIdValue,
@@ -108,9 +111,13 @@ import {
   phArrowDown,
   phArrowLeft,
   phArrowUp,
+  phBird,
+  phDiamond,
   phDownloadSimple,
   phEnvelopeSimple,
+  phHeart,
   phImage,
+  phKey,
   phLinkSimple,
   phMusicNotes,
   phPlus,
@@ -213,6 +220,9 @@ let startsOut = false;
 
 /** The sender's signature or small drawing, in place of their typed name. */
 let ink: Ink | undefined;
+
+/** Things tucked behind the pop-up, in the order they're found. */
+let hidden: Hidden[] = [];
 
 const laidItems = () => [...pictures.front, ...pictures.inside];
 
@@ -699,7 +709,11 @@ const cardOf = (fields: Fields, occasion?: string) => {
       ? footed
       : { ...footed, joke: fields.joke.trim() };
 
-  const signed = ink === undefined ? noted : { ...noted, ink };
+  const inked = ink === undefined ? noted : { ...noted, ink };
+
+  // Only while there's a small pop-up to hide them behind
+  const signed =
+    hidden.length > 0 && hidesBehind(fields) ? { ...inked, hidden } : inked;
 
   return toCard(
     background === undefined
@@ -1654,9 +1668,106 @@ const showInk = () => {
   }
 };
 
+const hiddenList = page?.querySelector(".card-hidden-list");
+const hideMenu = hiddenList?.querySelector(".card-hide");
+
+const hiddenNames = {
+  heart: "A paper heart",
+  star: "A star",
+  key: "A key",
+  bird: "A little bird",
+  ring: "A ring",
+  letter: "A little letter",
+} satisfies { readonly [Thing in HiddenIdValue]: string };
+
+const hiddenIcons = {
+  heart: phHeart,
+  star: phSparkle,
+  key: phKey,
+  bird: phBird,
+  ring: phDiamond,
+  letter: phEnvelopeSimple,
+} satisfies { readonly [Thing in HiddenIdValue]: string };
+
+const foundOrder = ["Found first", "Found second", "Found third"];
+
+/** Whether the card has a small pop-up of its own to hide things behind. */
+const hidesBehind = (fields: Fields) =>
+  popUpIds.some((id) => id === fields.popUp) &&
+  fields.opening !== "pop-up" &&
+  fields.opening !== "world";
+
+/** A hidden thing's row: what it is, when it's found, and its note under it. */
+const hiddenRow = (each: Hidden, index: number) => {
+  const thumb = h("span", { class: "card-thumb", "aria-hidden": "true" });
+
+  thumb.append(iconOf(hiddenIcons[each.thing]));
+
+  const note = h("gw-input", {
+    class: "card-row-note",
+    label: "Its note",
+    "label-hidden": "",
+    maxlength: "80",
+    placeholder: "A line found with it, if you like",
+  });
+
+  if (note instanceof GwInput) note.value = each.note ?? "";
+
+  // Kept as it's typed; the form hears the same input and repaints the card
+  note.addEventListener("input", () => {
+    const text = note instanceof GwInput ? note.value.trim() : "";
+
+    hidden = hidden.map((thing, at) => {
+      if (at !== index) return thing;
+
+      return text === ""
+        ? { thing: thing.thing }
+        : { thing: thing.thing, note: text };
+    });
+  });
+
+  return rowFor(hiddenNames[each.thing], thumb, foundOrder[index] ?? "", {
+    swap: "Write its note",
+    onSwap: () => {
+      note.focus();
+    },
+    remove: "Take it out",
+    onRemove: () => {
+      hidden = hidden.filter((_, at) => at !== index);
+      showLists();
+      changed();
+    },
+    settings: [rowSetting("Note", note)],
+  });
+};
+
+/** Shows what's hidden behind the pop-up, while there's a pop-up to hide it behind. */
+const showHidden = () => {
+  if (!(hiddenList instanceof HTMLElement)) return;
+
+  hiddenList.toggleAttribute("hidden", !hidesBehind(readFields()));
+  hiddenList
+    .querySelector(".card-list-none")
+    ?.toggleAttribute("hidden", hidden.length > 0);
+
+  if (hideMenu instanceof GwMenuButton) {
+    hideMenu.items = hiddenIds.map((id) => ({
+      value: id,
+      label: hiddenNames[id],
+      icon: hiddenIcons[id],
+    }));
+    hideMenu.toggleAttribute("hidden", hidden.length >= 3);
+  }
+
+  hiddenList
+    .querySelector(".card-rows")
+    ?.replaceChildren(...hidden.map((each, index) => hiddenRow(each, index)));
+};
+
 /** Draws every list's rows, and shows Add where it can take another. */
 const showLists = () => {
   showInk();
+  showHidden();
 
   for (const list of ["front", "inside", "background", "music"] as const) {
     const box = page?.querySelector(`.card-list[data-list='${list}']`);
@@ -1887,6 +1998,7 @@ const fillLists = (card: Card) => {
   play = card.play;
   startsOut = card.musicStarts === "out";
   ink = card.ink;
+  hidden = [...(card.hidden ?? [])];
 };
 
 /** Fills the lists from a card and loads its pictures for the preview. */
@@ -2024,6 +2136,7 @@ const program = async () => {
     tune: tune === undefined ? "" : JSON.stringify({ tune, play }),
     starts: startsOut ? "out" : "",
     ink: ink === undefined ? "" : JSON.stringify(ink),
+    hidden: JSON.stringify(hidden),
   });
 
   const dirty = new DirtyState<ReturnType<typeof current>>();
@@ -2040,6 +2153,7 @@ const program = async () => {
           tune: "",
           starts: "",
           ink: "",
+          hidden: "[]",
         },
   );
   dirty.subscribe((isDirty) => {
@@ -2074,6 +2188,21 @@ const program = async () => {
 
   form?.addEventListener("input", changed);
   form?.addEventListener("change", changed);
+
+  // The pop-up and how it opens decide whether there's anything to hide behind
+  form?.addEventListener("change", showHidden);
+
+  hideMenu?.addEventListener("select", (event) => {
+    if (!(event instanceof CustomEvent)) return;
+
+    const thing = hiddenIds.find((id) => id === event.detail?.value);
+
+    if (thing === undefined || hidden.length >= 3) return;
+
+    hidden = [...hidden, { thing }];
+    showLists();
+    changed();
+  });
   crackerSwitch()?.addEventListener("change", showSlip);
 
   for (const add of page?.querySelectorAll("gw-button.card-add") ?? []) {

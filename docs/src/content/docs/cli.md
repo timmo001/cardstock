@@ -115,6 +115,19 @@ was a choice keeps its front.
 reader wipes it clear with a finger before it opens, or clears it a patch at
 a time with taps or Enter, so no one has to drag.
 
+With a `popUp`, a `hidden` list tucks up to three small paper things behind
+it: a `heart`, `star`, `key`, `bird`, `ring` or `letter`, each with an
+optional `note` of up to 80 characters. They stay out of sight till the
+reader taps the pop-up, or presses Enter, and each tap draws out the next,
+with its note under the card:
+
+```json
+"hidden": [
+  { "thing": "key", "note": "To the new place. Come for New Year?" },
+  { "thing": "letter" }
+]
+```
+
 An `ink` is a signature, or a small drawing, made with a finger in the web
 app's editor and drawn where the card signs off, in place of the typed name.
 Its strokes are packed points, so it comes from someone drawing it, not from

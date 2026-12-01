@@ -13,7 +13,7 @@ import {
   previousStage,
   stagesOf,
 } from "./timeline.ts";
-import type { Card } from "../schema.ts";
+import type { Card, Hidden } from "../schema.ts";
 
 export { RenderError } from "./scene.ts";
 
@@ -45,6 +45,8 @@ export interface MountOptions extends SceneOptions {
   readonly onHeld?: (stage: CardStage) => void;
   /** Called once the frost over the front is clear enough to open it. */
   readonly onCleared?: () => void;
+  /** Called as a thing hidden behind the pop-up is drawn out, with its note. */
+  readonly onFound?: (found: Hidden) => void;
 }
 
 export interface CardView {
@@ -192,6 +194,16 @@ export const mountCard = Effect.fnUntraced(function* (
   };
 
   const advance = () => {
+    // An open card with things still hidden behind its pop-up draws out the
+    // next instead, so a key finds them as well as a tap on the pop-up does
+    if (current === "open" && scene.hiddenLeft() > 0) {
+      const found = scene.revealHidden(clock);
+
+      if (found !== undefined) options.onFound?.(found);
+
+      return current;
+    }
+
     const next = nextStage(current, opening, withCracker);
 
     if (next === current) return current;
@@ -341,7 +353,10 @@ export const mountCard = Effect.fnUntraced(function* (
     }
 
     if (hit?.toy === "popUp") {
-      scene.tapPopUp(hit, clock);
+      const found = scene.tapPopUp(hit, clock);
+
+      if (found !== undefined) options.onFound?.(found);
+
       press = undefined;
 
       return;

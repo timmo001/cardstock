@@ -12,6 +12,7 @@ import {
   cardSizes,
   designIds,
   effectIds,
+  hiddenIds,
   instrumentIds,
   lightIds,
   openings,
@@ -183,6 +184,14 @@ export const Ink = Schema.Struct({
 
 export interface Ink extends Schema.Schema.Type<typeof Ink> {}
 
+/** A small paper keepsake tucked behind the pop-up, and a line found with it. */
+export const Hidden = Schema.Struct({
+  thing: Schema.Literals(hiddenIds),
+  note: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(80))),
+});
+
+export interface Hidden extends Schema.Schema.Type<typeof Hidden> {}
+
 export const Card = Schema.Struct({
   version: Schema.Literal(1),
   /** What it's for, in a word or two, such as `Christmas` or `Mum's 60th`. */
@@ -224,6 +233,13 @@ export const Card = Schema.Struct({
    * in place of their typed name where the card's signed off.
    */
   ink: Schema.optionalKey(Ink),
+  /**
+   * Up to three small paper keepsakes tucked behind its `popUp`, each drawn
+   * out by a tap on the pop-up, with an optional line found with it.
+   */
+  hidden: Schema.optionalKey(
+    Schema.Array(Hidden).check(Schema.isMinLength(1), Schema.isMaxLength(3)),
+  ),
   /**
    * Light round the card, which comes on as the envelope's opened: `string`,
    * a string of small warm bulbs draped above it, or `candles`, a slim
@@ -337,6 +353,14 @@ export const Card = Schema.Struct({
   Schema.makeFilter((card) =>
     card.play !== undefined && card.tune === undefined
       ? { path: ["play"], issue: "Playing it needs a tune to play" }
+      : undefined,
+  ),
+  Schema.makeFilter((card) =>
+    card.hidden !== undefined && card.popUp === undefined
+      ? {
+          path: ["hidden"],
+          issue: "Hiding things needs a pop-up to hide them behind",
+        }
       : undefined,
   ),
 );

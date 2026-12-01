@@ -721,6 +721,16 @@ gw-skeleton.browse-front {
   align-items: center;
 }
 
+/* A hidden thing's note takes the row's width, as a line of words needs it */
+.card-row-setting:has(.card-row-note) {
+  flex: 1;
+}
+
+.card-row-note {
+  flex: 1;
+  min-width: 0;
+}
+
 .card-row-setting-name {
   font-size: var(--gw-font-size-s, 0.875rem);
   color: var(--gw-color-text-secondary);

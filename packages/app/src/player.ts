@@ -10,6 +10,7 @@ import {
   hasCracker,
   openingOf,
   type PlayIdValue,
+  type HiddenIdValue,
   type PopUpIdValue,
   type SceneIdValue,
 } from "@timmo001/cardstock-card";
@@ -55,6 +56,16 @@ const popUpHints = {
   arch: "Tap the arch to let the petals fall",
   heart: "Tap the heart",
 } satisfies { readonly [PopUp in PopUpIdValue]: string };
+
+/** How a thing found behind the pop-up is named as it's drawn out. */
+const foundNames = {
+  heart: "a paper heart",
+  star: "a star",
+  key: "a key",
+  bird: "a little bird",
+  ring: "a ring",
+  letter: "a little letter",
+} satisfies { readonly [Thing in HiddenIdValue]: string };
 
 /** What to do with a 3D scene on the open card. */
 const sceneHints = {
@@ -193,6 +204,9 @@ export const playCard = Effect.fnUntraced(function* (
   // A frosted front asks to be wiped before it's opened
   let frostClear = card.frost !== true;
 
+  // And things hidden behind a pop-up are counted down as they're found
+  let stillHidden = card.hidden?.length ?? 0;
+
   const dayName =
     card.on === undefined
       ? ""
@@ -252,6 +266,15 @@ export const playCard = Effect.fnUntraced(function* (
 
     if (frosted)
       hint.textContent = "Wipe the frost off with a finger, or tap it";
+
+    // Things tucked behind the pop-up say so, till they're all found
+    if (stage === "open" && stillHidden > 0) {
+      hint.textContent =
+        stillHidden === (card.hidden?.length ?? 0)
+          ? "Something's tucked behind the pop-up. Tap it to find it"
+          : "There's more behind it. Tap it again";
+    }
+
     back.toggleAttribute("hidden", stage === first);
     early.toggleAttribute("hidden", !held);
 
@@ -279,6 +302,20 @@ export const playCard = Effect.fnUntraced(function* (
     onCleared: () => {
       frostClear = true;
       hint.textContent = hintAt("out", order, card);
+    },
+    onFound: (found) => {
+      stillHidden = Math.max(stillHidden - 1, 0);
+
+      const what = foundNames[found.thing];
+
+      // Its note, if the sender left one, and whether there's more to find
+      const said =
+        found.note === undefined
+          ? `You found ${what}`
+          : `${what.charAt(0).toUpperCase()}${what.slice(1)}: "${found.note}"`;
+
+      hint.textContent =
+        stillHidden > 0 ? `${said} (there's more behind it)` : said;
     },
     onPlay: (event) => {
       if (event.kind === "note") sounds?.playNext();

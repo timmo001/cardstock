@@ -24,7 +24,9 @@ import {
 import type { Colours, Paint, Paper } from "../designs/define.ts";
 import { blankFace, type PaintedFace } from "../designs/faces.ts";
 import type { PopUpIdValue } from "../registry.ts";
+import type { Hidden } from "../schema.ts";
 import type { Dimensions } from "../size.ts";
+import { buildHidden } from "./hidden.ts";
 import { cutPaper } from "./paper.ts";
 
 /** Mixes two `#rrggbb` colours, `amount` of the way from `from` to `to`. */
@@ -768,6 +770,10 @@ export interface PopUp {
   readonly hit: (ray: Raycaster) => boolean;
   /** Brings it to life, or back, as a tap `seconds` since the card was shown does. */
   readonly tap: (seconds: number) => void;
+  /** Draws out the next thing hidden behind it, if any's left, and says which. */
+  readonly reveal: (seconds: number) => Hidden | undefined;
+  /** How many hidden things are still tucked behind it. */
+  readonly hiddenLeft: () => number;
   /** Moves everything on to `seconds`. */
   readonly tick: (seconds: number) => void;
   readonly dispose: () => void;
@@ -829,6 +835,7 @@ export const buildPopUp = (
   colours: Colours,
   paper: Paper,
   size: Dimensions,
+  hidden: readonly Hidden[] = [],
 ): PopUp => {
   const group = new Group();
   const scene: Scene = scenesFor(colours)[kind];
@@ -979,6 +986,22 @@ export const buildPopUp = (
     }
   }
 
+  // Keepsakes the sender tucked behind the middle layer
+  const frontWide = (pivots[2]?.half ?? size.width / 2) * 2;
+
+  const things =
+    hidden.length === 0
+      ? undefined
+      : buildHidden(hidden, colours, paper, {
+          wide: frontWide,
+          tall: Math.min(size.height * 0.44, frontWide * 0.5),
+          back: pivots[0]?.depth ?? 0.2,
+          middle: pivots[1]?.depth ?? 0.27,
+          front: pivots[2]?.depth ?? 0.34,
+        });
+
+  if (things !== undefined) group.add(things.group);
+
   // Lights, windows and candle flames all draw after the full view's sheet
   group.traverse((part) => {
     part.renderOrder = 3;
@@ -987,6 +1010,8 @@ export const buildPopUp = (
   const rise = (amount: number, lean: number) => {
     const up = Math.min(Math.max(amount, 0), 1);
     const eased = up * up * (3 - 2 * up);
+
+    things?.rise(eased);
 
     for (const { pivot, depth, half, left, right } of pivots) {
       const ridge = depth * eased;
@@ -1099,8 +1124,15 @@ export const buildPopUp = (
       tappedAt = seconds;
       taps += scene.life === "petals" || scene.life === "beat" ? 0 : 1;
     },
-    tick,
+    reveal: (seconds) => things?.reveal(seconds),
+    hiddenLeft: () => things?.left() ?? 0,
+    tick: (seconds) => {
+      tick(seconds);
+      things?.tick(seconds);
+    },
     dispose: () => {
+      things?.dispose();
+
       for (const geometry of geometries) geometry.dispose();
 
       for (const material of materials) material.dispose();

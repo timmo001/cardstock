@@ -102,12 +102,17 @@ type Extras = {
   ]?: Card[Key];
 };
 
+/** Artworks that only suit one occasion, which a template for another never picks. */
+const artOccasions = new Map<string, string>([["candles", "Birthday"]]);
+
 /**
  * An artwork for a template that doesn't name one, picked from its id so
  * it's the same every time, and the design's racks vary along their length.
  */
-const artFor = (id: string, design: DesignIdValue) => {
-  const own: readonly string[] = artIds[design];
+const artFor = (id: string, design: DesignIdValue, occasion: string) => {
+  const own = artIds[design].filter(
+    (art) => (artOccasions.get(art) ?? occasion) === occasion,
+  );
 
   // Ids are plain ASCII, so each character code is one letter
   let sum = 0;
@@ -166,7 +171,7 @@ const template = <Id extends DesignIdValue>(
 
   if (words.palette !== undefined) extras.palette = words.palette;
 
-  const art = words.art ?? artFor(id, words.design);
+  const art = words.art ?? artFor(id, words.design, words.occasion);
 
   if (art !== undefined) extras.art = art;
 

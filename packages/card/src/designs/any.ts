@@ -1,9 +1,13 @@
 /**
- * Any occasion: bright white stock inside a fine foil frame, a pair of sprigs
- * and the title printed in Fraunces, with one more sprig on the inside cover.
- * A kraft envelope lined in navy with foil dots.
+ * Any occasion: bright white stock with a choice of quiet foil artwork on
+ * the front (a pair of sprigs in a fine frame, tall stems, a rising sun, or
+ * overlapping rings), and the title printed in Fraunces where the artwork
+ * places it, with one more sprig on the inside cover. A kraft envelope lined
+ * in navy with foil dots.
  */
+import { artOf } from "../registry.ts";
 import { cardFonts } from "../render/fonts.ts";
+import { anyArt } from "./any-art.ts";
 import { defineDesign } from "./define.ts";
 import { flourish, frame, pattern, sprig } from "./ornaments.ts";
 import {
@@ -74,20 +78,17 @@ export const any = defineDesign({
 
     const picture = frontPicture(front, build);
 
-    foiled(front, colours.foil, (paint) => frame(paint, front, unit * 0.06));
+    // The card's artwork places its own title; with pictures instead, they
+    // sit in a fine frame with the title under them
+    const place = picture.ornaments
+      ? anyArt[artOf({ design: "any", art: build.card.art })](front, build)
+      : { top: 0.6, size: 0.11, flourish: true };
 
-    if (picture.ornaments) {
-      foiled(front, colours.foil, (paint) => {
-        sprig(
-          paint,
-          width / 2 - unit * 0.03,
-          height * 0.48,
-          unit * 0.26,
-          -0.45,
-        );
-        sprig(paint, width / 2 + unit * 0.03, height * 0.48, unit * 0.22, 0.45);
-      });
-    } else if (picture.framed.length > 0) {
+    if (!picture.ornaments) {
+      foiled(front, colours.foil, (paint) => frame(paint, front, unit * 0.06));
+    }
+
+    if (picture.framed.length > 0) {
       coverShared(
         front.colour,
         picture.framed,
@@ -102,15 +103,17 @@ export const any = defineDesign({
     }
 
     const end = title(front, build, {
-      top: height * 0.6,
-      largest: Math.round(unit * 0.11),
+      top: height * place.top,
+      largest: Math.round(unit * place.size),
       weight: 500,
       ink: colours.ink,
     });
 
-    foiled(front, colours.foil, (paint) =>
-      flourish(paint, width / 2, end + unit * 0.06, unit * 0.26),
-    );
+    if (place.flourish) {
+      foiled(front, colours.foil, (paint) =>
+        flourish(paint, width / 2, end + unit * 0.06, unit * 0.26),
+      );
+    }
 
     fill(insideLeft, colours.inside);
     foiled(insideLeft, colours.foil, (paint) =>

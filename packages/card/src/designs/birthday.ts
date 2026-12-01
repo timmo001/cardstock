@@ -1,11 +1,15 @@
 /**
- * Birthday: warm white stock thrown with printed confetti and a few foil
- * stars, the title set large and heavy in Bricolage Grotesque, printed in ink
- * over a foil shadow. A cobalt envelope lined with pink and cream stripes.
+ * Birthday: warm white stock with a choice of artwork on the front in bright
+ * inks and foil (confetti with a few foil stars, candles alight, balloons,
+ * or bunting), the title set large and heavy in Bricolage Grotesque, printed
+ * in ink over a foil shadow, where the artwork places it. A cobalt envelope
+ * lined with pink and cream stripes.
  */
+import { artOf } from "../registry.ts";
 import { cardFonts } from "../render/fonts.ts";
+import { birthdayArt, birthdayInks } from "./birthday-art.ts";
 import { defineDesign } from "./define.ts";
-import { confetti, flourish, seeded, star } from "./ornaments.ts";
+import { confetti, flourish } from "./ornaments.ts";
 import {
   back,
   coverShared,
@@ -59,28 +63,22 @@ export const birthday = defineDesign({
     const { front, insideLeft, insideRight, liner } = faces;
     const { width, height } = front;
     const unit = measure(front);
-    const inks = ["#e85d75", "#f2a541", "#3fa7a0", "#4361ee", "#9b5de5"];
+    const inks = birthdayInks;
 
     fill(front, colours.paper);
 
     const picture = frontPicture(front, build);
 
-    if (picture.ornaments) {
-      confetti(front.colour, front, inks, 48, 7);
+    // The card's artwork places its own title; with pictures instead, they
+    // sit in a shared cover over confetti with the title under them
+    const place = picture.ornaments
+      ? birthdayArt[artOf({ design: "birthday", art: build.card.art })](
+          front,
+          build,
+        )
+      : { top: 0.68, size: 0.14, flourish: true };
 
-      const random = seeded(11);
-
-      foiled(front, colours.foil, (paint) => {
-        for (let index = 0; index < 8; index++) {
-          star(
-            paint,
-            random() * width,
-            random() * height * 0.55,
-            unit * (0.012 + random() * 0.018),
-          );
-        }
-      });
-    } else if (picture.framed.length > 0) {
+    if (picture.framed.length > 0) {
       confetti(front.colour, front, inks, 40, 7);
       coverShared(
         front.colour,
@@ -96,16 +94,18 @@ export const birthday = defineDesign({
     }
 
     const end = title(front, build, {
-      top: picture.framed.length === 0 ? height * 0.6 : height * 0.68,
-      largest: Math.round(unit * 0.14),
+      top: height * place.top,
+      largest: Math.round(unit * place.size),
       weight: 800,
       ink: colours.ink,
       shadow: unit * 0.008,
     });
 
-    foiled(front, colours.foil, (paint) =>
-      flourish(paint, width / 2, end + unit * 0.06, unit * 0.26),
-    );
+    if (place.flourish) {
+      foiled(front, colours.foil, (paint) =>
+        flourish(paint, width / 2, end + unit * 0.06, unit * 0.26),
+      );
+    }
 
     fill(insideLeft, colours.inside);
     confetti(insideLeft.colour, insideLeft, inks, 18, 3);

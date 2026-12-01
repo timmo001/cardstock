@@ -99,11 +99,17 @@ A spec can also name a `palette`, one of its design's colourways, such as
 `red` or `midnight` for Christmas. Without one, the card takes the design's
 own colours.
 
-An `art` picks the artwork on the front, one of its design's. Christmas has
-`wreath`, `tree` (an engraved tree), `baubles` (three hanging from the top
-edge), `star` (a star of rays) and `snowfall` (snow over hills under a large
-title). Without one, the card takes the design's first, the wreath for
-Christmas, so a card made before there was a choice keeps its front.
+An `art` picks the artwork on the front, one of its design's:
+
+| Design       | Artworks                                                                                                                                |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Christmas    | `wreath`, `tree` (an engraved tree), `baubles` (three hanging from the top edge), `star` (a star of rays), `snowfall` (snow over hills) |
+| Birthday     | `confetti`, `candles`, `balloons`, `bunting`                                                                                            |
+| Anniversary  | `rings`, `arch` (an arch of leaves round the title), `ampersand`                                                                        |
+| Any occasion | `sprigs`, `stems`, `sun` (rising over a horizon), `circles`                                                                             |
+
+Without one, the card takes the design's first, so a card made before there
+was a choice keeps its front.
 
 A `size` sets the card's shape: `portrait`, `landscape`, `square` or `tall`.
 Without one, the card is portrait. The design lays itself out to suit, and a

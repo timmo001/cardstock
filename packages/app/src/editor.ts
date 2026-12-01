@@ -384,8 +384,16 @@ const artNames = {
   star: "Star of rays",
   snowfall: "Snowfall",
   confetti: "Confetti",
+  candles: "Candles",
+  balloons: "Balloons",
+  bunting: "Bunting",
   rings: "Linked rings",
+  arch: "Arch of leaves",
+  ampersand: "Ampersand",
   sprigs: "Sprigs",
+  stems: "Tall stems",
+  sun: "Rising sun",
+  circles: "Rings of colour",
 } satisfies { readonly [Id in ArtIdValue]: string };
 
 /**

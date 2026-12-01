@@ -7,31 +7,9 @@
  * than in one place for all of them.
  */
 import type { ArtIdValue } from "../registry.ts";
-import type { Build, Face } from "./define.ts";
+import { type Artwork, dot } from "./art.ts";
 import { bow, frame, seeded, star, wreath } from "./ornaments.ts";
 import { foiled, measure } from "./paint.ts";
-
-/** Where an artwork sets the title: its band's top, as a share of the face's height, and its largest size, as a share of the measure. */
-export interface TitlePlace {
-  readonly top: number;
-  readonly size: number;
-  /** Whether a fine rule with a diamond sits under it. */
-  readonly flourish: boolean;
-}
-
-type Artwork = (front: Face, build: Build) => TitlePlace;
-
-/** A small round dot, filled. */
-const dot = (
-  paint: OffscreenCanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-) => {
-  paint.beginPath();
-  paint.arc(x, y, radius, 0, Math.PI * 2);
-  paint.fill();
-};
 
 /** The line-drawn wreath with red berries and a bow, inside a fine frame. */
 const wreathArt: Artwork = (front, build) => {

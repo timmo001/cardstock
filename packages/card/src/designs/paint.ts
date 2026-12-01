@@ -367,10 +367,12 @@ export const title = (
     readonly weight?: number;
     readonly ink?: string;
     readonly shadow?: number;
+    /** How wide its lines may run, as a share of the face's width. */
+    readonly width?: number | undefined;
   },
 ) => {
   const { colour, width } = face;
-  const textWidth = width * 0.78;
+  const textWidth = width * (band.width ?? 0.78);
   const style = band.italic === true ? "italic" : "normal";
   const weight = band.weight ?? 500;
 

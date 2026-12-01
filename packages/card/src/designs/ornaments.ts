@@ -221,15 +221,24 @@ export const flourish = (paint: Paint, x: number, y: number, width: number) => {
   paint.fill();
 };
 
-/** A five-pointed star, filled. */
+/**
+ * A twinkling star, filled: four long, fine points up, down and to each
+ * side, and four short ones between them, each narrowing to a needle, as
+ * light catches rather than as a flag draws one.
+ */
 export const star = (paint: Paint, x: number, y: number, size: number) => {
+  const waist = size * 0.13;
+
   paint.beginPath();
 
-  for (let point = 0; point < 10; point++) {
-    const radius = point % 2 === 0 ? size : size * 0.42;
-    const angle = (point * Math.PI) / 5 - Math.PI / 2;
+  for (let point = 0; point < 8; point++) {
+    const angle = (point * Math.PI) / 4 - Math.PI / 2;
+    const reach = point % 2 === 0 ? size : size * 0.48;
+    const before = angle - Math.PI / 8;
 
-    paint.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+    // In to the waist between points, then out to this point's tip
+    paint.lineTo(x + Math.cos(before) * waist, y + Math.sin(before) * waist);
+    paint.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
   }
 
   paint.closePath();

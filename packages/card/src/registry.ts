@@ -36,9 +36,9 @@ export type PaletteIdValue<Id extends DesignIdValue = DesignIdValue> =
  */
 export const artIds = {
   christmas: ["wreath", "tree", "baubles", "star", "snowfall"],
-  birthday: ["confetti"],
-  anniversary: ["rings"],
-  any: ["sprigs"],
+  birthday: ["confetti", "candles", "balloons", "bunting"],
+  anniversary: ["rings", "arch", "ampersand"],
+  any: ["sprigs", "stems", "sun", "circles"],
 } as const satisfies {
   readonly [Id in DesignIdValue]: readonly [string, ...string[]];
 };

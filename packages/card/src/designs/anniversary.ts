@@ -1,12 +1,15 @@
 /**
- * Anniversary: blush stock with two linked rings in rose-gold foil between
- * fine sprigs, and the title printed in Cormorant Garamond italic. Small rings
- * on the inside cover. An ivory envelope lined in blush printed with small
- * foil diamonds.
+ * Anniversary: blush stock with a choice of rose-gold foil artwork on the
+ * front (two linked rings between fine sprigs, an arch of leaves, or a large
+ * ampersand), and the title printed in Cormorant Garamond italic where the
+ * artwork places it. Small rings on the inside cover. An ivory envelope
+ * lined in blush printed with small foil diamonds.
  */
+import { artOf } from "../registry.ts";
 import { cardFonts } from "../render/fonts.ts";
+import { anniversaryArt } from "./anniversary-art.ts";
 import { defineDesign } from "./define.ts";
-import { flourish, frame, pattern, rings, sprig } from "./ornaments.ts";
+import { flourish, frame, pattern, rings } from "./ornaments.ts";
 import {
   back,
   coverShared,
@@ -65,15 +68,20 @@ export const anniversary = defineDesign({
 
     const picture = frontPicture(front, build);
 
-    foiled(front, colours.foil, (paint) => frame(paint, front, unit * 0.06));
+    // The card's artwork places its own title; with pictures instead, they
+    // sit in a fine frame with the title under them
+    const place = picture.ornaments
+      ? anniversaryArt[artOf({ design: "anniversary", art: build.card.art })](
+          front,
+          build,
+        )
+      : { top: 0.62, size: 0.125, flourish: true };
 
-    if (picture.ornaments) {
-      foiled(front, colours.foil, (paint) => {
-        rings(paint, width / 2, height * 0.36, unit * 0.12);
-        sprig(paint, width / 2 - unit * 0.24, height * 0.46, unit * 0.2, -0.9);
-        sprig(paint, width / 2 + unit * 0.24, height * 0.46, unit * 0.2, 0.9);
-      });
-    } else if (picture.framed.length > 0) {
+    if (!picture.ornaments) {
+      foiled(front, colours.foil, (paint) => frame(paint, front, unit * 0.06));
+    }
+
+    if (picture.framed.length > 0) {
       coverShared(
         front.colour,
         picture.framed,
@@ -88,16 +96,19 @@ export const anniversary = defineDesign({
     }
 
     const end = title(front, build, {
-      top: height * 0.62,
-      largest: Math.round(unit * 0.125),
+      top: height * place.top,
+      largest: Math.round(unit * place.size),
       italic: true,
       weight: 500,
       ink: colours.accent,
+      width: place.width,
     });
 
-    foiled(front, colours.foil, (paint) =>
-      flourish(paint, width / 2, end + unit * 0.06, unit * 0.28),
-    );
+    if (place.flourish) {
+      foiled(front, colours.foil, (paint) =>
+        flourish(paint, width / 2, end + unit * 0.06, unit * 0.28),
+      );
+    }
 
     fill(insideLeft, colours.inside);
     foiled(insideLeft, colours.foil, (paint) =>

@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import svgpath from "svgpath";
 
 const names = [
+  "arrow-clockwise",
   "arrow-counter-clockwise",
   "arrow-down",
   "arrow-left",

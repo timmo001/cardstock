@@ -13,7 +13,13 @@ ripple every so often shows where to tap, with a line under it saying what
 the tap does: tap the envelope to take
 the card out, tap again to open it, then drag to turn it. **Back a step**
 plays it back to the stage before, and on a keyboard Enter, Space or the
-right arrow move it on and the left arrow moves it back. Sound starts on the
+right arrow move it on and the left arrow moves it back.
+
+Nothing needs a drag. **Turn it over** turns the open card, and **Look
+round** turns a 3D world, as do the up and down arrows. A tap on the music
+box's handle gives it a push, and on the open card Enter plays the next
+bauble or pushes the handle. Frost clears a patch a tap, and a cracker pulls
+with a tap. Sound starts on the
 first tap, and the mute button remembers your choice on that device. The page around the
 card follows light or dark mode, while the card keeps its own design.
 

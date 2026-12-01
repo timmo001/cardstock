@@ -26,6 +26,7 @@ import { h } from "@timmo001/groundwork-ui";
 import { Effect } from "effect";
 import { adventCalendar } from "./advent.ts";
 import {
+  phArrowClockwise,
   phArrowCounterClockwise,
   phCalendarBlank,
   phEnvelopeSimple,
@@ -263,10 +264,34 @@ export const playCard = Effect.fnUntraced(function* (
   });
   showCalendar(beforeDay);
 
+  // Turning the open card over, or looking round a world, a tap away for
+  // anyone who can't drag
+  const isWorld = opening === "world";
+
+  const turnButton = h(
+    "gw-button",
+    {
+      class: "player-turn",
+      appearance: "filled",
+      variant: "neutral",
+      size: "small",
+      icon: phArrowClockwise,
+      hidden: true,
+    },
+    isWorld ? "Look round" : "Turn it over",
+  );
+
+  /** Whether a drag turns the card at `stage`, so the button can too. */
+  const turnsAt = (stage: CardStage) =>
+    isWorld
+      ? stage === "open" || stage === "full"
+      : stage === "open" && (opening === "card" || opening === "grow");
+
   const actions = h(
     "div",
     { class: "player-actions" },
     back,
+    turnButton,
     read,
     early,
     calendarButton,
@@ -319,6 +344,7 @@ export const playCard = Effect.fnUntraced(function* (
     }
 
     back.toggleAttribute("hidden", stage === first);
+    turnButton.toggleAttribute("hidden", !turnsAt(stage));
     early.toggleAttribute("hidden", !held);
 
     const onBook = isBook && stage === "open";
@@ -420,6 +446,10 @@ export const playCard = Effect.fnUntraced(function* (
 
   read.addEventListener("click", () => {
     view.advance();
+  });
+
+  turnButton.addEventListener("click", () => {
+    view.turn();
   });
 
   early.addEventListener("click", () => {

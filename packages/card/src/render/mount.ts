@@ -63,10 +63,18 @@ export interface CardView {
   readonly seek: (stage: CardStage) => void;
   /** Plays to a stage, backwards too, such as an editor showing the inside. */
   readonly playTo: (stage: CardStage) => void;
+  /**
+   * Turns the open card over, or a world a sixth of the way round, as a
+   * drag does, `by` turns either way. `false` where nothing turns yet.
+   */
+  readonly turn: (by?: 1 | -1) => boolean;
 }
 
 /** A press that moves less than this is a tap, not a drag. */
 const tapSlop = 8;
+
+/** How fast a tap or a key sets the music box's handle turning, in radians a second. */
+const push = Math.PI * 3;
 
 export const mountCard = Effect.fnUntraced(function* (
   canvas: HTMLCanvasElement,
@@ -178,6 +186,9 @@ export const mountCard = Effect.fnUntraced(function* (
       }
     | undefined;
 
+  /** How many baubles a key has played, for the next one round. */
+  let struck = 0;
+
   /** How many patches a key or a tap off the card has cleared, for the next one's place. */
   let patched = 0;
 
@@ -206,7 +217,21 @@ export const mountCard = Effect.fnUntraced(function* (
 
     const next = nextStage(current, opening, withCracker);
 
-    if (next === current) return current;
+    // With nowhere further to go, a key plays the tune instead: the next
+    // bauble, or a push on the music box's handle
+    if (next === current) {
+      if (current === "open" && scene.toys !== undefined) {
+        if (scene.toys.play === "crank") {
+          spin = push;
+        } else {
+          scene.toys.strike(struck % scene.toys.count, clock);
+          struck += 1;
+          options.onPlay?.({ kind: "note" });
+        }
+      }
+
+      return current;
+    }
 
     // A stage held, such as a card's envelope before its day, stays put and
     // says so instead
@@ -273,6 +298,9 @@ export const mountCard = Effect.fnUntraced(function* (
   let clock = 0;
   let cranking: { angle: number; at: number } | undefined;
   let spin = 0;
+
+  /** Where a press on the handle went down, to tell a tap from a turn. */
+  let crankFrom: { readonly x: number; readonly y: number } | undefined;
 
   /** A pointer's place on the drawing, from -1 to 1 across and up. */
   const onDrawing = (event: PointerEvent) => {
@@ -346,6 +374,7 @@ export const mountCard = Effect.fnUntraced(function* (
 
     if (hit?.toy === "crank") {
       cranking = { angle: angleRound(event), at: clock };
+      crankFrom = { x: event.clientX, y: event.clientY };
       spin = 0;
       press = undefined;
 
@@ -427,6 +456,17 @@ export const mountCard = Effect.fnUntraced(function* (
       return;
     }
 
+    // A tap on the handle gives it a push, so it plays without a drag
+    if (
+      crankFrom !== undefined &&
+      Math.hypot(event.clientX - crankFrom.x, event.clientY - crankFrom.y) <
+        tapSlop
+    ) {
+      spin = push;
+    }
+
+    crankFrom = undefined;
+
     // Let go, the handle coasts on with the speed it had
     cranking = undefined;
 
@@ -455,8 +495,28 @@ export const mountCard = Effect.fnUntraced(function* (
     advance();
   };
 
+  /** Turns the card over, or a world round a sixth, `by` turns, where it turns. */
+  const turn = (by: 1 | -1 = 1) => {
+    const world = opening === "world";
+    const turns = current === "open" || (world && current === "full");
+
+    if (!turns) return false;
+
+    aim.x = 0;
+    aim.y += by * (world ? Math.PI / 3 : Math.PI);
+
+    return true;
+  };
+
   // The canvas owns these keys while it has the focus
   const onKey = (event: KeyboardEvent) => {
+    // Up and down turn it, as a drag does
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      if (turn(event.key === "ArrowUp" ? 1 : -1)) event.preventDefault();
+
+      return;
+    }
+
     if (event.key === "ArrowLeft" || event.key === "Backspace") {
       event.preventDefault();
       back();
@@ -562,5 +622,6 @@ export const mountCard = Effect.fnUntraced(function* (
         options.onStage?.(next, "picked");
       });
     },
+    turn,
   } satisfies CardView;
 });

@@ -15,14 +15,45 @@ import flapUrl from "./flap.mp3";
 import openUrl from "./open.mp3";
 import slideUrl from "./slide.mp3";
 
-export type CardSound = "flap" | "slide" | "open";
+export type CardSound = "flap" | "slide" | "open" | "snap";
 
+/** The sounds that are recordings; a cracker's snap is made, by `snapSound`. */
 export const soundUrls = {
   flap: flapUrl,
   slide: slideUrl,
   open: openUrl,
 } satisfies {
-  readonly [Sound in CardSound]: string;
+  readonly [Sound in Exclude<CardSound, "snap">]: string;
+};
+
+/**
+ * A cracker's snap, made on `context`: a sharp crack of noise that dies in
+ * a few hundredths of a second over a short low thump, as card snapping does.
+ */
+export const snapSound = (context: BaseAudioContext) => {
+  const seconds = 0.45;
+  const rate = context.sampleRate;
+  const buffer = context.createBuffer(1, Math.ceil(seconds * rate), rate);
+  const samples = buffer.getChannelData(0);
+  // A steady noise, the same each time, so a saved video sounds the same
+  let seed = 7;
+
+  for (let index = 0; index < samples.length; index++) {
+    const time = index / rate;
+
+    seed = (seed * 16_807) % 2_147_483_647;
+
+    const noise = (seed / 2_147_483_647) * 2 - 1;
+    const crackle = noise * Math.exp(-time * 55) * 0.9;
+    const tail = noise * Math.exp(-time * 9) * 0.12;
+
+    const thump =
+      Math.sin(time * Math.PI * 2 * 85) * Math.exp(-time * 18) * 0.5;
+
+    samples[index] = crackle + tail + thump;
+  }
+
+  return buffer;
 };
 
 /** How long after the flap the card starts sliding out, in seconds. */
@@ -134,7 +165,7 @@ export const soundBoard = Effect.fnUntraced(function* (
     { concurrency: "unbounded" },
   );
 
-  const samples = { flap, slide, open };
+  const samples = { flap, slide, open, snap: snapSound(context) };
 
   // A tune played by hand doesn't also play by itself
   const played =

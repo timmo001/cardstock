@@ -7,6 +7,8 @@ export const cardFormatVersion = 1;
 
 export * from "./crypto.ts";
 
+export * from "./jokes.ts";
+
 export * from "./registry.ts";
 
 export * from "./schema.ts";

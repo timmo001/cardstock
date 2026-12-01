@@ -83,6 +83,10 @@ const hintAt = (stage: CardStage, order: readonly CardStage[], card: Card) => {
       : sceneHints[scene];
   }
 
+  if (opening === "cracker" && stage === "sealed") {
+    return "Pull the cracker, or tap it";
+  }
+
   if (shown && card.play !== undefined) return playHints[card.play];
 
   if (shown && card.popUp !== undefined) return popUpHints[card.popUp];
@@ -233,8 +237,13 @@ export const playCard = Effect.fnUntraced(function* (
       if (direction !== "forward") return;
 
       if (stage === order[1] && first === "sealed") {
-        sounds?.play("flap");
-        sounds?.play("slide", slideDelay);
+        // A cracker snaps; an envelope's flap opens and the card slides out
+        if (opening === "cracker") {
+          sounds?.play("snap", 0.25);
+        } else {
+          sounds?.play("flap");
+          sounds?.play("slide", slideDelay);
+        }
 
         // Music that starts once it's out of the envelope starts here
         if (card.musicStarts === "out") sounds?.startMusic();

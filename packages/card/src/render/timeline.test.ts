@@ -123,6 +123,20 @@ describe("timeline", () => {
     expect(targets.full.progress).toBeCloseTo(1);
   });
 
+  test("a cracker snaps, the card comes out, then opens", () => {
+    const crack = { progress: 0 };
+    const targets = { ...stage(), crack };
+    const timeline = buildTimeline(targets, sizeDimensions.portrait, "cracker");
+
+    timeline.seek("out");
+    expect(crack.progress).toBeCloseTo(1);
+    expect(targets.turn.position.y).toBeCloseTo(0);
+    expect(targets.envelope.position.y).toBe(0);
+    expect(targets.hinge.rotation.y).toBeCloseTo(0);
+    timeline.seek("open");
+    expect(targets.hinge.rotation.y).toBeCloseTo(openAngle);
+  });
+
   test("a page starts in its full view", () => {
     const targets = stage();
 

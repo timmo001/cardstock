@@ -240,6 +240,7 @@ const openingNames = {
   page: "Full screen only",
   "pop-up": "Pop-up book",
   world: "Into a 3D world",
+  cracker: "Out of a cracker",
 } satisfies { readonly [Id in OpeningValue]: string };
 
 const popUpNames = {
@@ -372,6 +373,8 @@ interface Fields {
   readonly from: string;
   /** `on` when the back lists the web addresses the files load from. */
   readonly footnote: string;
+  /** The cracker's joke, or empty for a built-in one. */
+  readonly joke: string;
 }
 
 const fieldNames = [
@@ -386,6 +389,7 @@ const fieldNames = [
   "to",
   "message",
   "from",
+  "joke",
 ] as const satisfies ReadonlyArray<keyof Fields>;
 
 const field = (name: keyof Fields) => {
@@ -413,6 +417,7 @@ const readFields = (): Fields => {
     to: value("to"),
     message: value("message"),
     from: value("from"),
+    joke: value("joke"),
     footnote: footnoteSwitch()?.checked === true ? "on" : "",
   };
 };
@@ -449,6 +454,7 @@ const fieldsOf = (card: Card): Fields => ({
   message: card.inside.message,
   from: card.inside.from,
   footnote: card.footnote === true ? "on" : "",
+  joke: card.joke ?? "",
 });
 
 const toCard = Schema.decodeUnknownOption(Card);
@@ -543,8 +549,15 @@ const cardOf = (fields: Fields, occasion?: string) => {
       : tuned;
 
   // Off is how a card without a footnote shows
-  const noted =
+  const footed =
     fields.footnote === "on" ? { ...scored, footnote: true } : scored;
+
+  // A joke of the sender's own, kept whatever the opening, so it's there
+  // if they switch to a cracker
+  const noted =
+    fields.joke.trim() === ""
+      ? footed
+      : { ...footed, joke: fields.joke.trim() };
 
   return toCard(
     background === undefined ? noted : { ...noted, background: background.id },
@@ -1617,6 +1630,7 @@ const program = async () => {
     message: "",
     from: "",
     footnote: "",
+    joke: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,

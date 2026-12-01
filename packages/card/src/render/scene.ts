@@ -32,13 +32,20 @@ import { loadCardFonts } from "./fonts.ts";
 import { buildFullView } from "./full-view.ts";
 import { particlesFor } from "./particles.ts";
 import { buildStage, thickness } from "./stage.ts";
-import { buildTimeline, type FullView, openAngle } from "./timeline.ts";
+import {
+  buildTimeline,
+  cracking,
+  type FullView,
+  openAngle,
+} from "./timeline.ts";
 import { buildPopUp } from "./pop-up.ts";
 import { buildPopUpBook, paintGround } from "./pop-up-book.ts";
 import type { DesignIdValue, PopUpIdValue } from "../registry.ts";
 import { beatsPerTurn, buildToys, type ToyHit } from "./toys.ts";
 import { holdVideo } from "./video.ts";
 import { loadWorld } from "./world.ts";
+import { buildCracker } from "./cracker.ts";
+import { jokeOf } from "../jokes.ts";
 import { readNotes } from "../tunes/notes.ts";
 
 /**
@@ -218,7 +225,31 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const camera = new PerspectiveCamera(30, 1, 0.1, 50);
   const full: FullView = { progress: 0 };
   const dive: FullView = { progress: 0 };
-  const timeline = buildTimeline({ ...stage, full, dive }, size, opening);
+  const crack: FullView = { progress: 0 };
+
+  const timeline = buildTimeline(
+    { ...stage, full, dive, crack },
+    size,
+    opening,
+  );
+
+  // A cracker the card comes out of, instead of an envelope
+  const cracker =
+    opening === "cracker"
+      ? buildCracker(
+          colours,
+          design.paper,
+          jokeOf(card),
+          build.fonts.hand,
+          cracking,
+        )
+      : undefined;
+
+  if (cracker !== undefined) {
+    cracker.group.position.z = 0.3;
+    stage.envelope.visible = false;
+    stage.scene.add(cracker.group);
+  }
 
   // A world the card opens into, its own scene loaded from its model
   const world =
@@ -229,7 +260,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   // A pop-up book's or a world's message is a note over it, so it stays in
   // sight round it
   const sheet =
-    opening === "card"
+    opening === "card" || opening === "cracker"
       ? undefined
       : buildFullView(
           camera,
@@ -272,6 +303,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       popUp?.dispose();
       book?.dispose();
       world?.dispose();
+      cracker?.dispose();
       sheet?.dispose();
       environment.dispose();
       stage.dispose();
@@ -399,6 +431,13 @@ export const buildCardScene = Effect.fnUntraced(function* (
     raise(seconds);
     popUp?.tick(seconds);
     book?.tick(seconds);
+
+    // The card grows out of the cracker's middle as it snaps
+    if (cracker !== undefined) {
+      cracker.set(crack.progress, seconds);
+      stage.turn.scale.setScalar(cracker.cardScale(crack.progress));
+    }
+
     toys?.tick(seconds);
 
     if (particles !== undefined) {

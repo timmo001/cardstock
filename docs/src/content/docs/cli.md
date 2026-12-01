@@ -108,7 +108,11 @@ its effect falling in front. `letter` goes from the envelope straight to that
 full view, and `page` is only the full view, with no card at all. A still of
 a page is its full view. `pop-up` is a pop-up book: the card lies open on the
 table and a paper scene unfolds across the whole spread, with the message in
-the full view after it.
+the full view after it. `world` opens the card and dives into a 3D scene to
+look round. `cracker` comes as a Christmas cracker instead of an envelope: a
+pull or a tap snaps it with a bang and confetti, the card comes out of the
+middle and a slip with a joke lands on it, the card's own `joke` or one of
+Cardstock's.
 
 `"footnote": true` lists the web addresses its pictures, video and music load
 from, small on the back of the card. Without it, the back credits nobody.

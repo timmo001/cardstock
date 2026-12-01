@@ -185,6 +185,11 @@ export const Card = Schema.Struct({
    * opens it as a pop-up book, or a village the card opens into as a world.
    */
   scene: Schema.optionalKey(Schema.Literals(sceneIds)),
+  /**
+   * The joke on the slip that falls out of a cracker, for a card that opens
+   * from one; one of the built-in ones without it.
+   */
+  joke: Schema.optionalKey(Schema.String),
   front: Schema.Struct({
     title: Schema.String,
     image: Schema.optionalKey(MediaId),

@@ -296,7 +296,10 @@ export const mountCard = Effect.fnUntraced(function* (
 
     press = undefined;
 
-    if (moved >= tapSlop) return;
+    // A cracker's pulled, by a drag as well as a tap
+    const pulled = opening === "cracker" && current === "sealed";
+
+    if (moved >= tapSlop && !pulled) return;
 
     // On an open pop-up book, a tap that misses every piece does nothing,
     // so playing with it never loses it; Read the message, or a key, moves

@@ -23,6 +23,7 @@ export const stagesFor = {
   page: ["full"],
   "pop-up": ["sealed", "out", "open", "full"],
   world: ["sealed", "out", "open", "full"],
+  cracker: ["sealed", "out", "open"],
 } as const satisfies {
   readonly [Opening in OpeningValue]: readonly [CardStage, ...CardStage[]];
 };
@@ -47,6 +48,11 @@ export interface TimelineTargets {
   readonly full: FullView;
   /** How far a card that opens into a world has dived into it, from 0 to 1. */
   readonly dive?: FullView;
+  /**
+   * How far a cracker's gone from pulled to the card out of it, from 0 to 1,
+   * evenly over `cracking` seconds, so its pieces move by the clock.
+   */
+  readonly crack?: FullView;
 }
 
 /** The cover stops just short of flat, so the open card stands like a real one. */
@@ -67,6 +73,9 @@ const unfolding = 2.2;
 /** How long a card takes to dive into its world, in seconds. */
 const diving = 3.2;
 
+/** How long a cracker takes from its pull to the card out of it, in seconds. */
+export const cracking = 2.4;
+
 /**
  * The timeline for a card of `size` that opens as `opening`: the card rises
  * by enough to clear its envelope, and the open spread centres by half its
@@ -84,6 +93,38 @@ export const buildTimeline = (
     full.progress = 1;
 
     return timeline.addLabel("full");
+  }
+
+  // A cracker snaps and the card comes out of its middle, then opens
+  if (opening === "cracker") {
+    timeline.addLabel("sealed");
+
+    if (targets.crack !== undefined) {
+      timeline.to(
+        targets.crack,
+        { progress: 1, duration: cracking, ease: "none" },
+        "sealed",
+      );
+    }
+
+    return timeline
+      .to(
+        turn.position,
+        { y: 0, z: 0.2, duration: 1.2, ease: "power2.out" },
+        "sealed+=0.3",
+      )
+      .addLabel("out", `sealed+=${cracking}`)
+      .to(
+        hinge.rotation,
+        { y: openAngle, duration: 1.2, ease: "power2.inOut" },
+        "out",
+      )
+      .to(
+        cardGroup.position,
+        { x: size.width / 2, duration: 1.2, ease: "power2.inOut" },
+        "out",
+      )
+      .addLabel("open");
   }
 
   // How far the card rises and the envelope drops, scaled from the portrait

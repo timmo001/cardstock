@@ -34,6 +34,7 @@ import {
   loadSound,
   musicOf,
   slideDelay,
+  snapSound,
   soundUrls,
   startMusicAt,
 } from "./sounds/index.ts";
@@ -284,6 +285,7 @@ const soundtrack = Effect.fnUntraced(function* (
   seconds: number,
   tune: Tune | undefined,
   music: ArrayBuffer | undefined,
+  cracked: boolean,
 ) {
   const context = new OfflineAudioContext(
     2,
@@ -311,8 +313,17 @@ const soundtrack = Effect.fnUntraced(function* (
     source.start(when);
   };
 
-  play(flap, cues.flap);
-  play(slide, cues.flap === undefined ? undefined : cues.flap + slideDelay);
+  // A cracker snaps where an envelope's flap would open
+  if (cracked) {
+    play(
+      snapSound(context),
+      cues.flap === undefined ? undefined : cues.flap + 0.25,
+    );
+  } else {
+    play(flap, cues.flap);
+    play(slide, cues.flap === undefined ? undefined : cues.flap + slideDelay);
+  }
+
   play(open, cues.open);
 
   if (track !== undefined) {
@@ -388,6 +399,7 @@ const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
           frames.seconds,
           card.tune,
           options.music,
+          scene.opening === "cracker",
         ).pipe(Effect.option);
 
   const audio =

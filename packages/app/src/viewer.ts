@@ -21,6 +21,7 @@ import {
 import { soundBoard } from "@timmo001/cardstock-card/sounds";
 import { Effect, Exit, Option, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { cardMusic } from "./card-store.ts";
 import { leaveCopy } from "./copy.ts";
 import { phPencilSimple } from "./icons.ts";
 import { decodePicture, webBytes } from "./picture.ts";
@@ -47,24 +48,11 @@ const pictures = Effect.fnUntraced(function* (media: readonly Media[]) {
   return new Map<string, Picture>(decoded);
 });
 
-/** The card's music, or nothing; a card plays without it. */
-const music = (media: Media | undefined) =>
-  media === undefined
-    ? Effect.succeed(undefined)
-    : webBytes(webAddress(media)).pipe(
-        Effect.map((bytes) => new Uint8Array(bytes).buffer),
-        Effect.orElseSucceed(() => undefined),
-      );
-
 /** The card's pictures and music, loaded beside each other. */
 const filesOf = (card: Card) =>
-  Effect.all(
-    [
-      pictures(pictureMedia(card)),
-      music(card.media.find((media) => media.id === card.music)),
-    ],
-    { concurrency: "unbounded" },
-  ).pipe(Effect.map(([images, track]) => ({ card, images, track })));
+  Effect.all([pictures(pictureMedia(card)), cardMusic(card)], {
+    concurrency: "unbounded",
+  }).pipe(Effect.map(([images, track]) => ({ card, images, track })));
 
 /** The card sealed whole in this page's address, which asks the server nothing. */
 const loadCard = Effect.gen(function* () {

@@ -69,4 +69,6 @@ browser.
 ## Saving for chats
 
 Each card can be saved as a still of its front (PNG), an MP4 or a GIF, to
-send where a link won't do.
+send where a link won't do. The MP4 has the card's sound: the envelope and
+paper as it opens, then its music fading in, whatever your device's mute
+says. A GIF has no sound.

@@ -72,7 +72,13 @@ import {
   type MenuItem,
 } from "@timmo001/groundwork-ui";
 import { Effect, Exit, Match, Option, Result, Schema, Scope } from "effect";
-import { cardPictures, deleteCard, findCard, saveCard } from "./card-store.ts";
+import {
+  cardMusic,
+  cardPictures,
+  deleteCard,
+  findCard,
+  saveCard,
+} from "./card-store.ts";
 import {
   phArrowDown,
   phArrowLeft,
@@ -1639,8 +1645,12 @@ const saveForChat = async (kind: ExportKind) => {
 
   showProblem(undefined);
 
+  // Saved with its sound whatever this device's mute says, since it's for
+  // someone else; the preview's sound board doesn't keep the track's bytes
+  const music = kind === "mp4" ? await run(cardMusic(card.value)) : undefined;
+
   const made = await Effect.runPromiseExit(
-    exportCard(card.value, kind, { images }),
+    exportCard(card.value, kind, { images, music }),
   );
 
   if (exportMenu instanceof GwMenuButton) exportMenu.loading = false;

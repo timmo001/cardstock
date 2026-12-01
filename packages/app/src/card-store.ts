@@ -91,3 +91,15 @@ export const cardPictures = Effect.fnUntraced(function* (card: Card) {
 
   return new Map<string, Picture>(decoded);
 });
+
+/** The card's music, loaded from its web address, or nothing; a card plays without it. */
+export const cardMusic = (card: Card) => {
+  const media = card.media.find((each) => each.id === card.music);
+
+  return media === undefined
+    ? Effect.succeed(undefined)
+    : webBytes(webAddress(media)).pipe(
+        Effect.map((bytes) => new Uint8Array(bytes).buffer),
+        Effect.orElseSucceed(() => undefined),
+      );
+};

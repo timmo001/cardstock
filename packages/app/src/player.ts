@@ -13,7 +13,7 @@ import {
   type Picture,
   stagesFor,
 } from "@timmo001/cardstock-card/render";
-import type { SoundBoard } from "@timmo001/cardstock-card/sounds";
+import { slideDelay, type SoundBoard } from "@timmo001/cardstock-card/sounds";
 import { h } from "@timmo001/groundwork-ui";
 import { Effect } from "effect";
 import {
@@ -152,7 +152,7 @@ export const playCard = Effect.fnUntraced(function* (
 
       if (stage === order[1] && first === "sealed") {
         sounds?.play("flap");
-        sounds?.play("slide", 0.65);
+        sounds?.play("slide", slideDelay);
       }
 
       if (stage === opened) {

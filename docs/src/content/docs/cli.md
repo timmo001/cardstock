@@ -62,8 +62,9 @@ The words come from lists in the card package, with no AI anywhere.
 
 `cardstock export --file <spec>` saves a card as files to send in a chat:
 `--still` for a PNG of the front, `--mp4` and `--gif` for the card opening.
-Without any of them it saves all three. `--out <folder>` says where, the
-current folder otherwise. A card only draws in a browser, so the CLI opens
+The MP4 has the card's sounds and music; a GIF has none. Without any of them
+it saves all three. `--out <folder>` says where, the current folder
+otherwise. A card only draws in a browser, so the CLI opens
 the app's export page in headless Chromium with the card in the link's
 fragment, as a link carries it, and makes the files with the same code as
 the app's Save for a chat. Install the browser once with

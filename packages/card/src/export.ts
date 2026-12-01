@@ -2,15 +2,19 @@
  * Saving a card for chats: a still of its front as a PNG, or the card
  * opening as an MP4 or a GIF. Each draws the card offscreen at a fixed size
  * and steps the timeline and the particles one frame at a time, so the file
- * comes out the same however fast the device is. Browser only: the CLI runs
- * it in headless Chromium.
+ * comes out the same however fast the device is. An MP4 carries the card's
+ * sounds and music too, rendered offline on the same cues the frames use, so
+ * they land where a tap would play them. Browser only: the CLI runs it in
+ * headless Chromium.
  */
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import {
+  AudioBufferSource,
   BufferTarget,
   CanvasSource,
   canEncodeVideo,
+  getFirstEncodableAudioCodec,
   Mp4OutputFormat,
   Output,
   QUALITY_HIGH,
@@ -26,6 +30,13 @@ import {
 } from "./render/scene.ts";
 import type { Card } from "./schema.ts";
 import { type CardStage, stagesFor } from "./render/timeline.ts";
+import {
+  decodeSound,
+  loadSound,
+  slideDelay,
+  soundUrls,
+  startMusicAt,
+} from "./sounds/index.ts";
 import { dimensionsOf, type Dimensions } from "./size.ts";
 
 export class ExportError extends Schema.TaggedError<ExportError>()(
@@ -43,6 +54,8 @@ export type ExportKind = (typeof exportKinds)[number];
 export interface ExportOptions {
   /** The card's pictures, decoded, by media id. */
   readonly images?: ReadonlyMap<string, Picture> | undefined;
+  /** The card's music, as encoded audio, for an MP4's sound. */
+  readonly music?: ArrayBuffer | undefined;
   /** The colour behind the card. Defaults to Cardstock's own plum. */
   readonly background?: string;
   /** Called as frames are made, from 0 to 1. */
@@ -145,7 +158,17 @@ const record = Effect.fnUntraced(function* (
   return { scene, size, copy, paint, capture };
 });
 
-/** The video's frames: how many, and how to draw each one. */
+/**
+ * When a video's sounds play, in seconds into it: the flap as the envelope
+ * starts to open, if it has one, and the cover's sound and the music as the
+ * card starts to open, or at once for a card that's only a full view.
+ */
+interface Cues {
+  readonly flap: number | undefined;
+  readonly open: number;
+}
+
+/** The video's frames: how many, how to draw each one, and its sound's cues. */
 const reel = (scene: CardScene, fps: number) => {
   const order: readonly CardStage[] = stagesFor[scene.opening];
   const at = (stage: CardStage) => scene.timeline.labels[stage] ?? 0;
@@ -158,17 +181,44 @@ const reel = (scene: CardScene, fps: number) => {
       from: at(stage),
       to: at(stage),
       seconds: next === undefined ? lastHold : holds[stage],
+      into: undefined,
     };
 
     return next === undefined
       ? [pause]
       : [
           pause,
-          { from: at(stage), to: at(next), seconds: at(next) - at(stage) },
+          {
+            from: at(stage),
+            to: at(next),
+            seconds: at(next) - at(stage),
+            into: next,
+          },
         ];
   });
 
   const seconds = parts.reduce((total, part) => total + part.seconds, 0);
+
+  // A move starts where a tap would, so its sounds go there, as the player
+  // plays them on reaching each stage
+  const starts = new Map<CardStage, number>();
+  let clock = 0;
+
+  for (const part of parts) {
+    if (part.into !== undefined) starts.set(part.into, clock);
+    clock += part.seconds;
+  }
+
+  const second = order[1];
+  const opened = order.includes("open") ? "open" : "full";
+
+  const cues: Cues = {
+    flap:
+      order[0] === "sealed" && second !== undefined
+        ? starts.get(second)
+        : undefined,
+    open: starts.get(opened) ?? 0,
+  };
 
   /** Where the timeline is `elapsed` seconds in. */
   const playhead = (elapsed: number) => {
@@ -187,6 +237,8 @@ const reel = (scene: CardScene, fps: number) => {
 
   return {
     count: Math.ceil(seconds * fps),
+    seconds,
+    cues,
     draw: Effect.fnUntraced(function* (frame: number) {
       const elapsed = frame / fps;
 
@@ -196,6 +248,59 @@ const reel = (scene: CardScene, fps: number) => {
     }),
   };
 };
+
+/** The sample rate of an MP4's sound. */
+const sampleRate = 48_000;
+
+/**
+ * The video's sound, rendered offline: the paper sounds and the card's
+ * music on `cues`, `seconds` long. A sound that won't load is left out.
+ */
+const soundtrack = Effect.fnUntraced(function* (
+  cues: Cues,
+  seconds: number,
+  music: ArrayBuffer | undefined,
+) {
+  const context = new OfflineAudioContext(
+    2,
+    Math.ceil(seconds * sampleRate),
+    sampleRate,
+  );
+
+  const [flap, slide, open, track] = yield* Effect.all(
+    [
+      loadSound(context, soundUrls.flap),
+      loadSound(context, soundUrls.slide),
+      loadSound(context, soundUrls.open),
+      music === undefined
+        ? Effect.succeed(undefined)
+        : decodeSound(context, music),
+    ],
+    { concurrency: "unbounded" },
+  );
+
+  const play = (buffer: AudioBuffer | undefined, when: number | undefined) => {
+    if (buffer === undefined || when === undefined) return;
+
+    const source = context.createBufferSource();
+
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.start(when);
+  };
+
+  play(flap, cues.flap);
+  play(slide, cues.flap === undefined ? undefined : cues.flap + slideDelay);
+  play(open, cues.open);
+
+  if (track !== undefined) {
+    startMusicAt(context, context.destination, track, cues.open);
+  }
+
+  return yield* attempt("Couldn't make the sound", () =>
+    context.startRendering(),
+  );
+});
 
 const still = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
   const { scene, copy, capture } = yield* record(card, "still", options);
@@ -240,9 +345,39 @@ const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
   });
 
   output.addVideoTrack(source, { frameRate: fps });
-  yield* attempt("Couldn't start the video", () => output.start());
 
   const frames = reel(scene, fps);
+
+  // Sound is a bonus, as it is in the viewer: a browser that can't encode or
+  // render it still saves the video, silent, rather than with an empty track
+  const codec = yield* Effect.tryPromise(() =>
+    getFirstEncodableAudioCodec(["aac", "opus"], {
+      numberOfChannels: 2,
+      sampleRate,
+      quality: QUALITY_HIGH,
+    }),
+  ).pipe(Effect.orElseSucceed(() => null));
+
+  const sound =
+    codec === null
+      ? Option.none<AudioBuffer>()
+      : yield* soundtrack(frames.cues, frames.seconds, options.music).pipe(
+          Effect.option,
+        );
+
+  const audio =
+    codec === null || Option.isNone(sound)
+      ? undefined
+      : new AudioBufferSource({ codec, quality: QUALITY_HIGH });
+
+  if (audio !== undefined) output.addAudioTrack(audio);
+
+  yield* attempt("Couldn't start the video", () => output.start());
+
+  if (audio !== undefined && Option.isSome(sound)) {
+    yield* attempt("Couldn't add the sound", () => audio.add(sound.value));
+    audio.close();
+  }
 
   for (let frame = 0; frame < frames.count; frame++) {
     yield* frames.draw(frame);

@@ -15,7 +15,7 @@ import {
 } from "@timmo001/cardstock-card/export";
 import { Effect, Exit, Option, Schema } from "effect";
 import * as Base64 from "effect/encoding/Base64";
-import { cardPictures } from "./card-store.ts";
+import { cardMusic, cardPictures } from "./card-store.ts";
 import { run } from "./picture.ts";
 
 const page = document.querySelector("gw-stack.export");
@@ -42,11 +42,18 @@ const prepare = async () => {
   }
 
   const card = opened.value;
-  const pictures = await run(cardPictures(card).pipe(Effect.exit));
+
+  const [pictures, music] = await Promise.all([
+    run(cardPictures(card).pipe(Effect.exit)),
+    run(cardMusic(card)),
+  ]);
+
   const images = Exit.isSuccess(pictures) ? pictures.value : undefined;
 
   const make = async (kind: ExportKind) => {
-    const blob = await Effect.runPromise(exportCard(card, kind, { images }));
+    const blob = await Effect.runPromise(
+      exportCard(card, kind, { images, music }),
+    );
 
     return {
       name: exportName(card, kind),

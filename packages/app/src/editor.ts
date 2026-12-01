@@ -50,6 +50,8 @@ import {
   type PopUpIdValue,
   popUpIds,
   readAbc,
+  type SceneIdValue,
+  sceneIds,
   type Tune,
   tuneFor,
   tuneLibrary,
@@ -248,6 +250,11 @@ const popUpNames = {
   heart: "Heart",
 } satisfies { readonly [Id in PopUpIdValue]: string };
 
+/** The 3D scenes, in the same list; one opens the card as a pop-up book. */
+const sceneNames = {
+  globe: "Snow globe (3D, opens as a book)",
+} satisfies { readonly [Id in SceneIdValue]: string };
+
 const paletteNames = {
   green: "Green",
   red: "Red",
@@ -434,7 +441,7 @@ const fieldsOf = (card: Card): Fields => ({
   effect: card.effect,
   size: sizeOf(card),
   opening: card.opening ?? openings[0],
-  popUp: card.popUp ?? "",
+  popUp: card.scene ?? card.popUp ?? "",
   title: card.front.title,
   to: card.inside.to ?? "",
   message: card.inside.message,
@@ -498,8 +505,12 @@ const cardOf = (fields: Fields, occasion?: string) => {
       ? sized
       : { ...sized, opening: fields.opening };
 
+  // The Pop-up list holds the 3D scenes too, which a card names as `scene`
+  const isScene = sceneIds.some((id) => id === fields.popUp);
+  const popKey = isScene ? "scene" : "popUp";
+
   const opened =
-    fields.popUp === "" ? opening : { ...opening, popUp: fields.popUp };
+    fields.popUp === "" ? opening : { ...opening, [popKey]: fields.popUp };
 
   // Framed is how a picture without a fit sits, so it's left unnamed
   const pictured =
@@ -2264,6 +2275,7 @@ for (const select of form?.querySelectorAll("gw-select") ?? []) {
     select.options = [
       { value: "", label: "None" },
       ...popUpIds.map((id) => ({ value: id, label: popUpNames[id] })),
+      ...sceneIds.map((id) => ({ value: id, label: sceneNames[id] })),
     ];
   }
 }

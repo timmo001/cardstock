@@ -87,6 +87,13 @@ body.viewing gw-page {
   align-items: center;
 }
 
+/* Back and, on an open pop-up book, Read the message, side by side */
+.player-actions {
+  display: flex;
+  gap: var(--gw-space-2);
+  justify-content: center;
+}
+
 .player-hint {
   margin: 0;
   color: var(--gw-color-text-secondary);
@@ -356,7 +363,8 @@ body.viewing gw-page {
   margin-block: calc(var(--gw-space-2) * -1);
 }
 
-.card-hint .player-back {
+.card-hint .player-back,
+.card-hint .player-read {
   display: none;
 }
 

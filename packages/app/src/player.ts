@@ -5,7 +5,13 @@
  * for screen readers, Back to the stage before, the card's sounds on the way
  * forward, and the mute button.
  */
-import type { Card, PlayIdValue, PopUpIdValue } from "@timmo001/cardstock-card";
+import {
+  type Card,
+  openingOf,
+  type PlayIdValue,
+  type PopUpIdValue,
+  type SceneIdValue,
+} from "@timmo001/cardstock-card";
 import {
   type CardStage,
   mountCard,
@@ -18,6 +24,7 @@ import { h } from "@timmo001/groundwork-ui";
 import { Effect } from "effect";
 import {
   phArrowCounterClockwise,
+  phEnvelopeSimple,
   phSpeakerHigh,
   phSpeakerSlash,
 } from "./icons.ts";
@@ -47,15 +54,24 @@ const popUpHints = {
   heart: "Tap the heart",
 } satisfies { readonly [PopUp in PopUpIdValue]: string };
 
+/** What to do with a 3D scene on the open card. */
+const sceneHints = {
+  globe: "Tap the glass to shake the snow, or a cottage to light it",
+} satisfies { readonly [Scene in SceneIdValue]: string };
+
 /** The hint at `stage`, for a card that might grow into its full view after it. */
 const hintAt = (stage: CardStage, order: readonly CardStage[], card: Card) => {
   const shown = stage === "open" || stage === "full";
 
   // A pop-up book's message comes after it, so it says how to get there
-  if (card.opening === "pop-up") {
-    return stage === "open"
-      ? "Tap the pieces to bring them to life, or anywhere else for the message"
-      : hints[stage];
+  if (openingOf(card) === "pop-up") {
+    if (stage === "full") return "Tap to hide the message";
+
+    if (stage !== "open") return hints[stage];
+
+    return card.scene === undefined
+      ? "Tap the pieces to bring them to life, or drag to look round"
+      : sceneHints[card.scene];
   }
 
   if (shown && card.play !== undefined) return playHints[card.play];
@@ -104,7 +120,7 @@ export const playCard = Effect.fnUntraced(function* (
   card: Card,
   options: PlayOptions,
 ) {
-  const opening = card.opening ?? "card";
+  const opening = openingOf(card);
   const order: readonly CardStage[] = stagesFor[opening];
   const first = order[0] ?? "full";
   // A letter's flap and the card's cover make their sounds on the way to
@@ -133,6 +149,24 @@ export const playCard = Effect.fnUntraced(function* (
     "Back a step",
   );
 
+  // On an open pop-up book, a tap that misses every piece does nothing, so
+  // playing with it never loses it by accident; this is the way on
+  const isBook = opening === "pop-up";
+
+  const read = h(
+    "gw-button",
+    {
+      class: "player-read",
+      appearance: "filled",
+      size: "small",
+      icon: phEnvelopeSimple,
+      hidden: true,
+    },
+    "Read the message",
+  );
+
+  const actions = h("div", { class: "player-actions" }, back, read);
+
   const mute =
     sounds === undefined
       ? undefined
@@ -149,7 +183,7 @@ export const playCard = Effect.fnUntraced(function* (
     { class: "player", "data-backdrop": card.background !== undefined },
     prompt,
     options.foot === undefined
-      ? h("div", { class: "player-foot" }, hint, back)
+      ? h("div", { class: "player-foot" }, hint, actions)
       : undefined,
     mute,
   );
@@ -162,10 +196,15 @@ export const playCard = Effect.fnUntraced(function* (
   const show = (stage: CardStage, delay: number) => {
     hint.textContent = hintAt(stage, order, card);
     back.toggleAttribute("hidden", stage === first);
+
+    const onBook = isBook && stage === "open";
+
+    read.toggleAttribute("hidden", !onBook);
     prompt.setAttribute("hidden", "");
     clearTimeout(waiting);
 
-    if (nextStage(stage, opening) !== stage) {
+    // The tap mark shows where a tap moves it on, which on a book it doesn't
+    if (nextStage(stage, opening) !== stage && !onBook) {
       waiting = setTimeout(() => {
         prompt.removeAttribute("hidden");
       }, delay);
@@ -218,10 +257,14 @@ export const playCard = Effect.fnUntraced(function* (
 
   // Once it's drawn, a repaint's hint takes the place of the one before it,
   // which stays till then so the line never blinks empty
-  options.foot?.replaceChildren(hint, back);
+  options.foot?.replaceChildren(hint, actions);
 
   back.addEventListener("click", () => {
     view.back();
+  });
+
+  read.addEventListener("click", () => {
+    view.advance();
   });
 
   // A video's own sound follows the card's, once a tap lets it play

@@ -10,7 +10,16 @@
  * everything is worked out from how far open it is and when each piece was
  * tapped, so a saved video shows it too.
  */
-import { color, float, mix, sin, texture, uniform } from "three/tsl";
+import {
+  color,
+  float,
+  mix,
+  normalView,
+  positionViewDirection,
+  sin,
+  texture,
+  uniform,
+} from "three/tsl";
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -21,7 +30,13 @@ import {
   CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
+  FrontSide,
   Group,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
+  MeshStandardNodeMaterial,
+  SphereGeometry,
   type Material,
   Mesh,
   MeshBasicMaterial,
@@ -34,7 +49,7 @@ import {
 } from "three/webgpu";
 import type { Colours, Paint, Paper } from "../designs/define.ts";
 import { blankFace, type PaintedFace } from "../designs/faces.ts";
-import type { PopUpIdValue } from "../registry.ts";
+import type { PopUpIdValue, SceneIdValue } from "../registry.ts";
 import { cutPaper, facePaper, plainPaper } from "./paper.ts";
 import {
   circlePath,
@@ -44,6 +59,9 @@ import {
   mixed,
   starPath,
 } from "./pop-up.ts";
+
+/** What a book can show: a paper pop-up scene, or a 3D one. */
+export type BookKind = PopUpIdValue | SceneIdValue;
 
 /** What the book's paper looks like. */
 export interface Look {
@@ -391,6 +409,11 @@ const houseGeometry = ({ wide, deep, walls, roof }: HouseSize) => {
 interface Piece {
   /** What a press can land on. */
   readonly targets: readonly Object3D[];
+  /**
+   * Whether it's something you see other pieces through, like a globe's
+   * glass, so a press counts for it only when it meets nothing inside.
+   */
+  readonly behind?: boolean;
   /** Moves it on, `since` seconds after its last tap, its `taps`th. */
   readonly tick: (seconds: number, since: number, taps: number) => void;
 }
@@ -1441,6 +1464,7 @@ const makeKit = (look: Look, bag: Bag, time: UniformNode<"float">) => {
     train,
     shower,
     everyFrame,
+    bag,
   };
 };
 
@@ -2150,7 +2174,293 @@ const scenes = {
       );
     }
   },
-} satisfies { readonly [Kind in PopUpIdValue]: Scene };
+  globe: (kit) => {
+    snowGlobe(kit);
+  },
+} satisfies { readonly [Kind in BookKind]: Scene };
+
+/** The globe's glass radius, in the book's units. */
+const globeRadius = 0.62;
+
+/** How tall its base is, which the glass sits in. */
+const globeBase = 0.2;
+
+/** The base's radius at its top, where the glass meets it. */
+const baseTop = 0.55;
+
+/** How many flakes of snow are in it. */
+const flakeCount = 380;
+
+/**
+ * A snow globe on the open card: a glass dome on a printed base, with a
+ * little village in the snow inside. A tap on the glass shakes it, and the
+ * snow whirls up and settles again; the cottages light, the tree twinkles,
+ * and the snowman hops, each when tapped through the glass.
+ */
+const snowGlobe = (kit: Kit) => {
+  const { colours, cream, pale, stock } = kit;
+  const centre: At = { x: 0, y: 0.06 };
+  const radius = globeRadius;
+  // The glass's middle stands above the base, so the base hides its foot
+  const middle = globeBase + radius * 0.55;
+  const floor = globeBase + 0.003;
+  const floorRadius = Math.sqrt(radius ** 2 - (middle - floor) ** 2) * 0.97;
+  const unit = kit.unitAt(centre, 0);
+
+  // The base: printed paper round a drum, with foil rims
+  const around = Math.PI * 2 * baseTop;
+  const sheet = sheetOf(1024, 128);
+
+  drawIn(sheet, whole, around, globeBase, (pen) => {
+    fill(pen, rect(0, 0, around, globeBase), stock);
+    fill(
+      pen,
+      rect(0, globeBase * 0.38, around, globeBase * 0.24),
+      colours.accent,
+    );
+
+    for (let star = 0; star < 18; star++) {
+      fill(
+        pen,
+        starPath(
+          (around * (star + 0.5)) / 18,
+          globeBase * 0.5,
+          globeBase * 0.09,
+        ),
+        colours.foil,
+        true,
+      );
+    }
+  });
+
+  const baseGeometry = new CylinderGeometry(
+    baseTop,
+    baseTop + 0.05,
+    globeBase,
+    64,
+    1,
+    true,
+  );
+
+  const base = kit.meshOf(baseGeometry, kit.paperFor(sheet, false).material);
+
+  base.rotation.x = Math.PI / 2;
+  base.position.z = globeBase / 2;
+
+  const rimGeometry = new CylinderGeometry(
+    baseTop + 0.006,
+    baseTop + 0.006,
+    0.016,
+    64,
+    1,
+    true,
+  );
+
+  const rim = kit.meshOf(rimGeometry, kit.foilMaterial);
+
+  rim.rotation.x = Math.PI / 2;
+  rim.position.z = globeBase - 0.004;
+
+  const footGeometry = new CylinderGeometry(
+    baseTop + 0.056,
+    baseTop + 0.056,
+    0.016,
+    64,
+    1,
+    true,
+  );
+
+  const foot = kit.meshOf(footGeometry, kit.foilMaterial);
+
+  foot.rotation.x = Math.PI / 2;
+  foot.position.z = 0.007;
+
+  // Snow on the floor inside
+  const groundGeometry = new CircleGeometry(floorRadius, 48);
+  const ground = kit.meshOf(groundGeometry, kit.plain(kit.snow));
+
+  ground.position.z = floor;
+
+  // The base's top, round the snow, in the base's own colour
+  const lidGeometry = new CircleGeometry(baseTop, 64);
+  const lid = kit.meshOf(lidGeometry, kit.plain(stock));
+
+  lid.position.z = globeBase - 0.0005;
+  unit.add(base, rim, foot, lid, ground);
+
+  // The glass: clear in the middle and brighter towards its edges, as glass
+  // is, so the village shows through it
+  const glassGeometry = new SphereGeometry(
+    radius,
+    64,
+    40,
+    0,
+    Math.PI * 2,
+    0,
+    Math.acos(-(middle - globeBase) / radius),
+  );
+
+  const glass = new MeshStandardNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: FrontSide,
+  });
+
+  const edge = float(1)
+    .sub(normalView.dot(positionViewDirection).abs())
+    .pow(2.5);
+
+  // Nearly clear facing you, with a pale bright rim where it curves away
+  glass.colorNode = color("#eef5fb");
+  glass.emissiveNode = color("#ffffff").mul(edge.mul(0.35));
+  glass.opacityNode = edge.mul(0.45).add(0.02);
+  glass.roughnessNode = float(0.03);
+  glass.metalnessNode = float(0);
+
+  const dome = new Mesh(glassGeometry, glass);
+
+  kit.bag.geometries.push(glassGeometry);
+  kit.bag.materials.push(glass);
+  dome.rotation.x = Math.PI / 2;
+  dome.position.z = middle;
+  dome.renderOrder = 4;
+  unit.add(dome);
+
+  // The village inside, on the snow
+  const inside = (at: At) => ({ x: centre.x + at.x, y: centre.y + at.y });
+  const walls = [cream, pale, mixed(colours.accent, cream, 0.62)];
+
+  for (const [index, [x, y, turn]] of (
+    [
+      [-0.25, 0.14, 0.3],
+      [0.26, 0.16, -0.35],
+      [0.02, 0.3, 0],
+    ] as const
+  ).entries()) {
+    const home = kit.house(
+      { ...inside({ x, y }), turn },
+      {
+        wide: 0.18,
+        deep: 0.15,
+        walls: 0.11,
+        roof: 0.075,
+        wall: walls[index % walls.length] ?? cream,
+        roofColour: index === 1 ? colours.accent : stock,
+      },
+    );
+
+    home.unit.position.z = floor;
+  }
+
+  const tree = kit.fir(inside({ x: 0, y: -0.02 }), 0.4, 16);
+
+  tree.unit.position.z = floor;
+
+  const star = kit.wiredStar(inside({ x: 0, y: -0.02 }), 0.44, 0.07);
+
+  star.unit.position.z = floor;
+
+  const lamp = kit.lamp(inside({ x: -0.3, y: -0.2 }), 0.16);
+
+  lamp.unit.position.z = floor;
+
+  const figure = kit.hopper(inside({ x: 0.26, y: -0.18 }), 0.12, snowman(kit));
+
+  figure.unit.position.z = floor;
+
+  // The snow: each flake rests somewhere on the floor, is thrown up as far
+  // as its own lift when the globe's shaken, whirls round, and drifts down
+  const flakeGeometry = new IcosahedronGeometry(0.007, 0);
+
+  const flakeMaterial = new MeshBasicMaterial({
+    color: mixed(kit.snow, "#ffffff", 0.6),
+  });
+
+  const flakes = new InstancedMesh(flakeGeometry, flakeMaterial, flakeCount);
+
+  kit.bag.geometries.push(flakeGeometry);
+  kit.bag.materials.push(flakeMaterial);
+  flakes.frustumCulled = false;
+  unit.add(flakes);
+
+  const spots = Array.from({ length: flakeCount }, (_, index) => ({
+    angle: settled(index * 1.31) * Math.PI * 2,
+    reach: Math.sqrt(settled(index * 2.17)),
+    lift: 0.25 + settled(index * 3.07) * 0.75,
+    fall: 0.07 + settled(index * 4.41) * 0.1,
+    whirl: 0.6 + settled(index * 5.53) * 0.8,
+  }));
+
+  const place = new Matrix4();
+  const top = middle + radius * 0.92;
+
+  kit.addPiece({
+    targets: [dome, base],
+    behind: true,
+    tick: (seconds, since, taps) => {
+      const shaken = taps > 0;
+
+      for (const [index, spot] of spots.entries()) {
+        const thrown = shaken ? Math.min(since / 0.45, 1) * spot.lift : 0;
+        const settledBy = shaken ? Math.max(since - 0.45, 0) * spot.fall : 0;
+        const up = Math.max(thrown - settledBy, 0);
+        const height = floor + 0.004 + up * (top - floor);
+
+        const room =
+          Math.sqrt(Math.max(radius ** 2 - (height - middle) ** 2, 0)) * 0.9;
+
+        const airborne = up > 0;
+
+        const angle =
+          spot.angle +
+          (shaken ? 5 * spot.whirl * (1 - Math.exp(-since / 1.4)) : 0) +
+          (airborne ? Math.sin(seconds * 1.3 + index) * 0.08 : 0);
+
+        const reach = Math.min(
+          spot.reach * room,
+          airborne ? room : floorRadius,
+        );
+
+        place.makeTranslation(
+          Math.cos(angle) * reach,
+          Math.sin(angle) * reach,
+          height,
+        );
+        flakes.setMatrixAt(index, place);
+      }
+
+      flakes.instanceMatrix.needsUpdate = true;
+    },
+  });
+
+  // Firs and presents round the globe on the card
+  for (const [x, y, tall] of [
+    [-0.84, 0.5, 0.42],
+    [0.84, 0.48, 0.38],
+    [-0.7, 0.6, 0.28],
+    [0.72, 0.62, 0.3],
+    [-0.88, -0.1, 0.24],
+    [0.88, -0.12, 0.26],
+  ] as const) {
+    kit.fir({ x, y }, tall, Math.round(tall * 18));
+  }
+
+  for (const [index, [x, y, size]] of (
+    [
+      [-0.74, -0.48, 0.11],
+      [0.76, -0.46, 0.12],
+      [-0.86, -0.36, 0.08],
+      [0.62, -0.58, 0.09],
+    ] as const
+  ).entries()) {
+    kit.present(
+      { x, y, turn: settled(index) - 0.5 },
+      size,
+      index % 2 === 0 ? colours.accent : pale,
+      colours.foil,
+    );
+  }
+};
 
 /** A house's size and its place, for laying houses out in a list. */
 interface HouseSpec extends HouseSize {
@@ -2166,7 +2476,7 @@ export const paintGround = (
   left: PaintedFace,
   right: PaintedFace,
   look: Look,
-  kind: PopUpIdValue,
+  kind: BookKind,
 ) => {
   const { colours } = look;
 
@@ -2298,7 +2608,7 @@ export const paintGround = (
 };
 
 export const buildPopUpBook = (
-  kind: PopUpIdValue,
+  kind: BookKind,
   look: Look,
   scale: number,
 ): PopUpBook => {
@@ -2376,10 +2686,17 @@ export const buildPopUpBook = (
     taps[piece] = (taps[piece] ?? 0) + 1;
   };
 
-  /** The order a saved video taps the pieces in: the big ones first. */
+  /**
+   * The order a saved video taps the pieces in: a globe shaken first, so
+   * its snow's falling while the rest light, then the others in a set mix.
+   */
   const showcase = pieces
     .map((_, index) => index)
-    .sort((a, b) => settled(a) - settled(b));
+    .sort(
+      (a, b) =>
+        Number(pieces[b]?.behind === true) -
+          Number(pieces[a]?.behind === true) || settled(a) - settled(b),
+    );
 
   let autoTapped = 0;
 
@@ -2387,17 +2704,26 @@ export const buildPopUpBook = (
     group: kit.group,
     rise,
     hit: (ray) => {
+      let through: number | undefined;
+
       for (const met of ray.intersectObject(kit.group, true)) {
         const piece = targets.get(met.object);
 
         if (piece === undefined || !met.object.visible) continue;
+
+        // Glass counts only if nothing inside it is pressed
+        if (pieces[piece]?.behind === true) {
+          through ??= piece;
+
+          continue;
+        }
 
         if (met.uv === undefined || onPaper(met.object, met.uv.x, met.uv.y)) {
           return piece;
         }
       }
 
-      return undefined;
+      return through;
     },
     tap,
     autoplay: (playing, seconds) => {

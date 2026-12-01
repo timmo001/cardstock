@@ -63,10 +63,22 @@ life when tapped:
 - The cake's candles blow out with confetti, and the arch lets its petals
   fall.
 
-A tap anywhere else shows the message, in the full view over the book. The
-scene is the card's `popUp`, or without one the design's own: a village for
+The scene is the card's `popUp`, or without one the design's own: a village for
 Christmas, a cake for birthdays, a heart for anniversaries and a house for
 any occasion. A saved MP4 taps its pieces in turn before the message.
+
+A tap that misses every piece does nothing, so playing with the book never
+loses it. **Read the message** under it, or Enter, opens the message as a
+popover over the book, and a tap anywhere hides it again.
+
+### Snow globe
+
+`"scene": "globe"` (**Snow globe** in the Pop-up list) puts a 3D snow globe
+on the open book instead of a paper scene, so a card with it always opens as
+a pop-up book. Inside the glass is a little village in the snow: cottages, a
+tree with its star, a lamp post and a snowman. A tap on the glass shakes it,
+and the snow whirls up and settles again. A tap on anything inside brings it
+to life, as it does in the paper scenes.
 
 ## Tunes
 

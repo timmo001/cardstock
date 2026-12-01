@@ -269,7 +269,20 @@ export const mountCard = Effect.fnUntraced(function* (
 
     press = undefined;
 
-    if (moved < tapSlop) advance();
+    if (moved >= tapSlop) return;
+
+    // On an open pop-up book, a tap that misses every piece does nothing,
+    // so playing with it never loses it; Read the message, or a key, moves
+    // on, and a tap on its message's popover hides it again
+    if (opening === "pop-up" && current === "full") {
+      back();
+
+      return;
+    }
+
+    if (opening === "pop-up" && current === "open") return;
+
+    advance();
   };
 
   // The canvas owns these keys while it has the focus

@@ -24,7 +24,7 @@ import {
 } from "../designs/index.ts";
 import { blankFaces } from "../designs/faces.ts";
 import { effects } from "../effects/index.ts";
-import type { Card } from "../schema.ts";
+import { type Card, openingOf } from "../schema.ts";
 import { type Dimensions, dimensionsOf } from "../size.ts";
 import { backdropOf } from "./backdrop.ts";
 import { roomLight } from "./environment.ts";
@@ -103,13 +103,13 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const faces = blankFaces(size);
   const colours = coloursOf(card);
   const build = buildFor(card, options.images);
-  const opening = card.opening ?? "card";
+  const opening = openingOf(card);
 
   design.build(faces, build);
 
   // A pop-up book's inside pages are the ground its scene stands on, and its
   // message comes after it, in the full view
-  const bookKind = card.popUp ?? bookFor[card.design];
+  const bookKind = card.scene ?? card.popUp ?? bookFor[card.design];
 
   const look = {
     colours,
@@ -117,6 +117,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
     wintry:
       bookKind === "village" ||
       bookKind === "tree" ||
+      bookKind === "globe" ||
       card.design === "christmas",
   };
 
@@ -209,7 +210,12 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const camera = new PerspectiveCamera(30, 1, 0.1, 50);
   const full: FullView = { progress: 0 };
   const timeline = buildTimeline({ ...stage, full }, size, opening);
-  const sheet = opening === "card" ? undefined : buildFullView(camera, build);
+
+  // A pop-up book's message is a popover over it, so the book stays round it
+  const sheet =
+    opening === "card"
+      ? undefined
+      : buildFullView(camera, build, opening === "pop-up");
 
   // The full view hangs in front of the camera, so the camera joins the scene
   stage.scene.add(camera);

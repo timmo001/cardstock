@@ -17,6 +17,7 @@ import {
   PictureFit,
   playIds,
   popUpIds,
+  sceneIds,
   templates,
   tones,
   tuneLibrary,
@@ -85,13 +86,13 @@ const SetDesign = Schema.Struct({
   opening: Schema.optionalKey(
     described(
       Schema.Literals(openings),
-      "card opens its cover; grow opens, then fills the screen; letter is a sheet from an envelope; page is shown flat.",
+      "card opens its cover; grow opens, then fills the screen; letter is a sheet from an envelope; page is shown flat; pop-up lies open as a pop-up book with its scene across the spread.",
     ),
   ),
   popUp: Schema.optionalKey(
     described(
-      Schema.Literals([...popUpIds, "none"]),
-      "A pop-up scene of paper layers that stands up from the fold as it opens, or at the foot of a full view: tree, village, house, cake, arch or heart; none takes it away.",
+      Schema.Literals([...popUpIds, ...sceneIds, "none"]),
+      "A pop-up scene of paper that stands up from the fold as it opens (or across a pop-up book): tree, village, house, cake, arch or heart; or globe, a 3D snow globe, which always opens as a pop-up book; none takes it away.",
     ),
   ),
 });

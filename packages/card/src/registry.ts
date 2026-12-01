@@ -100,3 +100,12 @@ export const popUpIds = [
 ] as const;
 
 export type PopUpIdValue = (typeof popUpIds)[number];
+
+/**
+ * 3D scenes, modelled rather than cut from paper, that sit on the open card
+ * as it lies on the table, as a pop-up book's scene does: a snow globe with a
+ * village inside.
+ */
+export const sceneIds = ["globe"] as const;
+
+export type SceneIdValue = (typeof sceneIds)[number];

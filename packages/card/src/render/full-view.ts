@@ -36,7 +36,26 @@ const fresh = (width: number, height: number) => {
   return map;
 };
 
-export const buildFullView = (camera: PerspectiveCamera, build: Build) => {
+/**
+ * The size of a popover's panel for a `width` by `height` view, in the same
+ * units: most of a phone's width, and no wider than a page on a monitor.
+ */
+const panelFor = (width: number, height: number) => {
+  const wide = Math.min(width * 0.9, Math.max(height * 0.75, 320), 720);
+
+  return { wide, tall: Math.min(height * 0.6, wide * 0.72) };
+};
+
+/**
+ * The full view, filling the screen, or as a `popover`: a rounded panel over
+ * the middle of the scene, which rises a little as it comes in, as a pop-up
+ * book's message does, so the book stays round it.
+ */
+export const buildFullView = (
+  camera: PerspectiveCamera,
+  build: Build,
+  popover = false,
+) => {
   let colourMap = fresh(2, 2);
 
   const painted = texture(colourMap);
@@ -74,26 +93,40 @@ export const buildFullView = (camera: PerspectiveCamera, build: Build) => {
   const sheet = new Mesh(geometry, material);
 
   sheet.visible = false;
-  sheet.renderOrder = 1;
+  // A popover goes over everything in the scene, a globe's glass included
+  sheet.renderOrder = popover ? 5 : 1;
   sheet.position.set(0, 0, -depth);
   camera.add(sheet);
 
   /** Paints it for a `width` by `height` CSS pixel view, and sizes it to fill it. */
+  let tall = 1;
+
   const fit = (width: number, height: number, pixelRatio: number) => {
+    const panel = popover
+      ? panelFor(width, height)
+      : { wide: width, tall: height };
+
     const scale = Math.min(
       pixelRatio,
-      largest / Math.max(width * pixelRatio, height * pixelRatio, 1),
+      largest / Math.max(panel.wide * pixelRatio, panel.tall * pixelRatio, 1),
     );
 
     const next = fresh(
-      Math.max(Math.round(width * scale), 2),
-      Math.max(Math.round(height * scale), 2),
+      Math.max(Math.round(panel.wide * scale), 2),
+      Math.max(Math.round(panel.tall * scale), 2),
     );
 
     const canvas = next.image;
     const paint = canvas.getContext("2d");
 
     if (paint === null) return;
+
+    // A popover's corners are rounded off, clear to the scene behind
+    if (popover) {
+      paint.beginPath();
+      paint.roundRect(0, 0, canvas.width, canvas.height, 22 * scale);
+      paint.clip();
+    }
 
     paintFullView(paint, build, canvas.width, canvas.height);
     colourMap.dispose();
@@ -107,15 +140,22 @@ export const buildFullView = (camera: PerspectiveCamera, build: Build) => {
       videoOffset.value.set(placed.offset[0], placed.offset[1]);
     }
 
-    const tall = 2 * depth * Math.tan((camera.fov * Math.PI) / 360);
+    tall = 2 * depth * Math.tan((camera.fov * Math.PI) / 360);
 
-    sheet.scale.set(tall * (width / height), tall, 1);
+    sheet.scale.set(
+      tall * (panel.wide / height),
+      tall * (panel.tall / height),
+      1,
+    );
   };
 
   /** Shows it `amount` of the way in, from 0 (hidden) to 1. */
   const show = (amount: number) => {
     fade.value = amount;
     sheet.visible = amount > 0;
+
+    // A popover rises into place as it fades in
+    if (popover) sheet.position.y = -(1 - amount) * tall * 0.06;
   };
 
   const dispose = () => {

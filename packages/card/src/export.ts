@@ -166,10 +166,16 @@ const record = Effect.fnUntraced(function* (
 interface Cues {
   readonly flap: number | undefined;
   readonly open: number;
+  /** When the music starts: as it opens, or once out of the envelope. */
+  readonly music: number;
 }
 
 /** The video's frames: how many, how to draw each one, and its sound's cues. */
-const reel = (scene: CardScene, fps: number) => {
+const reel = (
+  scene: CardScene,
+  fps: number,
+  musicStarts: Card["musicStarts"],
+) => {
   const order: readonly CardStage[] = stagesFor[scene.opening];
   const at = (stage: CardStage) => scene.timeline.labels[stage] ?? 0;
 
@@ -212,12 +218,17 @@ const reel = (scene: CardScene, fps: number) => {
   const second = order[1];
   const opened = order.includes("open") ? "open" : "full";
 
+  const flap =
+    order[0] === "sealed" && second !== undefined
+      ? starts.get(second)
+      : undefined;
+
+  const open = starts.get(opened) ?? 0;
+
   const cues: Cues = {
-    flap:
-      order[0] === "sealed" && second !== undefined
-        ? starts.get(second)
-        : undefined,
-    open: starts.get(opened) ?? 0,
+    flap,
+    open,
+    music: musicStarts === "out" && flap !== undefined ? flap : open,
   };
 
   /** Where the timeline is `elapsed` seconds in. */
@@ -295,7 +306,7 @@ const soundtrack = Effect.fnUntraced(function* (
   play(open, cues.open);
 
   if (track !== undefined) {
-    startMusicAt(context, context.destination, track, cues.open);
+    startMusicAt(context, context.destination, track, cues.music);
   }
 
   return yield* attempt("Couldn't make the sound", () =>
@@ -347,7 +358,7 @@ const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
 
   output.addVideoTrack(source, { frameRate: fps });
 
-  const frames = reel(scene, fps);
+  const frames = reel(scene, fps, card.musicStarts);
 
   // Sound is a bonus, as it is in the viewer: a browser that can't encode or
   // render it still saves the video, silent, rather than with an empty track
@@ -405,7 +416,7 @@ const gif = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
   const { scene, size, paint, capture } = yield* record(card, "gif", options);
   const { width, height, fps } = size;
   const encoder = GIFEncoder();
-  const frames = reel(scene, fps);
+  const frames = reel(scene, fps, card.musicStarts);
 
   for (let frame = 0; frame < frames.count; frame++) {
     yield* frames.draw(frame);

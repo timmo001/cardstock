@@ -20,6 +20,7 @@ import {
 } from "three/tsl";
 import {
   CanvasTexture,
+  DoubleSide,
   MeshStandardNodeMaterial,
   NoColorSpace,
   SRGBColorSpace,
@@ -132,9 +133,29 @@ export const facePaper = (
 
   return {
     material,
+    colourMap,
     textures:
       videoMap === undefined
         ? [colourMap, foilMap]
         : [colourMap, foilMap, videoMap],
   };
+};
+
+/**
+ * A die-cut piece of the same paper, such as a bauble or a pop-up layer: a
+ * painted face with its foil, cut away wherever the painting's clear. It's
+ * see-through, so it's drawn after a full view's sheet and shows on that.
+ */
+export const cutPaper = (
+  face: PaintedFace,
+  foilColour: string,
+  paper: Paper,
+) => {
+  const made = facePaper(face, foilColour, { paper, side: DoubleSide });
+
+  made.material.opacityNode = texture(made.colourMap).a;
+  made.material.alphaTest = 0.5;
+  made.material.transparent = true;
+
+  return made;
 };

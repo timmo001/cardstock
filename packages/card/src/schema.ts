@@ -15,6 +15,7 @@ import {
   openings,
   paletteIds,
   playIds,
+  popUpIds,
 } from "./registry.ts";
 
 /** A random id: 16 bytes in base64url, as `randomId` makes. */
@@ -172,6 +173,11 @@ export const Card = Schema.Struct({
    */
   opening: Schema.optionalKey(Opening),
   effect: EffectId,
+  /**
+   * A pop-up scene in paper layers that stands up from the fold as the card
+   * opens: a tree, village, house, cake, wedding arch or heart.
+   */
+  popUp: Schema.optionalKey(Schema.Literals(popUpIds)),
   front: Schema.Struct({
     title: Schema.String,
     image: Schema.optionalKey(MediaId),
@@ -204,6 +210,12 @@ export const Card = Schema.Struct({
    * to turn. The tune plays by itself without it.
    */
   play: Schema.optionalKey(Schema.Literals(playIds)),
+  /**
+   * When the music or tune starts: `open` as the card opens (without it), or
+   * `out` once it's out of the envelope, over its front. It's always silent
+   * in the envelope.
+   */
+  musicStarts: Schema.optionalKey(Schema.Literals(["open", "out"])),
   /**
    * A picture or looping video filling the page behind the card, as well as
    * or instead of on it: it can name the front's or the inside's own file.

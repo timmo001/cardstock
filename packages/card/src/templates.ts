@@ -12,6 +12,7 @@ import type {
   EffectIdValue,
   PaletteIdValue,
   PlayIdValue,
+  PopUpIdValue,
 } from "./registry.ts";
 import type { Card } from "./schema.ts";
 import type { Tone } from "./shuffle.ts";
@@ -54,6 +55,8 @@ interface Words<Id extends DesignIdValue> {
   readonly tune?: string;
   /** How whoever opens it plays the tune by hand, if they do. */
   readonly play?: PlayIdValue;
+  /** A pop-up scene that stands up as it opens, if it has one. */
+  readonly popUp?: PopUpIdValue;
 }
 
 const template = <Id extends DesignIdValue>(
@@ -84,10 +87,13 @@ const template = <Id extends DesignIdValue>(
         ? { ...card, tune: tune.tune }
         : { ...card, tune: tune.tune, play: words.play };
 
+  const popped =
+    words.popUp === undefined ? scored : { ...scored, popUp: words.popUp };
+
   const coloured: Card =
     words.palette === undefined
-      ? scored
-      : { ...scored, palette: words.palette };
+      ? popped
+      : { ...popped, palette: words.palette };
 
   return {
     id,
@@ -180,6 +186,28 @@ export const templates: readonly Template[] = [
       "Turn the handle and let it play. Sending you all our love this Christmas.",
     tune: "carol-of-the-bells",
     play: "crank",
+  }),
+  template("christmas-pop-up-tree", "Pop-up tree", "Seasonal", {
+    occasion: "Christmas",
+    tone: "sweet",
+    design: "christmas",
+    effect: "snow",
+    title: "Merry Christmas",
+    message:
+      "Tap the tree and it'll light up, which is more than I can say for ours. Wishing you a lovely Christmas.",
+    tune: "deck-the-halls",
+    popUp: "tree",
+  }),
+  template("christmas-pop-up-village", "Snowy village", "Seasonal", {
+    occasion: "Christmas",
+    design: "christmas",
+    palette: "midnight",
+    effect: "snow",
+    title: "Season's Greetings",
+    message:
+      "Wishing you warm windows, good company and a quiet moment or two this Christmas.",
+    tune: "silent-night",
+    popUp: "village",
   }),
   template("new-year", "New Year", "Seasonal", {
     occasion: "New Year",
@@ -326,6 +354,7 @@ export const templates: readonly Template[] = [
     title: "Look Who's Older",
     message:
       "Don't worry about the candles, the fire brigade's on standby. Have a great day, and act your age tomorrow.",
+    popUp: "cake",
   }),
   template("birthday-melon", "One in a melon", "Birthdays", {
     occasion: "Birthday",
@@ -353,6 +382,7 @@ export const templates: readonly Template[] = [
     effect: "hearts",
     title: "Happy Anniversary",
     message: "Another year of you and me. I'd choose you all over again.",
+    popUp: "heart",
   }),
   template("anniversary-stuck", "Stuck with me", "Love", {
     occasion: "Anniversary",
@@ -396,6 +426,7 @@ export const templates: readonly Template[] = [
     title: "Congratulations on Your Wedding",
     message:
       "Wishing you both a lifetime of love, laughter and adventures together.",
+    popUp: "arch",
   }),
   template("wedding-remote", "The remote", "Love", {
     occasion: "Wedding",
@@ -414,6 +445,7 @@ export const templates: readonly Template[] = [
     effect: "sparkle",
     title: "Welcome Home",
     message: "Congratulations on your new home. May it be full of happy times.",
+    popUp: "house",
   }),
   template("new-home-boxes", "Boxes", "Life events", {
     occasion: "New home",

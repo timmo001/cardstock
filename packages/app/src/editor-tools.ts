@@ -16,6 +16,7 @@ import {
   openings,
   PictureFit,
   playIds,
+  popUpIds,
   templates,
   tones,
   tuneLibrary,
@@ -85,6 +86,12 @@ const SetDesign = Schema.Struct({
     described(
       Schema.Literals(openings),
       "card opens its cover; grow opens, then fills the screen; letter is a sheet from an envelope; page is shown flat.",
+    ),
+  ),
+  popUp: Schema.optionalKey(
+    described(
+      Schema.Literals([...popUpIds, "none"]),
+      "A pop-up scene of paper layers that stands up from the fold as it opens, or at the foot of a full view: tree, village, house, cake, arch or heart; none takes it away.",
     ),
   ),
 });
@@ -257,7 +264,7 @@ export const registerEditorTools = (actions: EditorActions) => {
     ),
     tool(
       "set-design",
-      "Changes how the card looks: its design, colourway, effect, size and how it opens. Only the ones given change.",
+      "Changes how the card looks: its design, colourway, effect, size, how it opens and its pop-up scene. Only the ones given change.",
       SetDesign,
       async (input) => answer(actions.design(input), "Changed the design."),
     ),

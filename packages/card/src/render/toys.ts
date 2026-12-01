@@ -1,29 +1,28 @@
 /**
- * The things on a card's inside cover that play its tune: baubles hanging
- * from a garland, each tap the next note, or a music box with a handle to
- * turn. They hang off the cover, on its inside, so they open with it. Every
- * movement is worked out from the time it was struck or turned, so a saved
- * video can play them the same way, struck in time with the tune.
+ * The things inside a card that play its tune: die-cut paper baubles on
+ * foil thread, each tap the next note, or a paper music box with a foil
+ * handle to turn. They're made of the card's own paper, printed in its
+ * design's colours with foil that catches the light, and hang off the
+ * cover's inside, so they open with it. Every movement is worked out from
+ * the time it was struck or turned, so a saved video can play them too.
  */
 import {
-  BoxGeometry,
-  type BufferGeometry,
-  CatmullRomCurve3,
   CylinderGeometry,
   Group,
   type Material,
   Mesh,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
   type Object3D,
+  PlaneGeometry,
   type Raycaster,
-  SphereGeometry,
-  TubeGeometry,
+  type Texture,
   Vector3,
 } from "three/webgpu";
-import type { Colours } from "../designs/define.ts";
+import type { Colours, Paint, Paper } from "../designs/define.ts";
+import { blankFace } from "../designs/faces.ts";
 import type { PlayIdValue } from "../registry.ts";
 import type { Dimensions } from "../size.ts";
+import { cutPaper } from "./paper.ts";
 import { thickness } from "./stage.ts";
 
 /** What a press on the cover found: a bauble by its place, or the handle. */
@@ -59,237 +58,429 @@ export const beatsPerTurn = 4;
 const swing = (since: number) =>
   since < 0 || since > 3
     ? 0
-    : 0.42 * Math.exp(-2.6 * since) * Math.sin(10 * since);
+    : 0.38 * Math.exp(-2.4 * since) * Math.sin(9 * since);
 
-/** Bauble colours: the design's own first, then a festive run. */
-const baubleColours = (colours: Colours) => [
-  colours.accent,
-  colours.foil,
-  "#c0392b",
-  "#2e7d5b",
-  "#d4af37",
-  "#3b5ba5",
-  "#e9e4f2",
+/** A bauble's print: its body, then a pattern over it in ink and foil. */
+const patterns = [
+  // A band of zigzag foil round its middle
+  (paint: Paint, foil: Paint, size: number, ink: string) => {
+    foil.strokeStyle = "#fff";
+    foil.lineWidth = size * 0.035;
+    foil.beginPath();
+
+    for (let step = 0; step <= 10; step++) {
+      foil.lineTo(
+        size * (0.12 + step * 0.076),
+        size * (step % 2 === 0 ? 0.47 : 0.57),
+      );
+    }
+
+    foil.stroke();
+    paint.fillStyle = ink;
+    paint.fillRect(size * 0.1, size * 0.36, size * 0.8, size * 0.04);
+    paint.fillRect(size * 0.1, size * 0.64, size * 0.8, size * 0.04);
+  },
+  // Dots in ink, ringed in foil
+  (paint: Paint, foil: Paint, size: number, ink: string) => {
+    paint.fillStyle = ink;
+    foil.fillStyle = "#fff";
+
+    for (const [x, y] of [
+      [0.32, 0.4],
+      [0.68, 0.4],
+      [0.5, 0.56],
+      [0.34, 0.7],
+      [0.66, 0.7],
+      [0.5, 0.3],
+    ] as const) {
+      paint.beginPath();
+      paint.arc(size * x, size * y, size * 0.05, 0, Math.PI * 2);
+      paint.fill();
+      foil.beginPath();
+      foil.arc(size * x, size * y, size * 0.025, 0, Math.PI * 2);
+      foil.fill();
+    }
+  },
+  // A foil snowflake
+  (_paint: Paint, foil: Paint, size: number) => {
+    foil.strokeStyle = "#fff";
+    foil.lineWidth = size * 0.03;
+    foil.lineCap = "round";
+
+    for (let arm = 0; arm < 6; arm++) {
+      const angle = (arm * Math.PI) / 3;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+
+      foil.beginPath();
+      foil.moveTo(size * 0.5, size * 0.5);
+      foil.lineTo(size * (0.5 + dx * 0.3), size * (0.5 + dy * 0.3));
+      foil.moveTo(size * (0.5 + dx * 0.18), size * (0.5 + dy * 0.18));
+      foil.lineTo(
+        size * (0.5 + dx * 0.24 - dy * 0.07),
+        size * (0.5 + dy * 0.24 + dx * 0.07),
+      );
+      foil.moveTo(size * (0.5 + dx * 0.18), size * (0.5 + dy * 0.18));
+      foil.lineTo(
+        size * (0.5 + dx * 0.24 + dy * 0.07),
+        size * (0.5 + dy * 0.24 - dx * 0.07),
+      );
+      foil.stroke();
+    }
+  },
+  // Fine ink stripes
+  (paint: Paint, _foil: Paint, size: number, ink: string) => {
+    paint.fillStyle = ink;
+
+    for (let stripe = 0; stripe < 7; stripe++) {
+      paint.fillRect(
+        size * (0.14 + stripe * 0.11),
+        size * 0.12,
+        size * 0.035,
+        size * 0.76,
+      );
+    }
+  },
+  // A foil star
+  (_paint: Paint, foil: Paint, size: number) => {
+    foil.fillStyle = "#fff";
+    foil.beginPath();
+
+    for (let point = 0; point < 10; point++) {
+      const reach = size * (point % 2 === 0 ? 0.24 : 0.1);
+      const angle = (point * Math.PI) / 5 - Math.PI / 2;
+
+      foil.lineTo(
+        size * 0.5 + Math.cos(angle) * reach,
+        size * 0.52 + Math.sin(angle) * reach,
+      );
+    }
+
+    foil.fill();
+  },
 ];
+
+/** Paints a bauble: a disc in `body` with a foil cap, cut out round it. */
+const paintBauble = (index: number, body: string, ink: string) => {
+  const size = 256;
+  const face = blankFace(size, Math.round(size * 1.18));
+  const { colour, foil } = face;
+  const top = size * 0.18;
+
+  colour.save();
+  colour.translate(0, top);
+  foil.save();
+  foil.translate(0, top);
+
+  // The disc, its pattern kept inside it
+  colour.fillStyle = body;
+  colour.beginPath();
+  colour.arc(size / 2, size / 2, size * 0.46, 0, Math.PI * 2);
+  colour.fill();
+  colour.save();
+  colour.clip();
+  foil.save();
+  foil.beginPath();
+  foil.arc(size / 2, size / 2, size * 0.46, 0, Math.PI * 2);
+  foil.clip();
+  patterns[index % patterns.length]?.(colour, foil, size, ink);
+  foil.restore();
+  colour.restore();
+
+  // A thin foil rim
+  foil.strokeStyle = "#fff";
+  foil.lineWidth = size * 0.02;
+  foil.beginPath();
+  foil.arc(size / 2, size / 2, size * 0.45, 0, Math.PI * 2);
+  foil.stroke();
+  colour.restore();
+  foil.restore();
+
+  // The cap and its loop, all foil
+  for (const paint of [colour, foil]) {
+    paint.fillStyle = paint === foil ? "#fff" : body;
+    paint.fillRect(size * 0.4, top - size * 0.06, size * 0.2, size * 0.1);
+    paint.strokeStyle = paint === foil ? "#fff" : body;
+    paint.lineWidth = size * 0.025;
+    paint.beginPath();
+    paint.arc(size / 2, top - size * 0.1, size * 0.05, 0, Math.PI * 2);
+    paint.stroke();
+  }
+
+  return face;
+};
+
+/** Paints the music box: a paper case with a foil border and a window on its comb. */
+const paintCase = (colours: Colours) => {
+  const width = 640;
+  const height = 300;
+  const face = blankFace(width, height);
+  const { colour, foil } = face;
+  const round = height * 0.08;
+
+  for (const paint of [colour, foil]) {
+    paint.beginPath();
+    paint.roundRect(
+      width * 0.02,
+      height * 0.06,
+      width * 0.96,
+      height * 0.88,
+      round,
+    );
+    paint.fillStyle = paint === foil ? "#000" : colours.paper;
+    paint.fill();
+  }
+
+  // A lid line and a foil border
+  colour.fillStyle = colours.ink;
+  colour.globalAlpha = 0.5;
+  colour.fillRect(width * 0.04, height * 0.28, width * 0.92, height * 0.012);
+  colour.globalAlpha = 1;
+  foil.strokeStyle = "#fff";
+  foil.lineWidth = height * 0.02;
+  foil.beginPath();
+  foil.roundRect(
+    width * 0.05,
+    height * 0.1,
+    width * 0.9,
+    height * 0.8,
+    round * 0.7,
+  );
+  foil.stroke();
+
+  // The comb under the drum, in foil
+  foil.fillStyle = "#fff";
+
+  for (let tooth = 0; tooth < 18; tooth++) {
+    foil.fillRect(
+      width * (0.2 + tooth * 0.034),
+      height * 0.66,
+      width * 0.018,
+      height * 0.16,
+    );
+  }
+
+  // A little printed flourish on the lid
+  colour.fillStyle = colours.accent;
+
+  for (const across of [0.3, 0.5, 0.7]) {
+    colour.beginPath();
+    colour.arc(width * across, height * 0.18, height * 0.03, 0, Math.PI * 2);
+    colour.fill();
+  }
+
+  return face;
+};
+
+/** Paints the drum's skin: foil with the pins standing on it. */
+const paintDrum = (colours: Colours) => {
+  const face = blankFace(512, 128);
+  const { colour, foil } = face;
+
+  colour.fillStyle = colours.foil;
+  colour.fillRect(0, 0, 512, 128);
+  foil.fillStyle = "#fff";
+  foil.fillRect(0, 0, 512, 128);
+  colour.fillStyle = colours.ink;
+
+  for (let pin = 0; pin < 60; pin++) {
+    colour.beginPath();
+    colour.arc((pin * 97) % 512, (pin * 41) % 128, 3.5, 0, Math.PI * 2);
+    colour.fill();
+  }
+
+  return face;
+};
+
+/** Paints the handle: a foil arm from the axle to a knob in the accent colour. */
+const paintHandle = (colours: Colours) => {
+  const width = 256;
+  const height = 96;
+  const face = blankFace(width, height);
+  const { colour, foil } = face;
+
+  for (const paint of [colour, foil]) {
+    paint.fillStyle = paint === foil ? "#fff" : colours.foil;
+    paint.beginPath();
+    paint.roundRect(
+      height * 0.3,
+      height * 0.38,
+      width - height * 0.8,
+      height * 0.24,
+      height * 0.12,
+    );
+    paint.fill();
+    paint.beginPath();
+    paint.arc(height * 0.5, height / 2, height * 0.32, 0, Math.PI * 2);
+    paint.fill();
+  }
+
+  colour.fillStyle = colours.accent;
+  colour.beginPath();
+  colour.arc(width - height * 0.5, height / 2, height * 0.36, 0, Math.PI * 2);
+  colour.fill();
+  foil.fillStyle = "#000";
+  foil.beginPath();
+  foil.arc(width - height * 0.5, height / 2, height * 0.36, 0, Math.PI * 2);
+  foil.fill();
+
+  return face;
+};
 
 export const buildToys = (
   play: PlayIdValue,
   colours: Colours,
+  paper: Paper,
   size: Dimensions,
 ): Toys => {
   const group = new Group();
-  const geometries: BufferGeometry[] = [];
+  const geometries: (PlaneGeometry | CylinderGeometry)[] = [];
   const materials: Material[] = [];
+  const textures: Texture[] = [];
   const { width, height } = size;
 
   // The cover's inside faces away from its front, so things on it sit
   // behind the cover's middle, on the -z side
   const surface = -(thickness / 2);
 
-  const keep = <G extends BufferGeometry>(geometry: G) => {
-    geometries.push(geometry);
-
-    return geometry;
-  };
-
-  const shine = (colour: string, metalness = 0.55) => {
-    const material = new MeshPhysicalMaterial({
-      color: colour,
-      metalness,
-      roughness: 0.22,
-      clearcoat: 1,
-      clearcoatRoughness: 0.08,
-    });
-
-    materials.push(material);
-
-    return material;
-  };
-
-  const matte = (colour: string, roughness = 0.65) => {
-    const material = new MeshStandardMaterial({ color: colour, roughness });
-
-    materials.push(material);
-
-    return material;
-  };
-
   /** What each mesh a press can meet plays. */
   const hits = new WeakMap<Object3D, ToyHit>();
 
-  const tagged = (mesh: Mesh, hit: ToyHit) => {
-    hits.set(mesh, hit);
+  const cut = (
+    face: ReturnType<typeof blankFace>,
+    wide: number,
+    tall: number,
+  ) => {
+    const made = cutPaper(face, colours.foil, paper);
+    const geometry = new PlaneGeometry(wide, tall);
+    const mesh = new Mesh(geometry, made.material);
+
+    materials.push(made.material);
+    textures.push(...made.textures);
+    geometries.push(geometry);
     mesh.castShadow = true;
+    // The inside cover is seen from behind, so each piece turns to face it
+    mesh.rotation.y = Math.PI;
 
     return mesh;
   };
 
+  const thread = new MeshStandardMaterial({
+    color: colours.foil,
+    metalness: 0.8,
+    roughness: 0.4,
+  });
+
+  materials.push(thread);
+
   const pivots: Group[] = [];
   const struckAt: number[] = [];
   let crank: Group | undefined;
-  let drum: Group | undefined;
+  let drum: Mesh | undefined;
   let angle = 0;
 
   if (play === "baubles") {
-    const count = 7;
-    const radius = width * 0.055;
-    const span = width * 0.78;
-    const top = height * 0.4;
-    const gold = shine(colours.foil, 0.9);
-    const colourList = baubleColours(colours);
+    const drops = [0.1, 0.18, 0.06, 0.15, 0.09];
+    const wide = width * 0.15;
+    const span = width * 0.66;
+    const top = height * 0.42;
 
-    // A garland across the top, sagging in the middle
-    const garland = new CatmullRomCurve3(
-      Array.from({ length: 9 }, (_, step) => {
-        const across = step / 8;
+    for (const [index, fall] of drops.entries()) {
+      const across = index / (drops.length - 1);
+      const drop = height * (0.08 + fall * 1.2);
+      const body = index % 2 === 0 ? colours.accent : colours.paper;
 
-        return new Vector3(
-          -span / 2 + across * span,
-          top - Math.sin(across * Math.PI) * height * 0.05,
-          surface - 0.012,
-        );
-      }),
-    );
-
-    group.add(new Mesh(keep(new TubeGeometry(garland, 64, 0.006, 6)), gold));
-
-    for (let index = 0; index < count; index++) {
-      const across = (index + 0.5) / count;
-      const point = garland.getPoint(across);
-      const drop = height * (0.1 + ((index * 37) % 5) * 0.035);
       const pivot = new Group();
 
       const string = new Mesh(
-        keep(new CylinderGeometry(0.0018, 0.0018, drop, 4)),
-        gold,
+        new CylinderGeometry(0.0014, 0.0014, drop, 4),
+        thread,
       );
 
-      const cap = new Mesh(
-        keep(
-          new CylinderGeometry(radius * 0.28, radius * 0.32, radius * 0.3, 12),
-        ),
-        gold,
+      geometries.push(string.geometry);
+
+      const ball = cut(
+        paintBauble(index, body, colours.ink),
+        wide,
+        wide * 1.18,
       );
 
-      const ball = tagged(
-        new Mesh(
-          keep(new SphereGeometry(radius, 32, 20)),
-          shine(colourList[index % colourList.length] ?? colours.accent),
-        ),
-        { toy: "bauble", index },
-      );
-
-      pivot.position.set(point.x, point.y, surface - radius - 0.012);
+      hits.set(ball, { toy: "bauble", index });
+      pivot.position.set(-span / 2 + across * span, top, surface - 0.006);
       string.position.y = -drop / 2;
-      cap.position.y = -drop;
-      ball.position.y = -drop - radius * 0.95;
-      pivot.add(string, cap, ball);
+      ball.position.y = -drop - wide * 0.5;
+      pivot.add(string, ball);
       group.add(pivot);
       pivots.push(pivot);
       struckAt.push(Number.NEGATIVE_INFINITY);
     }
   } else {
-    // A music box in the lower half: a wooden case, a brass drum with pins,
-    // and a handle on its right that turns about an axle facing out
-    const wood = matte("#7a4a2a");
-    const brass = shine("#d4a84b", 0.9);
-    const caseWidth = width * 0.5;
-    const caseHeight = height * 0.16;
-    const depth = 0.05;
+    // The paper case low on the page, a foil drum turning in front of it,
+    // and the handle to its right
+    const caseWidth = width * 0.56;
+    const caseHeight = caseWidth * (300 / 640);
     const middle = -height * 0.2;
 
-    const box = new Mesh(
-      keep(new BoxGeometry(caseWidth, caseHeight, depth)),
-      wood,
-    );
+    // Seen from behind, so x runs right to left: the case a little left of the middle
+    const left = width * 0.06;
+    const box = cut(paintCase(colours), caseWidth, caseHeight);
 
-    // The inside cover is seen from behind, so its x runs right to left:
-    // the box sits a little left of the middle, leaving room for the handle
-    box.position.set(width * 0.06, middle, surface - depth / 2 - 0.002);
-    box.castShadow = true;
+    box.position.set(left, middle, surface - 0.004);
     group.add(box);
 
-    drum = new Group();
+    const drumFace = cutPaper(paintDrum(colours), colours.foil, paper);
 
-    const barrel = new Mesh(
-      keep(
-        new CylinderGeometry(
-          caseHeight * 0.26,
-          caseHeight * 0.26,
-          caseWidth * 0.8,
-          24,
-        ),
-      ),
-      brass,
+    const barrel = new CylinderGeometry(
+      caseHeight * 0.14,
+      caseHeight * 0.14,
+      caseWidth * 0.62,
+      32,
     );
 
-    barrel.rotation.z = Math.PI / 2;
-    drum.add(barrel);
-
-    // Pins round the drum, so it's plain to see it turning
-    const pin = keep(new SphereGeometry(caseHeight * 0.03, 6, 4));
-
-    for (let index = 0; index < 28; index++) {
-      const round = (index * 2.4) % (Math.PI * 2);
-      const along = ((index * 0.37) % 1) - 0.5;
-      const stud = new Mesh(pin, brass);
-
-      stud.position.set(
-        along * caseWidth * 0.75,
-        Math.cos(round) * caseHeight * 0.26,
-        Math.sin(round) * caseHeight * 0.26,
-      );
-      drum.add(stud);
-    }
-
+    drum = new Mesh(barrel, drumFace.material);
+    drum.rotation.z = Math.PI / 2;
     drum.position.set(
-      box.position.x,
-      middle + caseHeight * 0.05,
-      surface - depth - caseHeight * 0.2,
+      left,
+      middle + caseHeight * 0.02,
+      surface - 0.004 - caseHeight * 0.15,
     );
+    drum.castShadow = true;
+    geometries.push(barrel);
+    materials.push(drumFace.material);
+    textures.push(...drumFace.textures);
     group.add(drum);
 
     crank = new Group();
 
-    const reach = caseHeight * 0.55;
+    const reach = caseHeight * 0.62;
+    const handleWidth = reach;
 
-    const axle = new Mesh(
-      keep(new CylinderGeometry(reach * 0.22, reach * 0.22, 0.02, 16)),
-      brass,
+    const handle = cut(
+      paintHandle(colours),
+      handleWidth,
+      handleWidth * (96 / 256),
     );
 
-    const arm = new Mesh(
-      keep(new BoxGeometry(reach, reach * 0.16, 0.008)),
-      brass,
-    );
-
-    const knob = new Mesh(
-      keep(new CylinderGeometry(reach * 0.14, reach * 0.14, 0.05, 12)),
-      wood,
-    );
+    // The axle is 48 of the picture's 256 pixels in from its left; the piece
+    // turns to face the inside, which flips it, so it's moved to sit on it
+    handle.position.set(-handleWidth * (0.5 - 48 / 256), 0, -0.012);
 
     // A disc you can't see, wider than the handle, so it's easy to catch
-    const grip = tagged(
-      new Mesh(
-        keep(new CylinderGeometry(reach * 1.6, reach * 1.6, 0.02, 16)),
-        matte("#000000"),
-      ),
-      { toy: "crank" },
+    const grip = new Mesh(
+      new CylinderGeometry(reach * 1.3, reach * 1.3, 0.004, 16),
+      thread,
     );
 
     grip.visible = false;
-
-    for (const part of [axle, grip, knob]) part.rotation.x = Math.PI / 2;
-
-    arm.position.x = reach / 2;
-    knob.position.set(reach, 0, -0.025);
-    crank.add(axle, arm, knob, grip);
-    tagged(knob, { toy: "crank" });
-    tagged(arm, { toy: "crank" });
+    grip.rotation.x = Math.PI / 2;
+    geometries.push(grip.geometry);
+    hits.set(handle, { toy: "crank" });
+    hits.set(grip, { toy: "crank" });
+    crank.add(handle, grip);
     crank.position.set(
-      box.position.x - caseWidth / 2 - reach * 0.9,
+      left - caseWidth / 2 - reach * 0.25,
       middle,
-      surface - depth / 2 - 0.02,
+      surface - 0.01,
     );
     group.add(crank);
   }
@@ -300,7 +491,7 @@ export const buildToys = (
     part.renderOrder = 3;
   });
 
-  for (const material of materials) material.transparent = true;
+  thread.transparent = true;
 
   return {
     group,
@@ -344,6 +535,8 @@ export const buildToys = (
       for (const geometry of geometries) geometry.dispose();
 
       for (const material of materials) material.dispose();
+
+      for (const map of textures) map.dispose();
     },
   };
 };

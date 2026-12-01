@@ -83,3 +83,18 @@ export type InstrumentIdValue = (typeof instrumentIds)[number];
 export const playIds = ["baubles", "crank"] as const;
 
 export type PlayIdValue = (typeof playIds)[number];
+
+/**
+ * Pop-up scenes: paper cut-outs in layers that stand up from the fold as the
+ * card opens, or rise at the foot of a full view.
+ */
+export const popUpIds = [
+  "tree",
+  "village",
+  "house",
+  "cake",
+  "arch",
+  "heart",
+] as const;
+
+export type PopUpIdValue = (typeof popUpIds)[number];

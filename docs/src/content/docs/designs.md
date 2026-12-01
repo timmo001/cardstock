@@ -25,6 +25,27 @@ exist, since both are listed in one registry the card format is built from.
 | `hearts`   | Hearts float up            |
 | `sparkle`  | Sparkles catch the light   |
 
+## Pop-ups
+
+A card can have a pop-up scene, `popUp` in a spec or **Pop-up** in the
+editor's Design panel: three layers of die-cut paper, tone on tone in the
+design's colours with foil details, folded like a real pop-up card. Each
+layer is a V-fold, fixed to both pages and rising to a ridge at the fold as
+the card opens, so it stands out from the card as it turns. On a letter or
+full-screen card, it rises at the foot of the view instead. A tap brings it
+to life:
+
+| `popUp`   | A tap                                                    |
+| --------- | -------------------------------------------------------- |
+| `tree`    | Lights the tree, twinkling                               |
+| `village` | Lights the windows, house by house                       |
+| `house`   | Lights the windows                                       |
+| `cake`    | Blows out the candles, and another tap lights them again |
+| `arch`    | Lets petals fall through the arch                        |
+| `heart`   | Makes the heart beat                                     |
+
+A saved MP4 taps it for you once it's up.
+
 ## Tunes
 
 A card can play a tune the app makes itself, in place of a track from the
@@ -71,7 +92,9 @@ spec, or **Plays** in the tune's menu in the editor:
 | `baubles` | Baubles hang inside the card; each tap swings one and plays the tune's next note, so anyone plays it right |
 | `crank`   | A music box sits inside the card; the tune plays as fast as they turn its handle, and coasts when let go   |
 
-Without it, the tune plays by itself once the card opens. They hang on the
+Without it, the tune plays by itself once the card opens, or with
+`"musicStarts": "out"` (**Starts** in the music's menu) as soon as the card
+is out of its envelope, over its front. It's always silent in the envelope. They hang on the
 inside cover of a card, and on the full view of a letter or a full-screen
 card. A saved MP4 plays the tune at its tempo, with the baubles swinging or
 the handle turning in time.

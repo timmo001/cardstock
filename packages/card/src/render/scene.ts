@@ -31,11 +31,15 @@ import { roomLight } from "./environment.ts";
 import { loadCardFonts } from "./fonts.ts";
 import { buildFullView } from "./full-view.ts";
 import { particlesFor } from "./particles.ts";
-import { buildStage } from "./stage.ts";
-import { buildTimeline, type FullView } from "./timeline.ts";
-import { beatsPerTurn, buildToys } from "./toys.ts";
+import { buildStage, thickness } from "./stage.ts";
+import { buildTimeline, type FullView, openAngle } from "./timeline.ts";
+import { buildPopUp } from "./pop-up.ts";
+import { beatsPerTurn, buildToys, type ToyHit } from "./toys.ts";
 import { holdVideo } from "./video.ts";
 import { readNotes } from "../tunes/notes.ts";
+
+/** What a press on the drawing found that plays or comes to life. */
+export type Picked = ToyHit | { readonly toy: "popUp" };
 
 export class RenderError extends Schema.TaggedError<RenderError>()(
   "RenderError",
@@ -114,7 +118,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const toys =
     card.play === undefined || card.tune === undefined
       ? undefined
-      : buildToys(card.play, colours, size);
+      : buildToys(card.play, colours, design.paper, size);
 
   if (toys !== undefined) stage.cover.add(toys.group);
 
@@ -126,6 +130,24 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   fullToys.position.set(0, 0, -toyDepth);
   fullToys.rotation.y = Math.PI;
+
+  // A pop-up scene stands on the fold, its foot low on the pages, rising as
+  // the cover opens; on a full view it rises at the foot of the view instead
+  const popUp =
+    card.popUp === undefined
+      ? undefined
+      : buildPopUp(card.popUp, colours, design.paper, size);
+
+  const fold = new Group();
+
+  fold.position.set(
+    -size.width / 2,
+    -size.height * 0.47,
+    thickness / 2 + 0.002,
+  );
+  stage.card.add(fold);
+
+  if (popUp !== undefined) fold.add(popUp.group);
 
   const notes = card.tune === undefined ? [] : readNotes(card.tune.notes);
   const beat = card.tune === undefined ? 0.5 : 60 / card.tune.tempo;
@@ -161,6 +183,13 @@ export const buildCardScene = Effect.fnUntraced(function* (
       ? viewHeight / 2 - size.height * 0.47 * toyScale
       : -viewHeight * 0.2;
 
+  // The pop-up's layers rise from the foot of the full view, under the words
+  const fullPop = new Group();
+
+  camera.add(fullPop);
+  fullPop.position.set(0, -viewHeight / 2, -toyDepth - 0.02);
+  fullPop.scale.setScalar((viewHeight * 0.4) / (size.height * 0.44));
+
   let distance = 5;
 
   yield* Effect.addFinalizer(() =>
@@ -169,6 +198,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       timeline.kill();
       particles?.dispose();
       toys?.dispose();
+      popUp?.dispose();
       sheet?.dispose();
       environment.dispose();
       stage.dispose();
@@ -224,6 +254,44 @@ export const buildCardScene = Effect.fnUntraced(function* (
    * Draws a frame at `seconds` since the card was shown, with the particles
    * moved on by `step` seconds since the last one.
    */
+  /** When the first frame was drawn, for a full view that's there from the start. */
+  let firstFrame: number | undefined;
+
+  /** Whether a saved video has tapped the pop-up yet. */
+  let autoTapped = false;
+
+  /**
+   * Stands the pop-up up: on the fold, as far as the cover has opened, the
+   * rise starting once the cover's well clear; or on the full view, as it
+   * comes in, or over the first moments of a card that's only a full view.
+   */
+  const raise = (seconds: number) => {
+    if (popUp === undefined) return;
+
+    firstFrame ??= seconds;
+
+    const onView = sheet !== undefined && full.progress >= 0.6;
+    const home = onView ? fullPop : fold;
+
+    if (popUp.group.parent !== home) home.add(popUp.group);
+
+    if (!onView) {
+      const opened = stage.hinge.rotation.y / openAngle;
+
+      // The cover stops short of flat, leaning back towards you this much
+      popUp.rise((opened - 0.4) / 0.6, Math.PI + stage.hinge.rotation.y);
+
+      return;
+    }
+
+    popUp.rise(
+      opening === "page"
+        ? (seconds - firstFrame - 0.4) / 1.4
+        : (full.progress - 0.6) / 0.4,
+      0,
+    );
+  };
+
   const draw = (seconds: number, step: number) => {
     // The camera drifts a little, so the paper and foil catch the light as
     // they would in a hand; the whole scene moves together, so nothing clips
@@ -234,6 +302,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
     );
     camera.lookAt(0, 0, 0);
     grow();
+    raise(seconds);
+    popUp?.tick(seconds);
     toys?.tick(seconds);
 
     if (particles !== undefined) {
@@ -269,14 +339,24 @@ export const buildCardScene = Effect.fnUntraced(function* (
       if (moving) await holdVideo(backdrop.video, seconds);
     });
 
-  /** What's under a point on the drawing, from -1 to 1 across and up. */
-  const pick = (across: number, up: number) => {
-    if (toys === undefined) return undefined;
-
+  /**
+   * What's under a point on the drawing, from -1 to 1 across and up: a
+   * bauble, the music box's handle, or the pop-up.
+   */
+  const pick = (across: number, up: number): Picked | undefined => {
     camera.updateMatrixWorld();
     ray.setFromCamera(new Vector2(across, up), camera);
 
-    return toys.hit(ray);
+    const toy = toys?.hit(ray);
+
+    if (toy !== undefined) return toy;
+
+    return popUp?.hit(ray) === true ? { toy: "popUp" } : undefined;
+  };
+
+  /** Brings the pop-up to life, as a tap on it does. */
+  const tapPopUp = (seconds: number) => {
+    popUp?.tap(seconds);
   };
 
   /** Where the music box's handle turns about, from -1 to 1 across and up. */
@@ -292,6 +372,12 @@ export const buildCardScene = Effect.fnUntraced(function* (
    * next bauble, and the handle turns steadily.
    */
   const autoplay = (playing: number, seconds: number) => {
+    // A saved video taps the pop-up once it's up, to show it come to life
+    if (popUp !== undefined && !autoTapped && playing >= 2) {
+      autoTapped = true;
+      popUp.tap(seconds);
+    }
+
     if (toys === undefined || playing < 0) return;
 
     if (toys.play === "crank") {
@@ -336,7 +422,10 @@ export const buildCardScene = Effect.fnUntraced(function* (
     backdrop,
     /** The baubles or music box the tune is played on, if it's played by hand. */
     toys,
+    /** What a tap on the pop-up brings to life, if it has one. */
+    popUpLife: popUp?.life,
     pick,
+    tapPopUp,
     crankOnScreen,
     autoplay,
   };

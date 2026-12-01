@@ -216,6 +216,13 @@ export const mountCard = Effect.fnUntraced(function* (
       return;
     }
 
+    if (hit?.toy === "popUp") {
+      scene.tapPopUp(clock);
+      press = undefined;
+
+      return;
+    }
+
     press = { x: event.clientX, y: event.clientY, aimX: aim.x, aimY: aim.y };
   };
 

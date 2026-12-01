@@ -47,6 +47,8 @@ import {
   type PlayIdValue,
   playIds,
   playedOn,
+  type PopUpIdValue,
+  popUpIds,
   readAbc,
   type Tune,
   tuneFor,
@@ -172,6 +174,9 @@ let tune: Tune | undefined;
 /** How the tune is played by hand, if it is: on baubles or a music box. */
 let play: PlayIdValue | undefined;
 
+/** Whether the music starts once the card's out of its envelope, not as it opens. */
+let startsOut = false;
+
 const laidItems = () => [...pictures.front, ...pictures.inside];
 
 const isPictureList = (list: ListName): list is PictureList =>
@@ -232,6 +237,15 @@ const openingNames = {
   letter: "Letter, full screen",
   page: "Full screen only",
 } satisfies { readonly [Id in OpeningValue]: string };
+
+const popUpNames = {
+  tree: "Christmas tree",
+  village: "Snowy village",
+  house: "House",
+  cake: "Birthday cake",
+  arch: "Wedding arch",
+  heart: "Heart",
+} satisfies { readonly [Id in PopUpIdValue]: string };
 
 const paletteNames = {
   green: "Green",
@@ -340,6 +354,8 @@ interface Fields {
   readonly effect: string;
   readonly size: string;
   readonly opening: string;
+  /** The pop-up scene's id, or empty for none. */
+  readonly popUp: string;
   readonly title: string;
   readonly to: string;
   readonly message: string;
@@ -355,6 +371,7 @@ const fieldNames = [
   "effect",
   "size",
   "opening",
+  "popUp",
   "title",
   "to",
   "message",
@@ -381,6 +398,7 @@ const readFields = (): Fields => {
     effect: value("effect"),
     size: value("size"),
     opening: value("opening"),
+    popUp: value("popUp"),
     title: value("title"),
     to: value("to"),
     message: value("message"),
@@ -415,6 +433,7 @@ const fieldsOf = (card: Card): Fields => ({
   effect: card.effect,
   size: sizeOf(card),
   opening: card.opening ?? openings[0],
+  popUp: card.popUp ?? "",
   title: card.front.title,
   to: card.inside.to ?? "",
   message: card.inside.message,
@@ -473,10 +492,13 @@ const cardOf = (fields: Fields, occasion?: string) => {
       : { ...coloured, size: fields.size };
 
   // And a card that opens as a card
-  const opened =
+  const opening =
     fields.opening === "" || fields.opening === openings[0]
       ? sized
       : { ...sized, opening: fields.opening };
+
+  const opened =
+    fields.popUp === "" ? opening : { ...opening, popUp: fields.popUp };
 
   // Framed is how a picture without a fit sits, so it's left unnamed
   const pictured =
@@ -491,7 +513,7 @@ const cardOf = (fields: Fields, occasion?: string) => {
           ),
         };
 
-  const scored =
+  const tuned =
     music !== undefined
       ? { ...pictured, music: music.id }
       : tune === undefined
@@ -499,6 +521,12 @@ const cardOf = (fields: Fields, occasion?: string) => {
         : play === undefined
           ? { ...pictured, tune }
           : { ...pictured, tune, play };
+
+  // Music that starts as the card opens is how a card without the choice plays
+  const scored =
+    startsOut && tuned !== pictured && play === undefined
+      ? { ...tuned, musicStarts: "out" }
+      : tuned;
 
   // Off is how a card without a footnote shows
   const noted =
@@ -559,7 +587,21 @@ let board:
     }
   | undefined;
 
-const soundsFor = async () => {
+/** What the preview's board plays: its track, or its tune and how it's played. */
+interface Playing {
+  readonly music: Media | undefined;
+  readonly tune: Tune | undefined;
+  readonly play: PlayIdValue | undefined;
+}
+
+/**
+ * Boards are made one at a time, each after the one before has been
+ * swapped in, so two repaints in quick succession can't leave a board
+ * playing that nothing will close.
+ */
+let making: Promise<SoundBoard | undefined> = Promise.resolve(undefined);
+
+const soundsFor = () => {
   // A new board for each track or tune, so the words can change while it plays
   const track =
     music !== undefined
@@ -568,16 +610,24 @@ const soundsFor = async () => {
         ? ""
         : JSON.stringify({ tune, play });
 
-  if (board?.track === track) return board.sounds;
+  const wanted: Playing = { music, tune, play };
 
+  making = making.then(() =>
+    board?.track === track ? board.sounds : makeBoard(track, wanted),
+  );
+
+  return making;
+};
+
+const makeBoard = async (track: string, wanted: Playing) => {
   const old = board;
   const scope = Effect.runSync(Scope.make());
 
   const bytes =
-    music === undefined
+    wanted.music === undefined
       ? undefined
       : await run(
-          webBytes(webAddress(music)).pipe(
+          webBytes(webAddress(wanted.music)).pipe(
             Effect.map((loaded) => new Uint8Array(loaded).buffer),
             Effect.orElseSucceed(() => undefined),
           ),
@@ -587,7 +637,14 @@ const soundsFor = async () => {
 
   // Sound is a bonus: a browser without Web Audio still gets the preview
   const made = await Effect.runPromiseExit(
-    Scope.provide(scope)(soundBoard({ music: bytes, tune, play, muted })),
+    Scope.provide(scope)(
+      soundBoard({
+        music: bytes,
+        tune: wanted.tune,
+        play: wanted.play,
+        muted,
+      }),
+    ),
   );
 
   board = {
@@ -599,6 +656,10 @@ const soundsFor = async () => {
   if (old !== undefined) {
     await Effect.runPromise(Scope.close(old.scope, Exit.void));
   }
+
+  // A new board starts silent until a tap on the preview; once the page has
+  // been used, a new tune or track plays as soon as it's picked
+  if (navigator.userActivation?.hasBeenActive === true) board.sounds?.wake();
 
   return board.sounds;
 };
@@ -954,8 +1015,12 @@ const singleRow = (list: "background" | "music", media: Media) =>
       : laidItems().some((item) => item.media.id === media.id)
         ? "Behind the card, as on the card"
         : "Filling the page behind the card",
-    changeItems(list === "music" ? "music" : "background"),
+    list === "music"
+      ? [...startItems(), ...changeItems("music")]
+      : changeItems("background"),
     (value, menu) => {
+      if (chooseStart(value)) return;
+
       if (value === "change") {
         askAddress({ list }, menu);
 
@@ -1013,6 +1078,37 @@ const playDescriptions = {
   baubles: "Baubles inside the card, each tap the next note",
   crank: "A music box inside the card, as fast as its handle turns",
 } satisfies { readonly [Play in PlayIdValue]: string };
+
+/** When music that plays by itself starts: as the card opens, or once it's out. */
+const startItems = (): readonly MenuItem[] =>
+  play === undefined
+    ? [
+        {
+          value: "starts:open",
+          label: "When it opens",
+          checked: !startsOut,
+          group: "Starts",
+        },
+        {
+          value: "starts:out",
+          label: "Once it's out of the envelope",
+          description: "Over the closed card's front; never in the envelope",
+          checked: startsOut,
+          group: "Starts",
+        },
+      ]
+    : [];
+
+/** Sets when the music starts, from a menu's value; `false` when it isn't one. */
+const chooseStart = (value: string) => {
+  if (value !== "starts:open" && value !== "starts:out") return false;
+
+  startsOut = value === "starts:out";
+  showLists();
+  changed();
+
+  return true;
+};
 
 /** How the tune plays: by itself, or by hand on the baubles or a music box. */
 const playItems = (): readonly MenuItem[] => [
@@ -1163,6 +1259,7 @@ const tuneRow = (playing: Tune) => {
       ...tuneItems(playing),
       ...instrumentItems(playing),
       ...playItems(),
+      ...startItems(),
       importItem,
       {
         value: "remove",
@@ -1172,7 +1269,7 @@ const tuneRow = (playing: Tune) => {
       },
     ],
     (value, menu) => {
-      if (chooseTune(value)) return;
+      if (chooseTune(value) || chooseStart(value)) return;
 
       if (value === "abc") {
         askAbc(menu);
@@ -1417,6 +1514,7 @@ const fillLists = (card: Card) => {
   music = named(card.music);
   tune = card.tune;
   play = card.play;
+  startsOut = card.musicStarts === "out";
 };
 
 /** Fills the lists from a card and loads its pictures for the preview. */
@@ -1499,6 +1597,7 @@ const program = async () => {
     effect: "sparkle",
     size: cardSizes[0],
     opening: openings[0],
+    popUp: "",
     title: "",
     to: "",
     message: "",
@@ -1531,6 +1630,7 @@ const program = async () => {
   if (saved === undefined && copy === undefined) {
     tune = template?.card.tune;
     play = template?.card.play;
+    startsOut = template?.card.musicStarts === "out";
   }
 
   showLists();
@@ -1544,6 +1644,7 @@ const program = async () => {
     backgroundPicture: background?.id ?? "",
     track: music?.id ?? "",
     tune: tune === undefined ? "" : JSON.stringify({ tune, play }),
+    starts: startsOut ? "out" : "",
   });
 
   const dirty = new DirtyState<ReturnType<typeof current>>();
@@ -1558,6 +1659,7 @@ const program = async () => {
           backgroundPicture: "",
           track: "",
           tune: "",
+          starts: "",
         },
   );
   dirty.subscribe((isDirty) => {
@@ -1919,6 +2021,7 @@ const program = async () => {
       music = undefined;
       tune = from.tune;
       play = from.play;
+      startsOut = from.musicStarts === "out";
       images = new Map();
 
       const fields = fieldsOf(from);
@@ -1959,6 +2062,12 @@ const program = async () => {
         effect: input.effect ?? now.effect,
         size: input.size ?? now.size,
         opening: input.opening ?? now.opening,
+        popUp:
+          input.popUp === undefined
+            ? now.popUp
+            : input.popUp === "none"
+              ? ""
+              : input.popUp,
       });
       changed();
 
@@ -2148,6 +2257,13 @@ for (const select of form?.querySelectorAll("gw-select") ?? []) {
       value: id,
       label: openingNames[id],
     }));
+  }
+
+  if (select.name === "popUp") {
+    select.options = [
+      { value: "", label: "None" },
+      ...popUpIds.map((id) => ({ value: id, label: popUpNames[id] })),
+    ];
   }
 }
 

@@ -5,7 +5,7 @@
  * for screen readers, Back to the stage before, the card's sounds on the way
  * forward, and the mute button.
  */
-import type { Card, PlayIdValue } from "@timmo001/cardstock-card";
+import type { Card, PlayIdValue, PopUpIdValue } from "@timmo001/cardstock-card";
 import {
   type CardStage,
   mountCard,
@@ -37,17 +37,28 @@ const playHints = {
   crank: "Turn the music box's handle to play the tune",
 } satisfies { readonly [Play in PlayIdValue]: string };
 
+/** What a tap on the pop-up does, for a card whose tune isn't played by hand. */
+const popUpHints = {
+  tree: "Tap the tree to light it up",
+  village: "Tap the village to light its windows",
+  house: "Tap the house to light its windows",
+  cake: "Tap the cake to blow out the candles",
+  arch: "Tap the arch to let the petals fall",
+  heart: "Tap the heart",
+} satisfies { readonly [PopUp in PopUpIdValue]: string };
+
 /** The hint at `stage`, for a card that might grow into its full view after it. */
-const hintAt = (
-  stage: CardStage,
-  order: readonly CardStage[],
-  play: PlayIdValue | undefined,
-) =>
-  (stage === "open" || stage === "full") && play !== undefined
-    ? playHints[play]
-    : stage === "open" && order.includes("full")
-      ? "Tap to see it all, or drag to turn it"
-      : hints[stage];
+const hintAt = (stage: CardStage, order: readonly CardStage[], card: Card) => {
+  const shown = stage === "open" || stage === "full";
+
+  if (shown && card.play !== undefined) return playHints[card.play];
+
+  if (shown && card.popUp !== undefined) return popUpHints[card.popUp];
+
+  return stage === "open" && order.includes("full")
+    ? "Tap to see it all, or drag to turn it"
+    : hints[stage];
+};
 
 /** How long the tap mark waits for a move to settle before it shows again. */
 const settle = 1600;
@@ -142,7 +153,7 @@ export const playCard = Effect.fnUntraced(function* (
 
   /** Shows what the stage asks for: the hint, Back, and the tap mark once it settles. */
   const show = (stage: CardStage, delay: number) => {
-    hint.textContent = hintAt(stage, order, card.play);
+    hint.textContent = hintAt(stage, order, card);
     back.toggleAttribute("hidden", stage === first);
     prompt.setAttribute("hidden", "");
     clearTimeout(waiting);
@@ -169,6 +180,9 @@ export const playCard = Effect.fnUntraced(function* (
       if (stage === order[1] && first === "sealed") {
         sounds?.play("flap");
         sounds?.play("slide", slideDelay);
+
+        // Music that starts once it's out of the envelope starts here
+        if (card.musicStarts === "out") sounds?.startMusic();
       }
 
       if (stage === opened) {
@@ -184,8 +198,14 @@ export const playCard = Effect.fnUntraced(function* (
   if (start !== first) view.seek(start);
 
   // A page has nothing to open, so its music waits only for a first tap, as
-  // does a card already shown open
-  if (start === opened || start === "full") sounds?.startMusic();
+  // does a card already shown open, or out when its music starts there
+  if (
+    start === opened ||
+    start === "full" ||
+    (start === "out" && card.musicStarts === "out")
+  ) {
+    sounds?.startMusic();
+  }
 
   show(start, quiet);
 

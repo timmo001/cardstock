@@ -1,6 +1,7 @@
 /**
  * What the CLI and the MCP server can do, as Effect operations that return
- * plain data: list the ready-made templates, shuffle a card, put a card in
+ * plain data: list the ready-made templates and tunes, make up a tune,
+ * shuffle a card, put a card in
  * its link and read one back, and say whether the server answers. A card is
  * a spec, JSON you
  * keep where you like; it goes out only as its link, with the whole card
@@ -9,11 +10,16 @@
  */
 import {
   decodeCard,
+  instrumentIds,
+  type MakeOptions,
+  makeTune,
   missingMedia,
+  moods,
   openWholeCardUrl,
   type ShuffleOptions,
   shuffleCard,
   templates,
+  tuneLibrary,
   wholeCardUrl,
 } from "@timmo001/cardstock-card";
 import { Api } from "@timmo001/cardstock-server/api";
@@ -84,6 +90,29 @@ export const templateList = () =>
     tone: template.tone,
     spec: template.card,
   }));
+
+/**
+ * The tunes the app knows, each with the `tune` to put in a spec, and what
+ * a tune can be played on and the moods one can be made up in.
+ */
+export const tuneList = () => ({
+  tunes: tuneLibrary.map((each) => ({
+    id: each.id,
+    name: each.name,
+    suits: each.suits,
+    tune: each.tune,
+  })),
+  instruments: instrumentIds,
+  moods,
+});
+
+/**
+ * A new tune made up in a mood, as the `tune` to put in a spec. The same
+ * seed makes the same tune; without one, it's a new one each time.
+ */
+export const tuneMake = (options: MakeOptions) => ({
+  tune: makeTune(options),
+});
 
 /**
  * A card picked at random from what suits the occasion, as a spec to change

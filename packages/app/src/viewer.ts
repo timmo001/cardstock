@@ -87,7 +87,11 @@ const program = Effect.gen(function* () {
     );
 
     // Sound is a bonus: a browser without Web Audio still gets the card
-    const sounds = yield* soundBoard({ music: track, muted }).pipe(
+    const sounds = yield* soundBoard({
+      music: track,
+      tune: card.tune,
+      muted,
+    }).pipe(
       Effect.exit,
       Effect.map((exit) => (Exit.isSuccess(exit) ? exit.value : undefined)),
     );

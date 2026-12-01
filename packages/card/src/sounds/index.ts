@@ -1,12 +1,15 @@
 /**
  * The card's sounds, through Web Audio: the envelope's flap, the card sliding
  * out and the cover turning, as short CC0 samples (see README.md), and the
- * card's own music, which loops once the card is open. Browsers keep audio
+ * card's own music, a track or a tune the app plays, which loops once the
+ * card is open. Browsers keep audio
  * silent until a tap, so `wake` is called from the first one. A mute turns
  * the whole board down at once. A saved video renders the same sounds and
  * fade offline, so it sounds as the card does.
  */
 import { Effect, Option } from "effect";
+import type { Tune } from "../schema.ts";
+import { renderTune } from "../tunes/index.ts";
 import flapUrl from "./flap.mp3";
 import openUrl from "./open.mp3";
 import slideUrl from "./slide.mp3";
@@ -27,6 +30,8 @@ export const slideDelay = 0.65;
 export interface SoundBoardOptions {
   /** The card's music, as encoded audio, when it has some. */
   readonly music?: ArrayBuffer | undefined;
+  /** The card's tune, which plays as its music instead, when it has one. */
+  readonly tune?: Tune | undefined;
   readonly muted: boolean;
 }
 
@@ -62,6 +67,21 @@ export const loadSound = (context: BaseAudioContext, url: string) =>
     Effect.flatMap((bytes) => decodeSound(context, bytes)),
     Effect.orElseSucceed(() => undefined),
   );
+
+/**
+ * The card's music as sound to play: its tune, rendered, or its track,
+ * decoded, or `undefined` when it has neither or it won't play.
+ */
+export const musicOf = (
+  context: BaseAudioContext,
+  tune: Tune | undefined,
+  music: ArrayBuffer | undefined,
+) =>
+  tune !== undefined
+    ? renderTune(tune).pipe(Effect.option, Effect.map(Option.getOrUndefined))
+    : music === undefined
+      ? Effect.succeed(undefined)
+      : decodeSound(context, music);
 
 /**
  * Starts `music` at `when` on `context`'s clock, fading in and looping, into
@@ -106,10 +126,7 @@ export const soundBoard = Effect.fnUntraced(function* (
 
   const samples = { flap, slide, open };
 
-  const music =
-    options.music === undefined
-      ? undefined
-      : yield* decodeSound(context, options.music);
+  const music = yield* musicOf(context, options.tune, options.music);
 
   let musicStarted = false;
 

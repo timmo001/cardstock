@@ -1,6 +1,7 @@
 /**
  * Ready-made cards to start from, each a whole card, words and all, without
- * pictures or music. Each has a category, as a card shop sorts its racks, an
+ * pictures, and with a tune from the library where one suits the occasion.
+ * Each has a category, as a card shop sorts its racks, an
  * occasion and a tone, which Browse filters by, and most categories have
  * funny ones beside the heartfelt ones. The app's Browse page and the CLI
  * share them, and a card made from one is an ordinary card, so changing a
@@ -13,6 +14,7 @@ import type {
 } from "./registry.ts";
 import type { Card } from "./schema.ts";
 import type { Tone } from "./shuffle.ts";
+import { tuneFor, tuneLibrary } from "./tunes/library.ts";
 
 export const categories = [
   "Seasonal",
@@ -47,6 +49,8 @@ interface Words<Id extends DesignIdValue> {
   readonly effect: EffectIdValue;
   readonly title: string;
   readonly message: string;
+  /** A tune from the library by its id; the occasion's first without one. */
+  readonly tune?: string;
 }
 
 const template = <Id extends DesignIdValue>(
@@ -55,6 +59,11 @@ const template = <Id extends DesignIdValue>(
   category: Category,
   words: Words<Id>,
 ): Template => {
+  const tune =
+    words.tune === undefined
+      ? tuneFor(words.occasion)
+      : tuneLibrary.find((each) => each.id === words.tune);
+
   const card = {
     version: 1 as const,
     occasion: words.occasion,
@@ -65,8 +74,12 @@ const template = <Id extends DesignIdValue>(
     media: [],
   };
 
+  const scored = tune === undefined ? card : { ...card, tune: tune.tune };
+
   const coloured: Card =
-    words.palette === undefined ? card : { ...card, palette: words.palette };
+    words.palette === undefined
+      ? scored
+      : { ...scored, palette: words.palette };
 
   return {
     id,
@@ -85,6 +98,7 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Wishing you a warm and happy Christmas, with good food, good company and a bit of peace and quiet. Here's to the year ahead.",
+    tune: "silent-night",
   }),
   template("christmas-greetings", "Season's greetings", "Seasonal", {
     occasion: "Christmas",
@@ -94,6 +108,7 @@ export const templates: readonly Template[] = [
     title: "Season's Greetings",
     message:
       "Thinking of you all this Christmas, and sending love for the New Year.",
+    tune: "we-wish-you",
   }),
   template("christmas-cosy", "Cosy Christmas", "Seasonal", {
     occasion: "Christmas",
@@ -102,6 +117,7 @@ export const templates: readonly Template[] = [
     effect: "snow",
     title: "Happy Christmas",
     message: "Hope this Christmas is a cosy one. Lots of love to you all.",
+    tune: "deck-the-halls",
   }),
   template("christmas-sprouts", "Hold the sprouts", "Seasonal", {
     occasion: "Christmas",
@@ -122,6 +138,7 @@ export const templates: readonly Template[] = [
     title: "Yule Love This",
     message:
       "Sorry, I've been saving that one all year. Snow much love to you all.",
+    tune: "joy-to-the-world",
   }),
   template("christmas-board-game", "Board game", "Seasonal", {
     occasion: "Christmas",
@@ -132,6 +149,7 @@ export const templates: readonly Template[] = [
     title: "It's Christmas Again",
     message:
       "Another year, another argument about the rules of the board game. Merry Christmas, all the same.",
+    tune: "carol-of-the-bells",
   }),
   template("new-year", "New Year", "Seasonal", {
     occasion: "New Year",

@@ -11,6 +11,7 @@ import {
   cardSizes,
   designIds,
   effectIds,
+  instrumentIds,
   openings,
   paletteIds,
 } from "./registry.ts";
@@ -113,6 +114,45 @@ export const Layer = Schema.Struct({
 
 export interface Layer extends Schema.Schema.Type<typeof Layer> {}
 
+export const InstrumentId = Schema.Literals(instrumentIds);
+
+export type InstrumentId = typeof InstrumentId.Type;
+
+/** A length in beats after a colon, such as `:2` or `:.5`; one beat without it. */
+const beats = String.raw`(?::\d*\.?\d+)?`;
+
+/** A pitch and its octave, such as `E5`, `F#4` or `Bb3`, or `-` for a rest. */
+const noteToken = String.raw`(?:[A-G](?:#|b)?[1-7]|-)${beats}`;
+
+/** A chord's root and kind, such as `C`, `Am`, `G7`, `Fmaj7` or `Bdim`, or `-`. */
+const chordToken = String.raw`(?:[A-G](?:#|b)?(?:maj7|m7|m|7|dim|sus2|sus4)?|-)${beats}`;
+
+const tokens = (token: string) => new RegExp(`^${token}(?: ${token})*$`, "u");
+
+/**
+ * A tune the app plays itself, from notes in the card rather than a file, so
+ * it travels in the link. `notes` is the melody as space-separated tokens,
+ * each a pitch or a rest with an optional length in beats, and `chords`, if
+ * it has them, plays softly under it on the same instrument.
+ */
+export const Tune = Schema.Struct({
+  instrument: InstrumentId,
+  /** Beats a minute. */
+  tempo: Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 260 })),
+  notes: Schema.String.check(
+    Schema.isPattern(tokens(noteToken)),
+    Schema.isMaxLength(1600),
+  ),
+  chords: Schema.optionalKey(
+    Schema.String.check(
+      Schema.isPattern(tokens(chordToken)),
+      Schema.isMaxLength(800),
+    ),
+  ),
+});
+
+export interface Tune extends Schema.Schema.Type<typeof Tune> {}
+
 export const Card = Schema.Struct({
   version: Schema.Literal(1),
   /** What it's for, in a word or two, such as `Christmas` or `Mum's 60th`. */
@@ -153,6 +193,8 @@ export const Card = Schema.Struct({
    */
   pictures: Schema.optionalKey(Schema.Array(Layer)),
   music: Schema.optionalKey(MediaId),
+  /** A tune the app plays itself, instead of `music`. */
+  tune: Schema.optionalKey(Tune),
   /**
    * A picture or looping video filling the page behind the card, as well as
    * or instead of on it: it can name the front's or the inside's own file.
@@ -185,6 +227,11 @@ export const Card = Schema.Struct({
       ),
     )
       ? { path: ["pictures"], issue: "Each of pictures is a picture or video" }
+      : undefined,
+  ),
+  Schema.makeFilter((card) =>
+    card.music !== undefined && card.tune !== undefined
+      ? { path: ["tune"], issue: "A card plays its music or a tune, not both" }
       : undefined,
   ),
 );

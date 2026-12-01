@@ -25,6 +25,58 @@ exist, since both are listed in one registry the card format is built from.
 | `hearts`   | Hearts float up            |
 | `sparkle`  | Sparkles catch the light   |
 
+## Tunes
+
+A card can play a tune the app makes itself, in place of a track from the
+web. Nothing is recorded: the instruments are built from the browser's Web
+Audio, and the tune's notes travel in the card's link, so it plays the same
+in the viewer, the editor and a saved MP4.
+
+The app knows these by heart, each with chords under the melody:
+
+| Tune                             | Suits                             |
+| -------------------------------- | --------------------------------- |
+| Jingle Bells                     | Christmas                         |
+| We Wish You a Merry Christmas    | Christmas                         |
+| Deck the Halls                   | Christmas                         |
+| Silent Night                     | Christmas                         |
+| Joy to the World                 | Christmas                         |
+| Carol of the Bells               | Christmas                         |
+| Auld Lang Syne                   | New Year, leaving, retirement     |
+| Happy Birthday                   | Birthdays                         |
+| Twinkle Twinkle Little Star      | New babies, birthdays             |
+| Brahms' Lullaby                  | New babies                        |
+| Ode to Joy                       | Congratulations, thanks, new jobs |
+| Canon in D                       | Weddings, engagements             |
+| Greensleeves                     | Valentine's Day, anniversaries    |
+| Für Elise                        | Anything                          |
+| In the Hall of the Mountain King | Halloween                         |
+
+**Make one up** writes a new tune in a mood: calm, bright, festive, dreamy,
+playful or spooky. It's yours: the card keeps its notes, not how it was made.
+
+Each plays on a music box, celesta, handbells, glockenspiel, marimba,
+kalimba, toy piano, harp, choir or chiptune.
+
+In a spec, a tune is its instrument, tempo in beats a minute, the melody and
+optional chords:
+
+```json
+{
+  "instrument": "music-box",
+  "tempo": 132,
+  "notes": "E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4",
+  "chords": "C:4 C:4 C:4 C:4"
+}
+```
+
+Each note is a pitch and octave, such as `E5`, `F#4` or `Bb3`, or `-` for a
+rest, with its length in beats after a colon, and one beat without it. A
+chord is a root and kind, such as `C`, `Am`, `G7`, `Fmaj7`, `Bdim` or
+`Dsus4`, with its length the same way. Under the melody, a struck
+instrument breaks each chord up, one note a beat, and the choir and chiptune
+hold it.
+
 ## Adding one
 
 Designs live in `packages/card/src/designs/<id>.ts` and effects in

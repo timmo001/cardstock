@@ -14,6 +14,7 @@ command that returns data takes `--json`.
 | `cardstock card shuffle`               | A random card for `--occasion` and `--tone`       |
 | `cardstock card link`                  | The card's link, with the whole card sealed in it |
 | `cardstock card read --link <link>`    | The spec of the card in a link, to change         |
+| `cardstock tune list`, `tune make`     | Tunes the card plays itself, or a new one         |
 | `cardstock media add --url <address>`  | Adds a picture, video or sound from the web       |
 | `cardstock preset save`, `preset list` | Starting points for new cards, on this device     |
 | `cardstock export`                     | Saves a card with `--still`, `--mp4` or `--gif`   |
@@ -41,6 +42,16 @@ The editor takes the card out of the address as it opens it.
 
 `cardstock card read --link <link>` opens the card sealed in a link and
 prints its spec, to change and make a new link from.
+
+## Tunes
+
+`cardstock tune list` lists the tunes the app plays itself, with no file:
+carols, Happy Birthday, Auld Lang Syne, lullabies, Canon in D and more, each
+with the `tune` to put in a spec, and what a tune can be played on.
+`cardstock tune make` makes up a new one: `--mood` is `calm`, `bright`,
+`festive`, `dreamy`, `playful` or `spooky`, `--instrument` picks what it's
+played on, and the same `--seed` makes the same tune again. Put the `tune` it
+prints in the spec, in place of `music`. See [Designs](/designs#tunes).
 
 ## Status
 

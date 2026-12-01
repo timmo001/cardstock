@@ -38,6 +38,16 @@ import {
   DesignId,
   paletteIds,
   type PaletteIdValue,
+  type InstrumentIdValue,
+  instrumentIds,
+  libraryTuneOf,
+  makeTune,
+  type Mood,
+  moods,
+  playedOn,
+  type Tune,
+  tuneFor,
+  tuneLibrary,
 } from "@timmo001/cardstock-card";
 import {
   exportCard,
@@ -91,6 +101,7 @@ import {
   phMusicNotes,
   phPlus,
   phShuffle,
+  phSparkle,
   phTrash,
 } from "./icons.ts";
 import { takeCopy } from "./copy.ts";
@@ -120,6 +131,7 @@ const webPopover = page?.querySelector(".card-web-popover");
 const webUse = webPopover?.querySelector(".card-web-use");
 const webUrl = webPopover?.querySelector("gw-input[name='web-url']");
 const backgroundAdd = page?.querySelector(".card-add-background");
+const musicAdd = page?.querySelector(".card-add-music");
 
 /** Whether the back lists the web addresses the card's files load from. */
 const footnoteSwitch = () => {
@@ -147,6 +159,9 @@ interface Item {
 const pictures = { front: Array.of<Item>(), inside: Array.of<Item>() };
 let background: Media | undefined;
 let music: Media | undefined;
+
+/** A tune the card plays itself, in place of a track: one or the other. */
+let tune: Tune | undefined;
 
 const laidItems = () => [...pictures.front, ...pictures.inside];
 
@@ -255,6 +270,36 @@ const pageNames = {
   left: "Left page",
   right: "Right page",
 } as const;
+
+const instrumentNames = {
+  "music-box": "Music box",
+  celesta: "Celesta",
+  handbells: "Handbells",
+  glockenspiel: "Glockenspiel",
+  marimba: "Marimba",
+  kalimba: "Kalimba",
+  "toy-piano": "Toy piano",
+  harp: "Harp",
+  choir: "Choir",
+  chiptune: "Chiptune",
+} satisfies { readonly [Id in InstrumentIdValue]: string };
+
+const moodNames = {
+  calm: "Calm",
+  bright: "Bright",
+  festive: "Festive",
+  dreamy: "Dreamy",
+  playful: "Playful",
+  spooky: "Spooky",
+} satisfies { readonly [M in Mood]: string };
+
+/** The occasion a design is for, to pick a tune that suits it. */
+const designOccasions = {
+  christmas: "Christmas",
+  birthday: "Birthday",
+  anniversary: "Anniversary",
+  any: "",
+} satisfies { readonly [Id in DesignIdValue]: string };
 
 /** Fills the Colours picker with the chosen design's colourways. */
 const showPalettes = () => {
@@ -438,7 +483,11 @@ const cardOf = (fields: Fields, occasion?: string) => {
         };
 
   const scored =
-    music === undefined ? pictured : { ...pictured, music: music.id };
+    music !== undefined
+      ? { ...pictured, music: music.id }
+      : tune !== undefined
+        ? { ...pictured, tune }
+        : pictured;
 
   // Off is how a card without a footnote shows
   const noted =
@@ -500,7 +549,13 @@ let board:
   | undefined;
 
 const soundsFor = async () => {
-  const track = music === undefined ? "" : music.id;
+  // A new board for each track or tune, so the words can change while it plays
+  const track =
+    music !== undefined
+      ? music.id
+      : tune === undefined
+        ? ""
+        : JSON.stringify(tune);
 
   if (board?.track === track) return board.sounds;
 
@@ -521,7 +576,7 @@ const soundsFor = async () => {
 
   // Sound is a bonus: a browser without Web Audio still gets the preview
   const made = await Effect.runPromiseExit(
-    Scope.provide(scope)(soundBoard({ music: bytes, muted })),
+    Scope.provide(scope)(soundBoard({ music: bytes, tune, muted })),
   );
 
   board = {
@@ -731,9 +786,16 @@ const rowOf = (
   where: string,
   items: readonly MenuItem[],
   onSelect: (value: string, menu: HTMLElement) => void,
-) => {
-  const name = describeMedia(media);
+) => rowFor(describeMedia(media), thumbOf(media), where, items, onSelect);
 
+/** A row from its name, thumbnail, where it is and its menu. */
+const rowFor = (
+  name: string,
+  thumb: HTMLElement,
+  where: string,
+  items: readonly MenuItem[],
+  onSelect: (value: string, menu: HTMLElement) => void,
+) => {
   const menu = h("gw-menu-button", {
     class: "card-row-menu",
     label: `Options for ${name}`,
@@ -755,7 +817,7 @@ const rowOf = (
   return h(
     "div",
     { class: "card-row", role: "listitem" },
-    thumbOf(media),
+    thumb,
     h(
       "span",
       { class: "card-row-text" },
@@ -897,6 +959,114 @@ const singleRow = (list: "background" | "music", media: Media) =>
     },
   );
 
+/** A tune's name: the library's, or "Your own tune" for one made up or written. */
+const tuneName = (playing: Tune) =>
+  libraryTuneOf(playing)?.name ?? "Your own tune";
+
+/** The tunes, the instruments and the moods to make one up in, as menu items. */
+const tuneItems = (playing: Tune | undefined): readonly MenuItem[] => [
+  ...tuneLibrary.map((each): MenuItem => ({
+    value: `tune:${each.id}`,
+    label: each.name,
+    checked: playing?.notes === each.tune.notes,
+    group: "Tune",
+  })),
+  ...moods.map((mood): MenuItem => ({
+    value: `make:${mood}`,
+    label: moodNames[mood],
+    icon: phSparkle,
+    group: "Make one up",
+  })),
+];
+
+const instrumentItems = (playing: Tune): readonly MenuItem[] =>
+  instrumentIds.map((id): MenuItem => ({
+    value: `play:${id}`,
+    label: instrumentNames[id],
+    checked: playing.instrument === id,
+    group: "Played on",
+  }));
+
+/** A tune that suits the card: its occasion's, its design's, or the first. */
+const suitingTune = () => {
+  const fields = readFields();
+
+  const design = isDesignId(fields.design)
+    ? designOccasions[fields.design]
+    : "";
+
+  return (tuneFor(fields.occasion) ?? tuneFor(design) ?? tuneLibrary[0])?.tune;
+};
+
+/**
+ * Plays a tune, from a menu's value: one from the library, one made up in
+ * a mood, or the same tune on another instrument. A tune takes the place of
+ * a track. `false` when the value isn't one of these.
+ */
+const chooseTune = (value: string) => {
+  const [kind = "", id = ""] = value.split(":");
+  const picked = tuneLibrary.find((each) => each.id === id);
+  const mood = moods.find((each) => each === id);
+  const instrument = instrumentIds.find((each) => each === id);
+
+  const next = Match.value(kind).pipe(
+    Match.when("tune", () => picked?.tune),
+    Match.when("make", () =>
+      mood === undefined
+        ? undefined
+        : makeTune({ mood, seed: String(Math.random()) }),
+    ),
+    Match.when("play", () =>
+      tune === undefined || instrument === undefined
+        ? undefined
+        : playedOn(tune, instrument),
+    ),
+    Match.when("suit", () => suitingTune()),
+    Match.orElse(() => undefined),
+  );
+
+  if (next === undefined) return false;
+
+  tune = next;
+  music = undefined;
+  showLists();
+  changed();
+
+  return true;
+};
+
+/** The tune's row: its name, what it's played on, and its menu. */
+const tuneRow = (playing: Tune) => {
+  const thumb = h("span", { class: "card-thumb", "aria-hidden": "true" });
+
+  thumb.append(iconOf(phMusicNotes));
+
+  return rowFor(
+    tuneName(playing),
+    thumb,
+    `On the ${instrumentNames[playing.instrument].toLowerCase()}, once the card is open`,
+    [
+      ...tuneItems(playing),
+      ...instrumentItems(playing),
+      {
+        value: "remove",
+        label: "Remove the tune",
+        icon: phTrash,
+        separator: true,
+      },
+    ],
+    (value) => {
+      if (chooseTune(value)) return;
+
+      if (value === "remove") {
+        tune = undefined;
+        showLists();
+        changed();
+      }
+    },
+  );
+};
+
 /** Draws every list's rows, and shows Add where it can take another. */
 const showLists = () => {
   for (const list of ["front", "inside", "background", "music"] as const) {
@@ -913,9 +1083,11 @@ const showLists = () => {
       ? pictures[list]
           .map((item, index) => pictureRow(list, item, index))
           .toReversed()
-      : single === undefined
-        ? []
-        : [singleRow(list, single)];
+      : list === "music" && tune !== undefined
+        ? [tuneRow(tune)]
+        : single === undefined
+          ? []
+          : [singleRow(list, single)];
 
     rows.replaceChildren(...made);
     none?.toggleAttribute("hidden", made.length > 0);
@@ -940,6 +1112,36 @@ const showLists = () => {
         description: describeMedia(item.media),
         icon: phImage,
       })),
+    ];
+  }
+
+  if (musicAdd instanceof GwMenuButton) {
+    const suits = suitingTune();
+    const named = suits === undefined ? undefined : libraryTuneOf(suits)?.name;
+
+    const suiting: MenuItem =
+      named === undefined
+        ? {
+            value: "suit:",
+            label: "A tune that suits the card",
+            icon: phMusicNotes,
+          }
+        : {
+            value: "suit:",
+            label: "A tune that suits the card",
+            description: named,
+            icon: phMusicNotes,
+          };
+
+    musicAdd.items = [
+      suiting,
+      ...tuneItems(undefined),
+      {
+        value: "web",
+        label: "A track from a web address",
+        icon: phLinkSimple,
+        separator: true,
+      },
     ];
   }
 };
@@ -1013,6 +1215,7 @@ const readWeb = async (target: Asking, address: string) => {
 
   if (target.list === "music") {
     music = { id, kind: "audio", type, source };
+    tune = undefined;
 
     return undefined;
   }
@@ -1087,6 +1290,7 @@ const fillLists = (card: Card) => {
 
   background = named(card.background);
   music = named(card.music);
+  tune = card.tune;
 };
 
 /** Fills the lists from a card and loads its pictures for the preview. */
@@ -1196,6 +1400,12 @@ const program = async () => {
 
   writeFields(start);
 
+  // A ready-made card brings its tune; a saved card or a copy already has
+  // its own from its lists
+  if (saved === undefined && copy === undefined) tune = template?.card.tune;
+
+  showLists();
+
   /** Everything Save would send: the fields, and the files in each list. */
   const current = () => ({
     ...readFields(),
@@ -1204,6 +1414,7 @@ const program = async () => {
     ),
     backgroundPicture: background?.id ?? "",
     track: music?.id ?? "",
+    tune: tune === undefined ? "" : JSON.stringify(tune),
   });
 
   const dirty = new DirtyState<ReturnType<typeof current>>();
@@ -1212,7 +1423,13 @@ const program = async () => {
   dirty.start(
     template === undefined
       ? current()
-      : { ...blank, pictures: "[]", backgroundPicture: "", track: "" },
+      : {
+          ...blank,
+          pictures: "[]",
+          backgroundPicture: "",
+          track: "",
+          tune: "",
+        },
   );
   dirty.subscribe((isDirty) => {
     saveButton?.toggleAttribute("disabled", !isDirty);
@@ -1269,6 +1486,20 @@ const program = async () => {
     background = shared.media;
     showLists();
     changed();
+  });
+
+  musicAdd?.addEventListener("select", (event) => {
+    if (!(event instanceof CustomEvent)) return;
+
+    const value: unknown = event.detail?.value;
+
+    if (value === "web") {
+      askAddress({ list: "music" }, musicAdd);
+
+      return;
+    }
+
+    if (isText(value)) chooseTune(value);
   });
 
   webUse?.addEventListener("click", () => {
@@ -1531,6 +1762,7 @@ const program = async () => {
       pictures.inside.length = 0;
       background = undefined;
       music = undefined;
+      tune = from.tune;
       images = new Map();
 
       const fields = fieldsOf(from);
@@ -1604,6 +1836,17 @@ const program = async () => {
       if (trouble === undefined) showChange();
 
       return trouble;
+    },
+    tune: ({ tune: id, mood, instrument }) => {
+      if (id !== undefined && !chooseTune(`tune:${id}`)) {
+        return `There's no tune called ${id}. Tunes: ${tuneLibrary.map((each) => each.id).join(", ")}.`;
+      }
+
+      if (id === undefined) chooseTune(`make:${mood ?? "bright"}`);
+
+      if (instrument !== undefined) chooseTune(`play:${instrument}`);
+
+      return undefined;
     },
     save,
     saveFor: saveForChat,

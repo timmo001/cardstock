@@ -1,6 +1,7 @@
 /**
  * The card package: the card format, its encryption, the 3D renderer, the
- * designs and effects, and the exports. The web app and the CLI both use it.
+ * designs and effects, the tunes, and the exports. The web app and the CLI
+ * both use it; the tune synth is apart, under `./tunes`, as it needs Web Audio.
  */
 export const cardFormatVersion = 1;
 
@@ -15,5 +16,11 @@ export * from "./size.ts";
 export * from "./shuffle.ts";
 
 export * from "./templates.ts";
+
+export * from "./tunes/library.ts";
+
+export * from "./tunes/make.ts";
+
+export * from "./tunes/notes.ts";
 
 export * from "./whole-link.ts";

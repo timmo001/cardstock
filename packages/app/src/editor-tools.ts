@@ -11,10 +11,13 @@ import {
   cardSizes,
   designIds,
   effectIds,
+  InstrumentId,
+  moods,
   openings,
   PictureFit,
   templates,
   tones,
+  tuneLibrary,
 } from "@timmo001/cardstock-card";
 import { type ExportKind, exportKinds } from "@timmo001/cardstock-card/export";
 import type {
@@ -109,6 +112,29 @@ const SetMusic = Schema.Struct({
   ),
 });
 
+const SetTune = Schema.Struct({
+  tune: Schema.optionalKey(
+    described(
+      Schema.Literals(tuneLibrary.map((each) => each.id)),
+      "A tune the app knows by its id, such as jingle-bells or happy-birthday. Leave it out to make a new one up in a mood.",
+    ),
+  ),
+  mood: Schema.optionalKey(
+    described(
+      Schema.Literals(moods),
+      "The mood of a tune made up when no tune is given. bright when left out.",
+    ),
+  ),
+  instrument: Schema.optionalKey(
+    described(
+      InstrumentId,
+      "What it's played on. The tune's own instrument when left out.",
+    ),
+  ),
+});
+
+export type TuneInput = typeof SetTune.Type;
+
 const SaveFor = Schema.Struct({
   kind: described(
     Schema.Literals(exportKinds),
@@ -141,6 +167,7 @@ export interface EditorActions {
   readonly design: (input: DesignInput) => string | undefined;
   readonly picture: (input: PictureInput) => Promise<string | undefined>;
   readonly music: (url: string) => Promise<string | undefined>;
+  readonly tune: (input: TuneInput) => string | undefined;
   readonly save: () => Promise<string | undefined>;
   readonly saveFor: (kind: ExportKind) => Promise<string | undefined>;
 }
@@ -230,9 +257,15 @@ export const registerEditorTools = (actions: EditorActions) => {
     ),
     tool(
       "set-music",
-      "Sets the music that plays once the card opens, by the track's public web address.",
+      "Sets the music that plays once the card opens, by the track's public web address. It takes the place of a tune.",
       SetMusic,
       async ({ url }) => answer(await actions.music(url), "Set the music."),
+    ),
+    tool(
+      "set-tune",
+      "Sets a tune the card plays itself once it opens, with no file: one the app knows (carols, Happy Birthday, Auld Lang Syne, lullabies, Canon in D and more), or a new one made up in a mood, on an instrument such as a music box, handbells, harp or choir. It takes the place of music.",
+      SetTune,
+      async (input) => answer(actions.tune(input), "Set the tune."),
     ),
     tool(
       "save",

@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { Effect, Option } from "effect";
 import {
+  beatsOf,
   cardOrigin,
   credits,
   decodeCard,
@@ -12,17 +13,22 @@ import {
   generateKey,
   layersOf,
   makeCard,
+  makeTune,
   type MediaSource,
   missingMedia,
+  moods,
   occasionNames,
   open,
   openText,
   openWholeCardUrl,
   pictureMedia,
+  readChords,
+  readNotes,
   sealText,
   shuffleCard,
   templates,
   tones,
+  tuneLibrary,
   WebSource,
   wholeCardUrl,
 } from "./index.ts";
@@ -246,6 +252,58 @@ describe("card", () => {
           media: [music],
         }),
       ),
+    );
+
+    expect(refused._tag).toBe("SchemaError");
+  });
+});
+
+describe("tunes", () => {
+  // A typo in a tune's notes would otherwise only show when someone picked
+  // it, as a card that won't save, or chords that drift off the melody
+  test("every tune in the library makes a card, its chords as long as its melody", async () => {
+    for (const { id, tune } of tuneLibrary) {
+      await run(makeCard({ ...spec, tune }));
+
+      const notes = readNotes(tune.notes);
+
+      expect(
+        notes.some((note) => note.midi !== undefined),
+        id,
+      ).toBe(true);
+
+      if (tune.chords !== undefined) {
+        expect(beatsOf(readChords(tune.chords)), id).toBe(beatsOf(notes));
+      }
+    }
+  });
+
+  test("a made-up tune makes a card, and the same seed makes the same tune", async () => {
+    for (const mood of moods) {
+      for (const seed of ["a", "b", "c", "d"]) {
+        const tune = makeTune({ mood, seed });
+
+        await run(makeCard({ ...spec, tune }));
+        expect(makeTune({ mood, seed })).toEqual(tune);
+        expect(beatsOf(readChords(tune.chords ?? ""))).toBe(
+          beatsOf(readNotes(tune.notes)),
+        );
+      }
+    }
+  });
+
+  test("a card plays its music or a tune, not both", async () => {
+    const tune = tuneLibrary[0]?.tune;
+
+    const track = {
+      id: "TTTTTTTTTTTTTTTTTTTTTT",
+      kind: "audio",
+      type: "audio/mpeg",
+      source: WebSource.make({ url: "https://example.com/a.mp3" }),
+    };
+
+    const refused = await run(
+      Effect.flip(makeCard({ ...spec, tune, music: track.id, media: [track] })),
     );
 
     expect(refused._tag).toBe("SchemaError");

@@ -54,3 +54,23 @@ export const effectIds = [
 ] as const;
 
 export type EffectIdValue = (typeof effectIds)[number];
+
+/**
+ * What a card's tune is played on, each built from plain Web Audio with no
+ * samples: struck and plucked ones that ring and fade, and the choir and
+ * chiptune, which hold each note for as long as it lasts.
+ */
+export const instrumentIds = [
+  "music-box",
+  "celesta",
+  "handbells",
+  "glockenspiel",
+  "marimba",
+  "kalimba",
+  "toy-piano",
+  "harp",
+  "choir",
+  "chiptune",
+] as const;
+
+export type InstrumentIdValue = (typeof instrumentIds)[number];

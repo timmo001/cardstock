@@ -6,6 +6,9 @@
  */
 import { BunStdio } from "@effect/platform-bun";
 import {
+  InstrumentId,
+  type MakeOptions,
+  moods,
   PictureFit,
   PicturePage,
   type ShuffleOptions,
@@ -28,6 +31,8 @@ import {
   cardShuffle,
   status,
   templateList,
+  tuneList,
+  tuneMake,
 } from "./operations.ts";
 import { cardExport } from "./export.ts";
 import { type MediaAs, mediaAdd } from "./media.ts";
@@ -125,6 +130,25 @@ const TemplateList = bareTool(
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
+const TuneList = bareTool(
+  "tune_list",
+  "List the tunes the app plays itself, with no file (carols, Happy Birthday, Auld Lang Syne, lullabies, Canon in D and more), each with the tune object to put in a spec's tune, plus the instruments it can be played on and the moods tune_make takes. A card has a tune or music, not both",
+)
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
+const TuneMake = tool(
+  "tune_make",
+  "Make up a new tune in a mood (calm, bright, festive, dreamy, playful or spooky; one at random when left out), as the tune object to put in a spec's tune. The same seed makes the same tune; leave it out for a new one",
+  {
+    mood: Schema.optionalKey(Schema.Literals(moods)),
+    instrument: Schema.optionalKey(InstrumentId),
+    seed: Schema.optionalKey(Schema.String),
+  },
+)
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
 const PresetList = bareTool(
   "preset_list",
   "List the presets kept on this device",
@@ -146,6 +170,8 @@ const Tools = Toolkit.make(
   CardShuffle,
   CardExport,
   TemplateList,
+  TuneList,
+  TuneMake,
   PresetList,
   PresetSave,
 );
@@ -182,6 +208,8 @@ const handlers = Effect.gen(function* () {
     card_link: ({ spec }: { readonly spec: string }) => run(cardLink(spec)),
     card_read: ({ link }: { readonly link: string }) => cardRead(link),
     template_list: () => Effect.succeed(templateList()),
+    tune_list: () => Effect.succeed(tuneList()),
+    tune_make: (input: MakeOptions) => Effect.succeed(tuneMake(input)),
     card_shuffle: (input: ShuffleOptions) => cardShuffle(input),
     card_export: ({
       spec,

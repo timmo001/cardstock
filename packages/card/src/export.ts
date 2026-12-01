@@ -28,11 +28,11 @@ import {
   frontOnly,
   wholeCard,
 } from "./render/scene.ts";
-import type { Card } from "./schema.ts";
+import type { Card, Tune } from "./schema.ts";
 import { type CardStage, stagesFor } from "./render/timeline.ts";
 import {
-  decodeSound,
   loadSound,
+  musicOf,
   slideDelay,
   soundUrls,
   startMusicAt,
@@ -259,6 +259,7 @@ const sampleRate = 48_000;
 const soundtrack = Effect.fnUntraced(function* (
   cues: Cues,
   seconds: number,
+  tune: Tune | undefined,
   music: ArrayBuffer | undefined,
 ) {
   const context = new OfflineAudioContext(
@@ -272,9 +273,7 @@ const soundtrack = Effect.fnUntraced(function* (
       loadSound(context, soundUrls.flap),
       loadSound(context, soundUrls.slide),
       loadSound(context, soundUrls.open),
-      music === undefined
-        ? Effect.succeed(undefined)
-        : decodeSound(context, music),
+      musicOf(context, tune, music),
     ],
     { concurrency: "unbounded" },
   );
@@ -361,9 +360,12 @@ const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
   const sound =
     codec === null
       ? Option.none<AudioBuffer>()
-      : yield* soundtrack(frames.cues, frames.seconds, options.music).pipe(
-          Effect.option,
-        );
+      : yield* soundtrack(
+          frames.cues,
+          frames.seconds,
+          card.tune,
+          options.music,
+        ).pipe(Effect.option);
 
   const audio =
     codec === null || Option.isNone(sound)

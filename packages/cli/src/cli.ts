@@ -9,7 +9,12 @@
  * Groundwork cli-tool template.
  */
 import { BunRuntime, BunServices } from "@effect/platform-bun";
-import { cardFormatVersion, tones } from "@timmo001/cardstock-card";
+import {
+  cardFormatVersion,
+  instrumentIds,
+  moods,
+  tones,
+} from "@timmo001/cardstock-card";
 import { Console, Effect, FileSystem, Layer, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 import { FetchHttpClient } from "effect/http";
@@ -23,6 +28,8 @@ import {
   cardShuffle,
   status,
   templateList,
+  tuneList,
+  tuneMake,
 } from "./operations.ts";
 import { presetList, presetSave } from "./presets.ts";
 import { Settings } from "./settings.ts";
@@ -325,6 +332,69 @@ const templateCommand = Command.make("template").pipe(
   Command.withSubcommands([templateListCommand]),
 );
 
+const tuneListCommand = Command.make(
+  "list",
+  { json },
+  Effect.fn("tuneListCommand")(function* ({ json }) {
+    yield* show(json, tuneList(), (all) => [
+      ...all.tunes.map((each) =>
+        [each.id, each.name, each.tune.instrument, each.suits.join(", ")]
+          .filter((part) => part !== "")
+          .join("  "),
+      ),
+      "",
+      `Instruments: ${all.instruments.join(", ")}`,
+      `Moods for tune make: ${all.moods.join(", ")}`,
+    ]);
+  }),
+).pipe(
+  Command.withDescription(
+    "List the tunes the app plays itself, with the tune to put in a spec",
+  ),
+);
+
+const tuneMakeCommand = Command.make(
+  "make",
+  {
+    json,
+    mood: Flag.Literals("mood", moods).pipe(
+      Flag.withDescription("The tune's mood; one at random without it"),
+      Flag.optional,
+    ),
+    instrument: Flag.Literals("instrument", instrumentIds).pipe(
+      Flag.withDescription(
+        "What it's played on; one that suits the mood without it",
+      ),
+      Flag.optional,
+    ),
+    seed: Flag.String("seed").pipe(
+      Flag.withDescription("Any text; the same seed makes the same tune"),
+      Flag.optional,
+    ),
+  },
+  Effect.fn("tuneMakeCommand")(function* ({ json, mood, instrument, seed }) {
+    const made = tuneMake({
+      mood: Option.getOrUndefined(mood),
+      instrument: Option.getOrUndefined(instrument),
+      seed: Option.getOrUndefined(seed),
+    });
+
+    // The tune is what goes in a spec, so it's JSON either way
+    yield* show(json, made, (done) => [JSON.stringify(done.tune, null, 2)]);
+  }),
+).pipe(
+  Command.withDescription(
+    "Make up a new tune in a mood, as the tune to put in a spec",
+  ),
+);
+
+const tuneCommand = Command.make("tune").pipe(
+  Command.withDescription(
+    "Tunes the card plays itself, from notes in the card rather than a file",
+  ),
+  Command.withSubcommands([tuneListCommand, tuneMakeCommand]),
+);
+
 const preset = Command.make("preset").pipe(
   Command.withDescription("Save and list what you reuse from card to card"),
   Command.withSubcommands([presetSaveCommand, presetListCommand]),
@@ -423,6 +493,16 @@ const operations = [
     "read",
   ],
   [
+    "tune list",
+    "List the tunes the app plays itself (carols, Happy Birthday, Auld Lang Syne, lullabies and more), each with the tune object to put in a spec's tune, and the instruments and moods",
+    "read",
+  ],
+  [
+    "tune make",
+    "Make up a new tune (--mood calm, bright, festive, dreamy, playful or spooky; --instrument; --seed for the same tune again), as the tune object to put in a spec's tune",
+    "read",
+  ],
+  [
     "media add",
     "Add a picture, video or music to a card spec from its public web address (--url; --spec JSON, or --file, which is changed in place)",
     "write",
@@ -478,6 +558,7 @@ const cli = Command.make("cardstock").pipe(
   Command.withSubcommands([
     card,
     templateCommand,
+    tuneCommand,
     media,
     preset,
     exportCommand,

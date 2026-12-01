@@ -76,6 +76,10 @@ export const mountCard = Effect.fnUntraced(function* (
   resize.observe(canvas);
   fit();
 
+  // Every shader's built in the background before the first frame, rather
+  // than all at once inside it, which would hold the page up
+  yield* scene.ready;
+
   const order: readonly CardStage[] = stagesFor[opening];
 
   let current: CardStage = stagesFor[opening][0];

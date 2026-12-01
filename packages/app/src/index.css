@@ -53,6 +53,9 @@ body.viewing gw-page {
 }
 
 .viewer-loading {
+  display: flex;
+  gap: var(--gw-space-2);
+  align-items: center;
   margin: 0;
   color: var(--gw-color-text-secondary);
 }
@@ -383,6 +386,15 @@ body.viewing gw-page {
   );
   border: var(--gw-border-width, 1px) solid var(--gw-color-border-quiet);
   border-radius: var(--gw-radius-panel);
+}
+
+/* A ring in the corner while a repaint's on its way; the last one stays
+   drawn and playable under it */
+.card-stage-busy {
+  position: absolute;
+  top: var(--gw-space-3);
+  left: var(--gw-space-3);
+  z-index: 2;
 }
 
 .card-stage[data-failed]::after {

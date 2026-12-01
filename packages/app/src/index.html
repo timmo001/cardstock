@@ -138,7 +138,13 @@
         <gw-alert class="card-problem" tone="danger" hidden></gw-alert>
         <div class="card-editor" hidden>
           <div class="card-preview">
-            <div class="card-stage"></div>
+            <div class="card-stage">
+              <gw-spinner
+                class="card-stage-busy"
+                label="Updating the preview"
+                hidden
+              ></gw-spinner>
+            </div>
             <!-- What a tap does next, under the preview so it never covers the card -->
             <div class="card-hint"></div>
             <gw-segmented
@@ -470,7 +476,10 @@
       ></canvas>
       <!-- The player adds the hint, the tap mark, Back and Sound once the
            card opens -->
-      <p class="viewer-loading" aria-live="polite">Opening your card…</p>
+      <p class="viewer-loading" aria-live="polite">
+        <gw-spinner label="Opening your card"></gw-spinner>
+        Opening your card…
+      </p>
       <gw-button
         class="viewer-edit"
         appearance="plain"

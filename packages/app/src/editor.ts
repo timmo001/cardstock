@@ -726,10 +726,18 @@ const showPageBackground = (box: HTMLElement, picture: Picture | undefined) => {
       : { picture, remove: showBackdrop(box, picture) };
 };
 
+/** Shows the ring on the preview while a repaint's coming, or takes it away. */
+const showBusy = (busy: boolean) => {
+  stageBox?.querySelector(".card-stage-busy")?.toggleAttribute("hidden", !busy);
+};
+
 const preview = async (card: Card) => {
   if (!(stageBox instanceof HTMLElement)) return;
 
   const mine = ++generation;
+
+  drawn = drawingOf(card);
+  showBusy(true);
 
   const canvas = h("canvas", {
     class: "card-canvas",
@@ -764,12 +772,14 @@ const preview = async (card: Card) => {
 
     if (Exit.isFailure(mounted) && mine === generation) {
       stageBox.dataset["failed"] = "";
+      showBusy(false);
     }
 
     return;
   }
 
   delete stageBox.dataset["failed"];
+  showBusy(false);
 
   // A stage this opening doesn't pass through gives way to its first
   wanted = mounted.value.stage();
@@ -791,12 +801,31 @@ let pending: ReturnType<typeof setTimeout> | undefined;
 /** Repaints once typing pauses, rather than on every key. */
 const schedulePreview = () => {
   clearTimeout(pending);
+  // The ring shows from the change, so a pause in typing never looks stuck
+  showBusy(true);
   pending = setTimeout(() => {
     const card = cardOf(readFields(), "Card");
 
-    if (Option.isSome(card)) void preview(card.value);
+    // Nothing to draw yet, or nothing that would draw differently
+    if (Option.isNone(card) || drawingOf(card.value) === drawn) {
+      showBusy(false);
+
+      return;
+    }
+
+    void preview(card.value);
   }, 350);
 };
+
+/**
+ * What the preview would draw for `card`: the card and the pictures decoded
+ * for it so far, so a change that alters neither skips the repaint.
+ */
+const drawingOf = (card: Card) =>
+  `${JSON.stringify(card)}|${[...images.keys()].join(",")}`;
+
+/** What the preview last drew. */
+let drawn: string | undefined;
 
 /** What changing the card does once the page is set up: Save, then the preview. */
 let changed = () => {};

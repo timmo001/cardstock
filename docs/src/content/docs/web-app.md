@@ -25,15 +25,18 @@ copy on your device, and the one you were sent stays as it is.
 
 The app has:
 
-- **Browse,** the home page: ready-made cards in two parts. **Featured**
-  shows off every setup a card can have, grouped by what it does: pop-up
-  books, 3D scenes, crackers, pop-ups, tunes played by hand, and the ways to
-  open and sizes. Each has a line on what it does and a badge for every part
-  of it. **Templates** are plain cards for every occasion, grouped by
-  occasion, each with its tone and tune. A filters sidebar narrows both by
-  occasion, tone (funny, cheeky, punny, dry, heartfelt or sweet) and design,
-  and stays as you left it. **Shuffle** starts a new card picked at random,
-  and **New card** a blank one.
+- **Browse,** the home page: ready-made cards, in sections. **Featured** has
+  a section for every setup a card can have: pop-up books, 3D scenes,
+  crackers, pop-ups, tunes played by hand, and the ways to open and sizes.
+  **Templates** has one for each category, such as Seasonal, Birthdays and
+  Thank you. Each section is a card showing a few of its fronts and how many
+  it holds, and opens its own page. A setup's page shows its cards large,
+  each with a line on what it does and a badge for every part of it. A
+  category's page shows its featured cards first, then its plain ones by
+  occasion, each with its tone and tune. **Filters** opens a sheet that
+  narrows every page by occasion, tone (funny, cheeky, punny, dry, heartfelt
+  or sweet) and design, and stays as you left it. **Shuffle** starts a new
+  card picked at random, and **New card** a blank one.
 - **My cards:** the cards you've made on this device. They stay in this
   browser and are sent nowhere; each one goes out only as its link. **New
   card** starts one here too.

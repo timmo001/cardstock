@@ -72,14 +72,32 @@
           Make one here, or open a card's link and edit a copy.
         </gw-empty-state>
       </gw-stack>
-      <!-- Browse, the home page at / and /browse: featured cards by what
-           they do, then the templates by occasion, with filters -->
-
+      <!-- Browse, the home page at / and /browse: a card for each featured
+           setup and each category, which opens its own page at
+           /browse/<name> with its cards. Filters narrow them all, from a
+           sheet -->
       <gw-stack class="browse" hidden>
         <gw-page-header
           heading="Browse"
           description="Ready-made cards to start from: the featured ones show off everything a card can do, and the templates are plain cards for every occasion. Pick one, change the words, and send it."
         >
+          <gw-button
+            slot="start"
+            class="browse-back"
+            href="./"
+            variant="neutral"
+            appearance="plain"
+            labels="hide"
+            hidden
+            >Browse</gw-button
+          >
+          <gw-button
+            slot="actions"
+            class="browse-filter"
+            variant="neutral"
+            appearance="outlined"
+            >Filters</gw-button
+          >
           <gw-button
             slot="actions"
             class="browse-shuffle"
@@ -91,32 +109,47 @@
             >New card</gw-button
           >
         </gw-page-header>
-        <div class="browse-layout">
-          <aside class="browse-sidebar" aria-label="Filters">
-            <div class="browse-sidebar-header">
-              <h2>Filters</h2>
-              <gw-button
-                class="browse-clear"
-                size="small"
-                variant="neutral"
-                appearance="plain"
-                >Clear all</gw-button
-              >
-            </div>
-            <div class="browse-filters"></div>
-          </aside>
-          <div class="browse-main">
-            <p class="browse-shown" aria-live="polite"></p>
-            <div class="browse-results"></div>
-            <gw-empty-state
-              class="browse-empty"
-              heading="No cards match"
-              hidden
-            >
-              Untick a filter, or clear them all, to see more.
-            </gw-empty-state>
-          </div>
+        <p class="browse-shown" aria-live="polite">
+          <gw-skeleton-text
+            style="--gw-skeleton-width: 14rem"
+          ></gw-skeleton-text>
+        </p>
+        <!-- Cards standing in for the sections until the page's script
+             fills them -->
+        <div class="browse-results" aria-busy="true">
+          <gw-grid class="browse-sections">
+            <gw-card loading lines="2"></gw-card>
+            <gw-card loading lines="2"></gw-card>
+            <gw-card loading lines="2"></gw-card>
+            <gw-card loading lines="2"></gw-card>
+            <gw-card loading lines="2"></gw-card>
+            <gw-card loading lines="2"></gw-card>
+          </gw-grid>
         </div>
+        <gw-empty-state class="browse-empty" heading="No cards match" hidden>
+          Untick a filter, or clear them all, to see more.
+          <gw-button
+            slot="actions"
+            class="browse-clear-all"
+            variant="neutral"
+            appearance="outlined"
+            >Clear filters</gw-button
+          >
+        </gw-empty-state>
+        <gw-sheet
+          class="browse-sheet"
+          heading="Filters"
+          style="--gw-filter-inset: var(--gw-space-4)"
+        >
+          <gw-button
+            slot="actions"
+            class="browse-clear"
+            size="small"
+            variant="neutral"
+            appearance="plain"
+            >Clear</gw-button
+          >
+        </gw-sheet>
       </gw-stack>
       <!-- One card, at /cards/<id>, or /cards/new -->
       <gw-stack class="card" hidden>

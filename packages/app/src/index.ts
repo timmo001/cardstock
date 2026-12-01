@@ -10,7 +10,7 @@ import "./index.css";
 import "@timmo001/groundwork-ui";
 import { connectPwa } from "@timmo001/groundwork-pwa/view";
 import { pageTheme } from "@timmo001/groundwork-tokens/page";
-import { on } from "@timmo001/groundwork-ui";
+import { on, viewTransitionStyles } from "@timmo001/groundwork-ui";
 import config from "../pwa.config.ts";
 import { phCards, phGear, phStorefront } from "./icons.ts";
 import { themeDocuments, themeModes, themeSettings, themes } from "./theme.ts";
@@ -62,6 +62,30 @@ if (themePicker !== null) {
 if (theme.state().mode === "darker") theme.setMode("dark");
 
 connectPwa(config);
+
+// Each page swaps as Groundwork's pages do: going deeper, such as from Browse
+// into a section or from My cards into a card, slides forward, coming back
+// out slides back, and a page beside it fades through
+document.adoptedStyleSheets = [
+  ...document.adoptedStyleSheets,
+  viewTransitionStyles,
+];
+
+const depthOf = (url: string | null | undefined) =>
+  url === undefined || url === null
+    ? 0
+    : new URL(url).pathname.split("/").filter(Boolean).length;
+
+addEventListener("pageswap", (event) => {
+  if (!(event instanceof PageSwapEvent)) return;
+
+  const to = depthOf(event.activation?.entry.url);
+  const from = depthOf(location.href);
+
+  if (to === from) return;
+
+  event.viewTransition?.types.add(to > from ? "gw-forward" : "gw-back");
+});
 
 /**
  * The app's own pages, by path, each with its section, the app bar link it

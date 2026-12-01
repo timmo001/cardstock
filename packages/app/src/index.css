@@ -9,6 +9,17 @@ body {
   margin: 0;
 }
 
+/* Going from page to page, the page's content swaps as Groundwork's pages
+   do, under an app bar that stays put; the script gives each swap its way */
+@view-transition {
+  navigation: auto;
+}
+
+gw-page {
+  view-transition-name: page;
+  view-transition-class: gw-page;
+}
+
 /* Hidden means hidden, whatever display an element's own styles give it */
 [hidden] {
   display: none !important;
@@ -195,62 +206,9 @@ body.viewing gw-page {
   --gw-grid-min: 14rem;
 }
 
-/* Browse: a filters sidebar beside the cards, featured first, then the
-   templates by occasion, each card standing on its rack with a shadow, as in
-   a shop. The sidebar is a quiet
-   band of the page, as Groundwork's surfaces have it, and stays in view as
-   the cards scroll; on a phone it sits above them */
-.browse-layout {
-  display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr);
-  gap: var(--gw-space-6, 24px);
-  align-items: start;
-}
-
-.browse-sidebar {
-  --gw-filter-inset: var(--gw-space-4, 16px);
-  position: sticky;
-  top: calc(var(--gw-app-bar-height, 56px) + var(--gw-space-3));
-  max-height: calc(
-    100dvh - var(--gw-app-bar-height, 56px) - 2 * var(--gw-space-3)
-  );
-  overflow: hidden auto;
-  padding-inline: var(--gw-space-4, 16px);
-  padding-block-end: var(--gw-space-2);
-  background: var(--gw-color-surface-low);
-  border: var(--gw-border-width, 1px) solid var(--gw-color-border-quiet);
-  border-radius: var(--gw-radius-panel);
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-
-.browse-sidebar-header {
-  display: flex;
-  gap: var(--gw-space-2);
-  align-items: center;
-  justify-content: space-between;
-  min-height: 3rem;
-}
-
-.browse-sidebar-header h2 {
-  margin: 0;
-  font-size: var(--gw-font-size-m);
-  font-weight: var(--gw-font-weight-strong);
-  color: var(--gw-color-text-strong);
-}
-
-.browse-filters {
-  display: flex;
-  flex-direction: column;
-}
-
-.browse-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gw-space-4, 16px);
-  min-width: 0;
-}
-
+/* Browse: on the home page a grid of sections, each a card with a fan of
+   its fronts that opens its own page; there, its cards stand on their racks
+   with a shadow, as in a shop. Filters open from a sheet */
 .browse-shown {
   margin: 0;
   color: var(--gw-color-text-secondary);
@@ -263,31 +221,67 @@ body.viewing gw-page {
   gap: var(--gw-space-8, 40px);
 }
 
-/* Featured, then the templates: each a part of its own with a heading and a
-   line on what's in it, its groups folding under it */
-.browse-part {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gw-space-4, 16px);
-}
-
-.browse-part-heading {
-  margin: 0;
-  font-size: var(--gw-font-size-xl, 1.5rem);
-  font-weight: var(--gw-font-weight-strong);
-  color: var(--gw-color-text-strong);
-}
-
-.browse-part-about,
-.browse-group-about {
-  margin: 0;
+.browse-part-about {
+  margin: 0 0 var(--gw-space-3);
   max-width: 60ch;
   color: var(--gw-color-text-secondary);
 }
 
-.browse-group-about {
-  margin-block-end: var(--gw-space-3);
+.browse-sections {
+  --gw-grid-min: 16rem;
+}
+
+/* Three fronts fanned out on a quiet band, the first in front */
+.browse-fan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 10rem;
+  margin-inline: calc(-1 * var(--gw-card-padding, var(--gw-space-4)));
+  padding: var(--gw-space-4, 16px);
+  background: var(--gw-color-surface-low);
+}
+
+.browse-fan .browse-front {
+  width: auto;
+  height: 100%;
+  max-width: 45%;
+}
+
+.browse-fan .browse-front[data-wide] {
+  width: 45%;
+  height: auto;
+  max-height: 100%;
+}
+
+.browse-fan .browse-front:nth-child(1) {
+  z-index: 3;
+}
+
+.browse-fan .browse-front:nth-child(2) {
+  z-index: 2;
+  margin-inline-start: -12%;
+  transform: rotate(5deg) translateY(4px);
+}
+
+.browse-fan .browse-front:nth-child(3) {
+  z-index: 1;
+  margin-inline-start: -12%;
+  transform: rotate(10deg) translateY(10px);
+}
+
+.browse-section-about {
+  margin: 0;
   font-size: var(--gw-font-size-s, 0.875rem);
+  color: var(--gw-color-text-secondary);
+}
+
+/* A front still to paint: the skeleton keeps its shape and corners, without
+   the paper's shadow */
+gw-skeleton.browse-front {
+  --gw-skeleton-radius: 2px;
+  box-shadow: none;
 }
 
 /* A featured card: its front standing on a quiet band, large, then its
@@ -441,17 +435,6 @@ body.viewing gw-page {
   font-size: var(--gw-font-size-xs, 0.75rem);
   color: var(--gw-color-text-secondary);
   text-align: center;
-}
-
-@media (width < 50rem) {
-  .browse-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .browse-sidebar {
-    position: static;
-    max-height: none;
-  }
 }
 
 @media (width < 40rem) {

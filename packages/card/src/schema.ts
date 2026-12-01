@@ -218,6 +218,16 @@ export const Card = Schema.Struct({
       Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
     ).check(Schema.isMinLength(1), Schema.isMaxLength(25)),
   ),
+  /**
+   * Pass the parcel: the envelope comes wrapped in a layer of paper for each
+   * line, up to five. The music plays as it's passed and stops by itself,
+   * then a tap tears off a layer to show its line. A page has no envelope.
+   */
+  parcel: Schema.optionalKey(
+    Schema.Array(
+      Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
+    ).check(Schema.isMinLength(1), Schema.isMaxLength(5)),
+  ),
   /** The card's size: portrait, landscape, square or tall; `portrait` without it. */
   size: Schema.optionalKey(CardSize),
   /**
@@ -363,6 +373,14 @@ export const Card = Schema.Struct({
   Schema.makeFilter((card) =>
     card.play !== undefined && card.tune === undefined
       ? { path: ["play"], issue: "Playing it needs a tune to play" }
+      : undefined,
+  ),
+  Schema.makeFilter((card) =>
+    card.parcel !== undefined && card.opening === "page"
+      ? {
+          path: ["parcel"],
+          issue: "A page has no envelope to wrap as a parcel",
+        }
       : undefined,
   ),
   Schema.makeFilter((card) =>

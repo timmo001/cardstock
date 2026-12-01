@@ -47,7 +47,16 @@ export interface MountOptions extends SceneOptions {
   readonly onCleared?: () => void;
   /** Called as a thing hidden behind the pop-up is drawn out, with its note. */
   readonly onFound?: (found: Hidden) => void;
+  /** Called as the parcel's passed, the music stops, or a layer's torn off. */
+  readonly onParcel?: (event: ParcelEvent) => void;
 }
+
+/** A turn of pass the parcel, for the viewer to play the music and say what's next. */
+export type ParcelEvent =
+  | { readonly kind: "passing" }
+  | { readonly kind: "waiting" }
+  | { readonly kind: "stopped" }
+  | { readonly kind: "torn"; readonly line: string; readonly left: number };
 
 export interface CardView {
   /** Which GPU API is drawing it. */
@@ -68,6 +77,8 @@ export interface CardView {
    * drag does, `by` turns either way. `false` where nothing turns yet.
    */
   readonly turn: (by?: 1 | -1) => boolean;
+  /** Takes off all a parcel's wrapping at once, for anyone who'd sooner skip the game. */
+  readonly unwrap: () => void;
 }
 
 /** A press that moves less than this is a tap, not a drag. */
@@ -166,11 +177,54 @@ export const mountCard = Effect.fnUntraced(function* (
   /**
    * Switches the light round the card on once it's past its envelope: in
    * time, from `seconds`, as the envelope's opened, or all at once for a
-   * card shown past it already, such as one kept open.
+   * card shown past it already, such as one kept open. Any wrapping left on
+   * it goes then too.
    */
   const lightPast = (stage: CardStage, seconds?: number) => {
     if (order.indexOf(stage) > order.indexOf("sealed")) {
       scene.light?.switchOn(seconds);
+      scene.parcel?.clear();
+    }
+  };
+
+  /** Where pass the parcel's got to: waiting, passed round, or stopped. */
+  let passing: "still" | "passing" | "stopped" = "still";
+
+  /** When the music stops while it's passed, in seconds. */
+  let stopsAt = 0;
+
+  /**
+   * One turn of pass the parcel: a tap passes it and the music plays, a tap
+   * while it's passed waits, and a tap once the music's stopped tears off a
+   * layer. No timer, no score and no losing: it only waits for the music.
+   */
+  const playParcel = () => {
+    const { parcel } = scene;
+
+    if (parcel === undefined) return;
+
+    if (passing === "still") {
+      passing = "passing";
+      // A different while each time, from two and a bit to four and a half seconds
+      stopsAt = clock + 2.2 + ((parcel.left() * 1.37) % 2.3);
+      parcel.pass(clock);
+      options.onParcel?.({ kind: "passing" });
+
+      return;
+    }
+
+    if (passing === "passing") {
+      options.onParcel?.({ kind: "waiting" });
+
+      return;
+    }
+
+    const line = parcel.tear(clock);
+
+    passing = "still";
+
+    if (line !== undefined) {
+      options.onParcel?.({ kind: "torn", line, left: parcel.left() });
     }
   };
 
@@ -211,6 +265,13 @@ export const mountCard = Effect.fnUntraced(function* (
       const found = scene.revealHidden(clock);
 
       if (found !== undefined) options.onFound?.(found);
+
+      return current;
+    }
+
+    // An envelope still wrapped as a parcel plays a turn of the game instead
+    if (current === "sealed" && (scene.parcel?.left() ?? 0) > 0) {
+      playParcel();
 
       return current;
     }
@@ -587,6 +648,13 @@ export const mountCard = Effect.fnUntraced(function* (
       last = now;
       clock = now / 1000;
 
+      // The music stops by itself while the parcel's passed
+      if (passing === "passing" && clock >= stopsAt) {
+        passing = "stopped";
+        scene.parcel?.stop(clock);
+        options.onParcel?.({ kind: "stopped" });
+      }
+
       // A handle let go keeps turning, slowing to a stop, and plays as it goes
       if (cranking === undefined && Math.abs(spin) > 0.3) {
         wind(spin * step);
@@ -623,5 +691,9 @@ export const mountCard = Effect.fnUntraced(function* (
       });
     },
     turn,
+    unwrap: () => {
+      passing = "still";
+      scene.parcel?.clear();
+    },
   } satisfies CardView;
 });

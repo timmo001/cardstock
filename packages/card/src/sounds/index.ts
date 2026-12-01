@@ -79,6 +79,8 @@ export interface SoundBoard {
   readonly play: (sound: CardSound, delay?: number) => void;
   /** Starts the card's music, fading in, looping until the page closes. */
   readonly startMusic: () => void;
+  /** Plays the music while the parcel's passed, or stops it, picking up where it stopped. */
+  readonly passMusic: (on: boolean) => void;
   /** Plays the tune's next note, as a tap on a bauble does. */
   readonly playNext: () => void;
   /** Moves the tune on by `beats`, as turning a music box's handle does. */
@@ -180,6 +182,17 @@ export const soundBoard = Effect.fnUntraced(function* (
 
   let musicStarted = false;
 
+  // The music for pass the parcel, while it's playing, and how far in it's got
+  let passing:
+    | {
+        readonly source: AudioBufferSourceNode;
+        readonly fade: GainNode;
+        readonly from: number;
+      }
+    | undefined;
+
+  let passedFor = 0;
+
   yield* Effect.addFinalizer(() =>
     Effect.promise(() => context.close()).pipe(Effect.ignore),
   );
@@ -204,6 +217,37 @@ export const soundBoard = Effect.fnUntraced(function* (
 
       musicStarted = true;
       startMusicAt(context, master, music, context.currentTime);
+    },
+    passMusic: (on) => {
+      if (music === undefined) return;
+
+      const now = context.currentTime;
+
+      if (!on) {
+        // Stops quickly, as music for the parcel does, and picks up from there
+        if (passing === undefined) return;
+
+        passing.fade.gain.setTargetAtTime(0, now, 0.04);
+        passing.source.stop(now + 0.2);
+        passedFor = (passedFor + now - passing.from) % music.duration;
+        passing = undefined;
+
+        return;
+      }
+
+      if (passing !== undefined) return;
+
+      const source = context.createBufferSource();
+      const fade = context.createGain();
+
+      source.buffer = music;
+      source.loop = true;
+      fade.gain.setValueAtTime(0, now);
+      fade.gain.linearRampToValueAtTime(musicFade.level, now + 0.15);
+      source.connect(fade);
+      fade.connect(master);
+      source.start(now, passedFor);
+      passing = { source, fade, from: now };
     },
     playNext: () => {
       played?.next();

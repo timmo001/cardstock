@@ -115,6 +115,18 @@ was a choice keeps its front.
 reader wipes it clear with a finger before it opens, or clears it a patch at
 a time with taps or Enter, so no one has to drag.
 
+A `parcel` list plays pass the parcel: the envelope comes wrapped in a layer
+of paper for each line, up to five, each up to 80 characters, in the card's
+colours with a foil ribbon. A tap passes it round while the card's music
+plays; the music stops by itself after a few seconds, and the next tap tears
+off a layer to show its line. There's no timer and no losing, **Skip the
+game** takes all the wrapping off, and a page, with no envelope, can't have
+one.
+
+```json
+"parcel": ["Nearly there. Keep going.", "Not this one either.", "Last layer. Merry Christmas!"]
+```
+
 With a `popUp`, a `hidden` list tucks up to three small paper things behind
 it: a `heart`, `star`, `key`, `bird`, `ring` or `letter`, each with an
 optional `note` of up to 80 characters. They stay out of sight till the

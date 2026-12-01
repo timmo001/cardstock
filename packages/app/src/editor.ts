@@ -477,6 +477,8 @@ interface Fields {
   readonly light: string;
   /** The advent calendar's doors, a line each, or empty for none. */
   readonly advent: string;
+  /** Pass the parcel's layers, a line each, or empty for none. */
+  readonly parcel: string;
 }
 
 const fieldNames = [
@@ -496,6 +498,7 @@ const fieldNames = [
   "on",
   "light",
   "advent",
+  "parcel",
 ] as const satisfies ReadonlyArray<keyof Fields>;
 
 const field = (name: keyof Fields) => {
@@ -530,6 +533,7 @@ const readFields = (): Fields => {
     on: value("on"),
     light: value("light"),
     advent: value("advent"),
+    parcel: value("parcel"),
     footnote: footnoteSwitch()?.checked === true ? "on" : "",
   };
 };
@@ -592,6 +596,7 @@ const fieldsOf = (card: Card): Fields => ({
   on: card.on ?? "",
   light: card.light ?? "",
   advent: (card.advent ?? []).join("\n"),
+  parcel: (card.parcel ?? []).join("\n"),
 });
 
 const toCard = Schema.decodeUnknownOption(Card);
@@ -676,10 +681,22 @@ const cardOf = (fields: Fields, occasion?: string) => {
     .filter((line) => line !== "")
     .slice(0, 25);
 
-  const opening =
+  const calendared =
     fields.on === "" || doors.length === 0
       ? dated
       : { ...dated, advent: doors };
+
+  // A layer of wrapping a line, on anything with an envelope
+  const layers = fields.parcel
+    .split("\n")
+    .map((line) => line.trim().slice(0, 80))
+    .filter((line) => line !== "")
+    .slice(0, 5);
+
+  const opening =
+    layers.length === 0 || fields.opening === "page"
+      ? calendared
+      : { ...calendared, parcel: layers };
 
   // The Pop-up list holds the 3D scenes too, which a card names as `scene`
   const isScene = sceneIds.some((id) => id === fields.popUp);
@@ -2137,6 +2154,7 @@ const program = async () => {
     frost: "",
     light: "",
     advent: "",
+    parcel: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,

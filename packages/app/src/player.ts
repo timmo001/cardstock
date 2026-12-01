@@ -210,6 +210,9 @@ export const playCard = Effect.fnUntraced(function* (
   // And things hidden behind a pop-up are counted down as they're found
   let stillHidden = card.hidden?.length ?? 0;
 
+  // And a parcel's layers as they're torn off
+  let wrapping = opening === "page" ? 0 : (card.parcel?.length ?? 0);
+
   const dayName =
     card.on === undefined
       ? ""
@@ -287,6 +290,20 @@ export const playCard = Effect.fnUntraced(function* (
       ? stage === "open" || stage === "full"
       : stage === "open" && (opening === "card" || opening === "grow");
 
+  // A game is never in the way of the card: this skips it from the start
+  const skip = h(
+    "gw-button",
+    {
+      class: "player-skip",
+      appearance: "filled",
+      variant: "neutral",
+      size: "small",
+      icon: phEnvelopeSimple,
+      hidden: true,
+    },
+    "Skip the game",
+  );
+
   const actions = h(
     "div",
     { class: "player-actions" },
@@ -294,6 +311,7 @@ export const playCard = Effect.fnUntraced(function* (
     turnButton,
     read,
     early,
+    skip,
     calendarButton,
   );
 
@@ -335,6 +353,12 @@ export const playCard = Effect.fnUntraced(function* (
     if (frosted)
       hint.textContent = "Wipe the frost off with a finger, or tap it";
 
+    // A parcel says how to play, till it's unwrapped
+    if (stage === "sealed" && wrapping > 0) {
+      hint.textContent =
+        "Tap to pass the parcel. When the music stops, tear off a layer";
+    }
+
     // Things tucked behind the pop-up say so, till they're all found
     if (stage === "open" && stillHidden > 0) {
       hint.textContent =
@@ -345,6 +369,7 @@ export const playCard = Effect.fnUntraced(function* (
 
     back.toggleAttribute("hidden", stage === first);
     turnButton.toggleAttribute("hidden", !turnsAt(stage));
+    skip.toggleAttribute("hidden", !(stage === "sealed" && wrapping > 0));
     early.toggleAttribute("hidden", !held);
 
     const onBook = isBook && stage === "open";
@@ -371,6 +396,38 @@ export const playCard = Effect.fnUntraced(function* (
     onCleared: () => {
       frostClear = true;
       hint.textContent = hintAt("out", order, card);
+    },
+    onParcel: (event) => {
+      if (event.kind === "passing") {
+        sounds?.passMusic(true);
+        hint.textContent = "Passing it round. Wait for the music to stop";
+
+        return;
+      }
+
+      if (event.kind === "waiting") {
+        hint.textContent = "Not yet. Wait for the music to stop";
+
+        return;
+      }
+
+      if (event.kind === "stopped") {
+        sounds?.passMusic(false);
+        hint.textContent = "The music's stopped. Tap to tear off a layer";
+
+        return;
+      }
+
+      wrapping = event.left;
+      skip.toggleAttribute("hidden", wrapping === 0);
+
+      const more =
+        event.left === 1 ? "1 more layer" : `${event.left} more layers`;
+
+      hint.textContent =
+        event.left > 0
+          ? `"${event.line}" (${more}). Tap to pass it again`
+          : `"${event.line}" Tap the envelope to open it`;
     },
     onFound: (found) => {
       stillHidden = Math.max(stillHidden - 1, 0);
@@ -450,6 +507,13 @@ export const playCard = Effect.fnUntraced(function* (
 
   turnButton.addEventListener("click", () => {
     view.turn();
+  });
+
+  skip.addEventListener("click", () => {
+    sounds?.passMusic(false);
+    view.unwrap();
+    wrapping = 0;
+    show(view.stage(), settle + quiet);
   });
 
   early.addEventListener("click", () => {

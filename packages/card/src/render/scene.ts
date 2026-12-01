@@ -31,7 +31,7 @@ import { roomLight } from "./environment.ts";
 import { loadCardFonts } from "./fonts.ts";
 import { buildFullView } from "./full-view.ts";
 import { particlesFor } from "./particles.ts";
-import { buildStage, envelopeFor, thickness } from "./stage.ts";
+import { buildStage, envelopeFor, flapDepth, thickness } from "./stage.ts";
 import {
   buildTimeline,
   cracking,
@@ -47,6 +47,7 @@ import { loadWorld } from "./world.ts";
 import { buildCracker } from "./cracker.ts";
 import { frostPane } from "./frost.ts";
 import { buildLight } from "./light.ts";
+import { buildParcel } from "./parcel.ts";
 import { jokeOf } from "../jokes.ts";
 import { readNotes } from "../tunes/notes.ts";
 
@@ -215,6 +216,17 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   if (light !== undefined) stage.scene.add(light.group);
 
+  // The envelope wrapped as a parcel, a layer a line, over everything on it
+  const parcel =
+    card.parcel === undefined || opening === "page"
+      ? undefined
+      : buildParcel(card.parcel, colours, design.paper, {
+          ...envelopeFor(size),
+          depth: flapDepth.closed + 0.014,
+        });
+
+  if (parcel !== undefined) stage.envelope.add(parcel.group);
+
   stage.scene.environment = environment.texture;
   stage.scene.environmentIntensity = 0.75;
 
@@ -381,6 +393,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       sheet?.dispose();
       frost?.dispose();
       light?.dispose();
+      parcel?.dispose();
       environment.dispose();
       stage.dispose();
       void renderer.dispose();
@@ -490,6 +503,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const draw = (seconds: number, step: number) => {
     frost?.update(step);
     light?.tick(seconds);
+    parcel?.tick(seconds);
 
     // The camera drifts a little, so the paper and foil catch the light as
     // they would in a hand; the whole scene moves together, so nothing clips.
@@ -681,6 +695,9 @@ export const buildCardScene = Effect.fnUntraced(function* (
    * next bauble, and the handle turns steadily.
    */
   const autoplay = (playing: number, seconds: number) => {
+    // A saved video shows the card, not the game of unwrapping it
+    if (parcel !== undefined && parcel.left() > 0) parcel.clear();
+
     // A saved video taps the pop-up once it's up, to show it come to life
     if (popUp !== undefined && !autoTapped && playing >= 2) {
       autoTapped = true;
@@ -760,6 +777,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
     frostAt,
     /** The bulbs or candles round the card, if it has them. */
     light,
+    /** The envelope's wrapping, for pass the parcel, if it has any. */
+    parcel,
     /** Draws out the next thing hidden behind the pop-up, without aiming at it. */
     revealHidden: (seconds: number) => popUp?.reveal(seconds),
     /** How many things are still hidden behind the pop-up. */

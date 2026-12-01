@@ -40,3 +40,5 @@ sent anywhere. Deleting a card in the app doesn't stop a link you've sent,
 since the card is in the link.
 
 Opening a card sends you no notification.
+
+[Privacy](/privacy) lists everywhere anything goes, and who sees what.

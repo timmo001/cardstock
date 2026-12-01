@@ -83,6 +83,11 @@ export interface SceneOptions {
   readonly images?: ReadonlyMap<string, Picture> | undefined;
   /** Draws with WebGL 2 even where WebGPU is there, to check the fallback. */
   readonly forceWebGL?: boolean;
+  /**
+   * Whether the envelope wears a paper band with the card's day on it, as a
+   * card for a day does until then.
+   */
+  readonly wrapped?: boolean;
 }
 
 /** What the camera keeps in view, in the scene's units. */
@@ -183,7 +188,15 @@ export const buildCardScene = Effect.fnUntraced(function* (
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = VSMShadowMap;
 
-  const stage = buildStage(design, colours, faces, size, card.on);
+  const stage = buildStage(
+    design,
+    colours,
+    faces,
+    size,
+    card.on,
+    options.wrapped === true,
+  );
+
   const environment = roomLight(renderer);
 
   stage.scene.environment = environment.texture;

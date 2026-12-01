@@ -112,8 +112,12 @@ Without one, the card takes the design's first, so a card made before there
 was a choice keeps its front.
 
 An `on` gives the day the card is for, as `YYYY-MM-DD`, such as `2026-12-25`.
-Its envelope then wears a foil postmark with the date. Without one, the card
-is for any day.
+Its envelope then wears a foil postmark with the date. Until that day, by the
+device's clock, it also comes wrapped in a paper band saying "Not before 25
+December", and a tap says what day it's for rather than opening it, with
+**Open it early** beside it. It's never locked: anyone can change their
+clock, and the message stays a tap away. Without one, the card is for any
+day.
 
 A `size` sets the card's shape: `portrait`, `landscape`, `square` or `tall`.
 Without one, the card is portrait. The design lays itself out to suit, and a

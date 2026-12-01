@@ -35,6 +35,14 @@ export interface MountOptions extends SceneOptions {
   readonly onStage?: (stage: CardStage, direction: StageDirection) => void;
   /** Called as someone plays the tune on the baubles or the music box. */
   readonly onPlay?: (event: PlayEvent) => void;
+  /**
+   * Whether a tap may not move on from `stage` yet, such as a card's sealed
+   * envelope before its day. Asked on every tap, so letting it go is
+   * answering `false` from then on.
+   */
+  readonly hold?: (stage: CardStage) => boolean;
+  /** Called when a tap meets a held stage, to say why it stays. */
+  readonly onHeld?: (stage: CardStage) => void;
 }
 
 export interface CardView {
@@ -147,6 +155,14 @@ export const mountCard = Effect.fnUntraced(function* (
     const next = nextStage(current, opening, withCracker);
 
     if (next === current) return current;
+
+    // A stage held, such as a card's envelope before its day, stays put and
+    // says so instead
+    if (options.hold?.(current) === true) {
+      options.onHeld?.(current);
+
+      return current;
+    }
 
     const from = current;
 
@@ -368,6 +384,14 @@ export const mountCard = Effect.fnUntraced(function* (
 
   yield* Effect.promise(() =>
     scene.renderer.setAnimationLoop((now) => {
+      // The band stays round the envelope while it's held shut, and goes
+      // once it's let open
+      if (stage.band !== undefined) {
+        stage.band.visible =
+          order.indexOf(current) <= order.indexOf("sealed") &&
+          options.hold?.("sealed") === true;
+      }
+
       stage.turn.rotation.y += (aim.y - stage.turn.rotation.y) * 0.12;
       stage.turn.rotation.x += (aim.x - stage.turn.rotation.x) * 0.12;
 

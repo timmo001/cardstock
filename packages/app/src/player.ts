@@ -177,7 +177,41 @@ export const playCard = Effect.fnUntraced(function* (
     "Read the message",
   );
 
-  const actions = h("div", { class: "player-actions" }, back, read);
+  // A card for a day comes wrapped till then, by this device's clock, which
+  // anyone can change: so it's never locked, only a tap further away
+  const today = new Date();
+
+  const localDay = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  const beforeDay = card.on !== undefined && localDay < card.on;
+  let openedEarly = false;
+
+  const dayName =
+    card.on === undefined
+      ? ""
+      : new Date(`${card.on}T12:00:00`).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "long",
+        });
+
+  const early = h(
+    "gw-button",
+    {
+      class: "player-early",
+      appearance: "filled",
+      variant: "neutral",
+      size: "small",
+      icon: phEnvelopeSimple,
+      hidden: !beforeDay,
+    },
+    "Open it early",
+  );
+
+  const actions = h("div", { class: "player-actions" }, back, read, early);
 
   const mute =
     sounds === undefined
@@ -206,8 +240,13 @@ export const playCard = Effect.fnUntraced(function* (
 
   /** Shows what the stage asks for: the hint, Back, and the tap mark once it settles. */
   const show = (stage: CardStage, delay: number) => {
-    hint.textContent = hintAt(stage, order, card);
+    const held = beforeDay && !openedEarly && stage === "sealed";
+
+    hint.textContent = held
+      ? `It's for ${dayName}, so it's wrapped till then`
+      : hintAt(stage, order, card);
     back.toggleAttribute("hidden", stage === first);
+    early.toggleAttribute("hidden", !held);
 
     const onBook = isBook && stage === "open";
 
@@ -225,6 +264,11 @@ export const playCard = Effect.fnUntraced(function* (
 
   const view = yield* mountCard(canvas, card, {
     images: options.images,
+    wrapped: beforeDay,
+    hold: (stage) => beforeDay && !openedEarly && stage === "sealed",
+    onHeld: () => {
+      hint.textContent = `It's for ${dayName}. Open it early, or keep it till then`;
+    },
     onPlay: (event) => {
       if (event.kind === "note") sounds?.playNext();
       else sounds?.wind(event.beats);
@@ -284,6 +328,12 @@ export const playCard = Effect.fnUntraced(function* (
   });
 
   read.addEventListener("click", () => {
+    view.advance();
+  });
+
+  early.addEventListener("click", () => {
+    openedEarly = true;
+    early.setAttribute("hidden", "");
     view.advance();
   });
 

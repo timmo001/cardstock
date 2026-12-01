@@ -78,6 +78,8 @@ export interface Stage {
   readonly cover: Mesh;
   /** The videos on the card's faces, if it has any. */
   readonly videos: readonly VideoTexture[];
+  /** The paper band round the envelope with its day on it, for a card wrapped till then. */
+  readonly band: Mesh | undefined;
   readonly dispose: () => void;
 }
 
@@ -249,12 +251,58 @@ const paintPocket = (
   return face;
 };
 
+const monthNames = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** The band's printing: the inside's stock with the day in foil across it. */
+const paintBand = (
+  colours: Colours,
+  font: string,
+  on: string,
+  proportion: number,
+) => {
+  const face = blankFace(1024, Math.round(1024 * proportion));
+  const { width, height } = face;
+  const [, month, day] = on.split("-");
+
+  face.colour.fillStyle = colours.inside;
+  face.colour.fillRect(0, 0, width, height);
+
+  foiled(face, colours.foil, (paint) => {
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+    paint.font = `italic 500 ${height * 0.36}px ${font}`;
+    paint.fillText(
+      `Not before ${Number(day)} ${monthNames[Number(month) - 1] ?? ""}`,
+      width / 2,
+      height / 2,
+    );
+    paint.fillRect(0, height * 0.1, width, height * 0.025);
+    paint.fillRect(0, height * 0.875, width, height * 0.025);
+  });
+
+  return face;
+};
+
 export const buildStage = (
   design: Design,
   colours: Colours,
   faces: PaintedFaces,
   card: Dimensions,
   on?: string,
+  wrapped = false,
 ): Stage => {
   const envelope = envelopeFor(card);
   const { left, right, top, bottom } = edges(envelope);
@@ -478,6 +526,32 @@ export const buildStage = (
   flapHinge.rotation.x = Math.PI;
   envelopeGroup.add(back, ...sides, bottomFlap, flapHinge);
 
+  // Until its day, a paper band runs round the envelope below the flap's
+  // point with the day printed on it, over everything else
+  const bandHeight = envelope.height * 0.11;
+
+  const band =
+    on === undefined || !wrapped
+      ? undefined
+      : new Mesh(
+          new PlaneGeometry(envelope.width + 0.01, bandHeight),
+          painted(
+            paintBand(
+              colours,
+              design.fonts.display,
+              on,
+              bandHeight / (envelope.width + 0.01),
+            ),
+          ),
+        );
+
+  if (band !== undefined) {
+    geometries.push(band.geometry);
+    band.position.set(0, -envelope.height * 0.12, flapDepth.closed + 0.008);
+    band.castShadow = true;
+    envelopeGroup.add(band);
+  }
+
   // Sealed: the card sits in the pocket, a little below the envelope's top
   turn.position.y = -0.05;
   tilt.add(turn);
@@ -494,6 +568,7 @@ export const buildStage = (
     hinge,
     cover,
     videos: textures.filter((map) => map instanceof VideoTexture),
+    band,
     dispose: () => {
       for (const geometry of geometries) geometry.dispose();
 

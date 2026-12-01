@@ -31,6 +31,7 @@ import {
   readNotes,
   sealText,
   shuffleCard,
+  stripsOf,
   templates,
   tones,
   type Tune,
@@ -366,6 +367,24 @@ describe("tunes", () => {
     );
     expect(beatsOf(chords)).toBeCloseTo(beatsOf(notes), 1);
     await run(makeCard({ ...spec, tune: heldBack.success }));
+  });
+
+  test("a tune cut into strips plays back whole in order", () => {
+    const tune = tuneLibrary[0]?.tune;
+
+    if (tune === undefined) throw new Error("The library has no tunes");
+
+    const strips = stripsOf(tune, 4);
+
+    expect(strips.length).toBe(4);
+    expect(strips.map((strip) => strip.notes).join(" ")).toBe(tune.notes);
+
+    // Each strip about a quarter of the tune
+    const whole = beatsOf(readNotes(tune.notes));
+
+    for (const strip of strips) {
+      expect(beatsOf(readNotes(strip.notes))).toBeLessThan(whole * 0.45);
+    }
   });
 
   test("an advent calendar's last door opens the day before its day", () => {

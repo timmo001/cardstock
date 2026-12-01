@@ -228,6 +228,16 @@ export const Card = Schema.Struct({
       Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
     ).check(Schema.isMinLength(1), Schema.isMaxLength(5)),
   ),
+  /**
+   * Out of Order: the card's tune cut into a strip for each line, three to
+   * six, laid out of order to put back together by ear. Each strip carries
+   * its line on its back, read in order once the tune's whole again.
+   */
+  strips: Schema.optionalKey(
+    Schema.Array(
+      Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
+    ).check(Schema.isMinLength(3), Schema.isMaxLength(6)),
+  ),
   /** The card's size: portrait, landscape, square or tall; `portrait` without it. */
   size: Schema.optionalKey(CardSize),
   /**
@@ -373,6 +383,14 @@ export const Card = Schema.Struct({
   Schema.makeFilter((card) =>
     card.play !== undefined && card.tune === undefined
       ? { path: ["play"], issue: "Playing it needs a tune to play" }
+      : undefined,
+  ),
+  Schema.makeFilter((card) =>
+    card.strips !== undefined && card.tune === undefined
+      ? {
+          path: ["strips"],
+          issue: "Out of Order needs a tune to cut into strips",
+        }
       : undefined,
   ),
   Schema.makeFilter((card) =>

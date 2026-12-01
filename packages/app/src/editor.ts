@@ -479,6 +479,8 @@ interface Fields {
   readonly advent: string;
   /** Pass the parcel's layers, a line each, or empty for none. */
   readonly parcel: string;
+  /** Out of Order's strips, a line each, or empty for none. */
+  readonly strips: string;
 }
 
 const fieldNames = [
@@ -499,6 +501,7 @@ const fieldNames = [
   "light",
   "advent",
   "parcel",
+  "strips",
 ] as const satisfies ReadonlyArray<keyof Fields>;
 
 const field = (name: keyof Fields) => {
@@ -534,6 +537,7 @@ const readFields = (): Fields => {
     light: value("light"),
     advent: value("advent"),
     parcel: value("parcel"),
+    strips: value("strips"),
     footnote: footnoteSwitch()?.checked === true ? "on" : "",
   };
 };
@@ -597,6 +601,7 @@ const fieldsOf = (card: Card): Fields => ({
   light: card.light ?? "",
   advent: (card.advent ?? []).join("\n"),
   parcel: (card.parcel ?? []).join("\n"),
+  strips: (card.strips ?? []).join("\n"),
 });
 
 const toCard = Schema.decodeUnknownOption(Card);
@@ -718,7 +723,7 @@ const cardOf = (fields: Fields, occasion?: string) => {
           ),
         };
 
-  const tuned =
+  const played =
     music !== undefined
       ? { ...pictured, music: music.id }
       : tune === undefined
@@ -726,6 +731,18 @@ const cardOf = (fields: Fields, occasion?: string) => {
         : play === undefined
           ? { ...pictured, tune }
           : { ...pictured, tune, play };
+
+  // Out of Order cuts the tune into strips, so only with a tune, three to six
+  const strips = fields.strips
+    .split("\n")
+    .map((line) => line.trim().slice(0, 80))
+    .filter((line) => line !== "")
+    .slice(0, 6);
+
+  const tuned =
+    tune === undefined || music !== undefined || strips.length < 3
+      ? played
+      : { ...played, strips };
 
   // Music that starts as the card opens is how a card without the choice plays
   const scored =
@@ -2155,6 +2172,7 @@ const program = async () => {
     light: "",
     advent: "",
     parcel: "",
+    strips: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,

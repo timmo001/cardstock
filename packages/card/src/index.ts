@@ -33,4 +33,6 @@ export * from "./tunes/make.ts";
 
 export * from "./tunes/notes.ts";
 
+export * from "./tunes/strips.ts";
+
 export * from "./whole-link.ts";

@@ -25,6 +25,7 @@ import { slideDelay, type SoundBoard } from "@timmo001/cardstock-card/sounds";
 import { h } from "@timmo001/groundwork-ui";
 import { Effect } from "effect";
 import { adventCalendar } from "./advent.ts";
+import { stripsGame } from "./strips.ts";
 import {
   phArrowClockwise,
   phArrowCounterClockwise,
@@ -290,6 +291,19 @@ export const playCard = Effect.fnUntraced(function* (
       ? stage === "open" || stage === "full"
       : stage === "open" && (opening === "card" || opening === "grow");
 
+  // Out of Order lies over the envelope till it's solved or skipped, unless
+  // the card's shown past its envelope already
+  const game =
+    options.at === undefined
+      ? stripsGame(
+          card,
+          () => sounds === undefined || sounds.muted(),
+          () => {
+            game?.setAttribute("hidden", "");
+          },
+        )
+      : undefined;
+
   // A game is never in the way of the card: this skips it from the start
   const skip = h(
     "gw-button",
@@ -335,6 +349,7 @@ export const playCard = Effect.fnUntraced(function* (
       : undefined,
     mute,
     calendar,
+    game,
   );
 
   box.append(layer);

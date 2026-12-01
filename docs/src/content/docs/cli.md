@@ -127,6 +127,17 @@ one.
 "parcel": ["Nearly there. Keep going.", "Not this one either.", "Last layer. Merry Christmas!"]
 ```
 
+With a `tune`, a `strips` list of three to six lines plays Out of Order. The
+tune is cut into a strip of paper for each line, printed with its notes, and
+laid over the envelope out of order. A tap on a strip plays its bit of the
+tune and picks it up, and a tap on another swaps them. Once they're in order
+the whole tune plays and each strip turns over to show its line, so the lines
+read on from one to the next. **Skip the game** is there from the start.
+
+```json
+"strips": ["Dashing through", "the snow, to say", "Merry Christmas,", "from all of us."]
+```
+
 With a `popUp`, a `hidden` list tucks up to three small paper things behind
 it: a `heart`, `star`, `key`, `bird`, `ring` or `letter`, each with an
 optional `note` of up to 80 characters. They stay out of sight till the

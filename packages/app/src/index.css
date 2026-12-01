@@ -259,6 +259,138 @@ body.viewing gw-page {
   }
 }
 
+/* Out of Order over the envelope: strips of the card's inside paper in a row,
+   each printed with its notes in the pen, lifted when picked up, and turned
+   over to their lines once they're in order */
+.strips {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gw-space-3);
+  align-items: center;
+  width: min(36rem, calc(100% - var(--gw-space-6, 32px)));
+  max-height: calc(100% - 8rem);
+  padding: var(--gw-space-5, 24px);
+  overflow: auto;
+  color: var(--strips-ink);
+  pointer-events: auto;
+  background: var(--strips-ground);
+  border-radius: var(--gw-radius-sm, 4px);
+  outline: 1px solid color-mix(in srgb, var(--strips-foil) 70%, transparent);
+  outline-offset: -0.5rem;
+  box-shadow: var(--gw-shadow-l, 0 12px 32px rgb(0 0 0 / 0.35));
+  translate: -50% -55%;
+}
+
+.strips[hidden] {
+  display: none;
+}
+
+.strips-title {
+  margin: 0;
+  font-family: var(--strips-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.strips-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  gap: var(--gw-space-2);
+  width: 100%;
+  perspective: 40rem;
+}
+
+.strips-strip {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1.3;
+  padding: 0;
+  font: inherit;
+  color: var(--strips-pen);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  transition: translate 200ms ease;
+  transform-style: preserve-3d;
+}
+
+.strips-strip[data-picked] {
+  translate: 0 -0.5rem;
+}
+
+.strips-face,
+.strips-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--gw-space-2);
+  background: var(--strips-paper);
+  border: 1px solid color-mix(in srgb, var(--strips-foil) 50%, transparent);
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  backface-visibility: hidden;
+  transition: rotate 600ms cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.strips-strip[data-picked] .strips-face {
+  border-color: var(--strips-foil);
+  box-shadow:
+    0 0 0 2px var(--strips-foil),
+    0 8px 16px rgb(0 0 0 / 0.3);
+}
+
+.strips-back {
+  font-family: var(--strips-hand);
+  font-size: 1rem;
+  line-height: 1.2;
+  text-align: center;
+  rotate: y 180deg;
+}
+
+.strips-strip[data-turned] .strips-face {
+  rotate: y -180deg;
+}
+
+.strips-strip[data-turned] .strips-back {
+  rotate: y 0deg;
+}
+
+.strips-stave {
+  width: 100%;
+  fill: var(--strips-pen);
+  stroke: color-mix(in srgb, var(--strips-pen) 35%, transparent);
+  stroke-width: 0.6;
+}
+
+.strips-strip:focus-visible {
+  outline: 2px solid var(--strips-foil);
+  outline-offset: 2px;
+}
+
+.strips-caption {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: var(--gw-font-size-s, 0.875rem);
+  text-align: center;
+}
+
+.strips-actions {
+  display: flex;
+  gap: var(--gw-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strips-face,
+  .strips-back,
+  .strips-strip {
+    transition: none;
+  }
+}
+
 /* Over a picture or video behind the card, the hint reads in light ink */
 .player[data-backdrop] .player-hint {
   color: rgb(255 255 255 / 0.85);

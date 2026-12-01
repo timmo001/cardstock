@@ -340,6 +340,62 @@
                         the card plays itself, make one up, or use a track.
                       </p>
                       <div class="card-rows" role="list"></div>
+                      <div class="card-music-settings" hidden>
+                        <gw-setting-row
+                          class="card-tune-setting"
+                          heading="Tune"
+                          description="One of ours, or make one up in a mood"
+                        >
+                          <gw-select
+                            class="card-tune"
+                            label="Tune"
+                            label-hidden
+                          ></gw-select>
+                        </gw-setting-row>
+                        <gw-setting-row
+                          class="card-tune-setting"
+                          heading="Played on"
+                        >
+                          <gw-select
+                            class="card-instrument"
+                            label="Played on"
+                            label-hidden
+                          ></gw-select>
+                        </gw-setting-row>
+                        <gw-setting-row
+                          class="card-tune-setting"
+                          heading="Who plays it"
+                          description="The card, or whoever opens it, by hand"
+                        >
+                          <gw-select
+                            class="card-play"
+                            label="Who plays it"
+                            label-hidden
+                          ></gw-select>
+                        </gw-setting-row>
+                        <gw-setting-row
+                          class="card-starts-setting"
+                          heading="Starts"
+                          description="Never while it's in the envelope"
+                        >
+                          <gw-segmented
+                            class="card-starts"
+                            label="Starts"
+                          ></gw-segmented>
+                        </gw-setting-row>
+                        <gw-setting-row
+                          class="card-tune-setting"
+                          heading="Your own tune"
+                          description="Written in ABC, pasted or by its file's address"
+                        >
+                          <gw-button
+                            class="card-import-abc"
+                            appearance="outlined"
+                            size="small"
+                            >Import</gw-button
+                          >
+                        </gw-setting-row>
+                      </div>
                     </div>
                     <gw-setting-row
                       heading="Links on the back"

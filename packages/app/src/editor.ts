@@ -702,9 +702,12 @@ const stageNames = {
 const showStages = (own: readonly CardStage[]) => {
   if (!(stagePicker instanceof GwSegmented)) return;
 
+  // A cracker comes in place of the envelope
+  const cracked = readFields().opening === "cracker";
+
   stagePicker.options = own.map((stage) => ({
     value: stage,
-    label: stageNames[stage],
+    label: cracked && stage === "sealed" ? "Cracker" : stageNames[stage],
   }));
 
   showStage();
@@ -1071,12 +1074,8 @@ const singleRow = (list: "background" | "music", media: Media) =>
       : laidItems().some((item) => item.media.id === media.id)
         ? "Behind the card, as on the card"
         : "Filling the page behind the card",
-    list === "music"
-      ? [...startItems(), ...changeItems("music")]
-      : changeItems("background"),
+    changeItems(list),
     (value, menu) => {
-      if (chooseStart(value)) return;
-
       if (value === "change") {
         askAddress({ list }, menu);
 
@@ -1111,14 +1110,6 @@ const tuneItems = (playing: Tune | undefined): readonly MenuItem[] => [
   })),
 ];
 
-const instrumentItems = (playing: Tune): readonly MenuItem[] =>
-  instrumentIds.map((id): MenuItem => ({
-    value: `instrument:${id}`,
-    label: instrumentNames[id],
-    checked: playing.instrument === id,
-    group: "Played on",
-  }));
-
 const playNames = {
   baubles: "Tap the baubles",
   crank: "Turn a music box",
@@ -1135,54 +1126,91 @@ const playDescriptions = {
   crank: "A music box inside the card, as fast as its handle turns",
 } satisfies { readonly [Play in PlayIdValue]: string };
 
-/** When music that plays by itself starts: as the card opens, or once it's out. */
-const startItems = (): readonly MenuItem[] =>
-  play === undefined
-    ? [
-        {
-          value: "starts:open",
-          label: "When it opens",
-          checked: !startsOut,
-          group: "Starts",
-        },
-        {
-          value: "starts:out",
-          label: "Once it's out of the envelope",
-          description: "Over the closed card's front; never in the envelope",
-          checked: startsOut,
-          group: "Starts",
-        },
-      ]
-    : [];
+// The music's settings, under its row: the tune and the mood to make one up
+// in, what it's played on, who plays it, and when it starts
+const musicSettings = page?.querySelector(".card-music-settings");
+const tunePicker = musicSettings?.querySelector(".card-tune");
+const instrumentPicker = musicSettings?.querySelector(".card-instrument");
+const playPicker = musicSettings?.querySelector(".card-play");
+const startsPicker = musicSettings?.querySelector(".card-starts");
+const importAbcButton = musicSettings?.querySelector(".card-import-abc");
 
-/** Sets when the music starts, from a menu's value; `false` when it isn't one. */
-const chooseStart = (value: string) => {
-  if (value !== "starts:open" && value !== "starts:out") return false;
+/** The tune picker's value for a tune not in the library. */
+const ownTune = "own";
 
-  startsOut = value === "starts:out";
-  showLists();
-  changed();
+/** Shows the music's settings for what's playing: all of them for a tune, when it starts for a track. */
+const showMusicSettings = () => {
+  if (!(musicSettings instanceof HTMLElement)) return;
 
-  return true;
+  musicSettings.toggleAttribute(
+    "hidden",
+    tune === undefined && music === undefined,
+  );
+
+  for (const row of musicSettings.querySelectorAll(".card-tune-setting")) {
+    row.toggleAttribute("hidden", tune === undefined);
+  }
+
+  // A tune played by hand starts as it's played
+  musicSettings
+    .querySelector(".card-starts-setting")
+    ?.toggleAttribute("hidden", tune !== undefined && play !== undefined);
+
+  if (tunePicker instanceof GwSelect) {
+    const known = tune === undefined ? undefined : libraryTuneOf(tune);
+
+    tunePicker.options = [
+      ...(tune !== undefined && known === undefined
+        ? [{ value: ownTune, label: tuneName(tune), group: "Playing" }]
+        : []),
+      ...tuneLibrary.map((each) => ({
+        value: `tune:${each.id}`,
+        label: each.name,
+        group: "Tunes",
+      })),
+      ...moods.map((mood) => ({
+        value: `make:${mood}`,
+        label: moodNames[mood],
+        icon: phSparkle,
+        description: "Makes up a new tune",
+        group: "Make one up",
+      })),
+    ];
+    tunePicker.value = known === undefined ? ownTune : `tune:${known.id}`;
+  }
+
+  if (instrumentPicker instanceof GwSelect) {
+    instrumentPicker.options = instrumentIds.map((id) => ({
+      value: id,
+      label: instrumentNames[id],
+    }));
+    instrumentPicker.value = tune?.instrument ?? "";
+  }
+
+  if (playPicker instanceof GwSelect) {
+    playPicker.options = [
+      {
+        value: "itself",
+        label: "The card, by itself",
+        description: "Round and round once it's started",
+      },
+      ...playIds.map((id) => ({
+        value: id,
+        label: playNames[id],
+        description: playDescriptions[id],
+      })),
+    ];
+    playPicker.value = play ?? "itself";
+  }
+
+  if (startsPicker instanceof GwSegmented) {
+    startsPicker.options = [
+      { value: "open", label: "When it opens" },
+      { value: "out", label: "Once it's out" },
+    ];
+    startsPicker.value = startsOut ? "out" : "open";
+  }
 };
-
-/** How the tune plays: by itself, or by hand on the baubles or a music box. */
-const playItems = (): readonly MenuItem[] => [
-  {
-    value: "mode:itself",
-    label: "By itself",
-    description: "Once the card is open, round and round",
-    checked: play === undefined,
-    group: "Plays",
-  },
-  ...playIds.map((id): MenuItem => ({
-    value: `mode:${id}`,
-    label: playNames[id],
-    description: playDescriptions[id],
-    checked: play === id,
-    group: "Plays",
-  })),
-];
 
 /** A tune that suits the card: its occasion's, its design's, or the first. */
 const suitingTune = () => {
@@ -1312,27 +1340,13 @@ const tuneRow = (playing: Tune) => {
       play === undefined ? "once the card is open" : playWhere[play]
     }`,
     [
-      ...tuneItems(playing),
-      ...instrumentItems(playing),
-      ...playItems(),
-      ...startItems(),
-      importItem,
       {
         value: "remove",
         label: "Remove the tune",
         icon: phTrash,
-        separator: true,
       },
     ],
-    (value, menu) => {
-      if (chooseTune(value) || chooseStart(value)) return;
-
-      if (value === "abc") {
-        askAbc(menu);
-
-        return;
-      }
-
+    (value) => {
       if (value === "remove") {
         tune = undefined;
         play = undefined;
@@ -1371,6 +1385,8 @@ const showLists = () => {
     // The background and music take one file, so Add goes once there's one
     add?.toggleAttribute("hidden", !isPictureList(list) && made.length > 0);
   }
+
+  showMusicSettings();
 
   if (backgroundAdd instanceof GwMenuButton) {
     const shared = new Map(
@@ -1794,6 +1810,34 @@ const program = async () => {
     }
 
     if (isText(value)) chooseTune(value);
+  });
+
+  // The music's settings change what's playing as they're picked
+  tunePicker?.addEventListener("change", () => {
+    if (tunePicker instanceof GwSelect && tunePicker.value !== ownTune) {
+      chooseTune(tunePicker.value);
+    }
+  });
+
+  instrumentPicker?.addEventListener("change", () => {
+    if (instrumentPicker instanceof GwSelect) {
+      chooseTune(`instrument:${instrumentPicker.value}`);
+    }
+  });
+
+  playPicker?.addEventListener("change", () => {
+    if (playPicker instanceof GwSelect) chooseTune(`mode:${playPicker.value}`);
+  });
+
+  startsPicker?.addEventListener("change", () => {
+    if (!(startsPicker instanceof GwSegmented)) return;
+
+    startsOut = startsPicker.value === "out";
+    changed();
+  });
+
+  importAbcButton?.addEventListener("click", () => {
+    askAbc(importAbcButton);
   });
 
   abcUse?.addEventListener("click", () => {

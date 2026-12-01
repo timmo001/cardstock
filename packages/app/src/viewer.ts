@@ -19,6 +19,7 @@ import {
   showBackdrop,
 } from "@timmo001/cardstock-card/render";
 import { soundBoard } from "@timmo001/cardstock-card/sounds";
+import { fadeIn } from "@timmo001/groundwork-ui";
 import { Effect, Exit, Option, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { cardMusic } from "./card-store.ts";
@@ -97,8 +98,11 @@ const program = Effect.gen(function* () {
       Effect.map((exit) => (Exit.isSuccess(exit) ? exit.value : undefined)),
     );
 
-    loading?.setAttribute("hidden", "");
     yield* playCard(page, canvas, card, { images, sounds });
+
+    // The card fades in where its envelope's skeleton stood
+    loading?.setAttribute("hidden", "");
+    fadeIn(canvas);
 
     const backdrop = backdropOf(card, images);
 

@@ -1,9 +1,9 @@
 /**
- * The Cards page at `/`: every card made on this device, the most recently
+ * The My cards page at `/cards`: every card made on this device, the most recently
  * changed first, each opening in the editor, and New card. The list lives in
  * this browser alone; a card goes out only as its link.
  */
-import { animateLayout, h } from "@timmo001/groundwork-ui";
+import { fadeIn, h } from "@timmo001/groundwork-ui";
 import { Effect } from "effect";
 import { listCards } from "./card-store.ts";
 import { when } from "./dates.ts";
@@ -26,17 +26,18 @@ const cards = await Effect.runPromise(listCards);
 
 empty?.toggleAttribute("hidden", cards.length > 0);
 
-if (list !== null && list !== undefined) {
-  await animateLayout(list, () => {
-    list.replaceChildren(
-      ...cards.map((stored) =>
-        h("gw-card", {
-          role: "listitem",
-          href: `cards/${stored.id}`,
-          heading: stored.card.occasion,
-          description: `Changed ${when(stored.updatedAt)}`,
-        }),
-      ),
-    );
-  });
+// The cards take the place of the skeletons standing in for them, fading in
+if (list instanceof HTMLElement) {
+  list.replaceChildren(
+    ...cards.map((stored) =>
+      h("gw-card", {
+        role: "listitem",
+        href: `cards/${stored.id}`,
+        heading: stored.card.occasion,
+        description: `Changed ${when(stored.updatedAt)}`,
+      }),
+    ),
+  );
+  list.removeAttribute("aria-busy");
+  fadeIn(list);
 }

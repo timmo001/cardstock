@@ -77,6 +77,7 @@ import {
 import { type SoundBoard, soundBoard } from "@timmo001/cardstock-card/sounds";
 import {
   DirtyState,
+  fadeIn,
   GwButton,
   GwCopy,
   GwDialog,
@@ -122,7 +123,11 @@ const header = page?.querySelector("gw-page-header");
 const problem = page?.querySelector(".card-problem");
 const missing = page?.querySelector(".card-missing");
 const editor = page?.querySelector(".card-editor");
-const stageBox = page?.querySelector(".card-stage");
+const loadingBox = page?.querySelector(".card-loading");
+
+// The editor's own stage, not the one its skeleton stands in with
+const stageBox = editor?.querySelector(".card-stage");
+
 const hintBox = page?.querySelector(".card-hint");
 const stagePicker = page?.querySelector(".card-view");
 const form = page?.querySelector("form.card-form");
@@ -598,6 +603,7 @@ const showProblem = (message: string | undefined) => {
 };
 
 const showMissing = (heading: string) => {
+  loadingBox?.setAttribute("hidden", "");
   editor?.setAttribute("hidden", "");
   deleteButton?.setAttribute("hidden", "");
   missing?.setAttribute("heading", heading);
@@ -753,9 +759,22 @@ const showPageBackground = (box: HTMLElement, picture: Picture | undefined) => {
       : { picture, remove: showBackdrop(box, picture) };
 };
 
-/** Shows the ring on the preview while a repaint's coming, or takes it away. */
+/**
+ * Shows the ring on the preview while a repaint's coming, or takes it away.
+ * Until the first preview has drawn, the card's skeleton stands in instead.
+ */
 const showBusy = (busy: boolean) => {
-  stageBox?.querySelector(".card-stage-busy")?.toggleAttribute("hidden", !busy);
+  const waitingForFirst =
+    stageBox?.querySelector(".card-stage-skeleton") !== null;
+
+  stageBox
+    ?.querySelector(".card-stage-busy")
+    ?.toggleAttribute("hidden", !busy || waitingForFirst);
+};
+
+/** Takes away the card standing in on the stage, once there's a preview or none to draw. */
+const doneWaiting = () => {
+  stageBox?.querySelector(".card-stage-skeleton")?.remove();
 };
 
 const preview = async (card: Card) => {
@@ -799,6 +818,7 @@ const preview = async (card: Card) => {
 
     if (Exit.isFailure(mounted) && mine === generation) {
       stageBox.dataset["failed"] = "";
+      doneWaiting();
       showBusy(false);
     }
 
@@ -806,7 +826,12 @@ const preview = async (card: Card) => {
   }
 
   delete stageBox.dataset["failed"];
+  doneWaiting();
   showBusy(false);
+
+  // The first preview fades in where its skeleton stood; repaints land
+  // straight over the last one, so they never blink
+  if (shown === undefined) fadeIn(canvas);
 
   // A stage this opening doesn't pass through gives way to its first
   wanted = mounted.value.stage();
@@ -1847,11 +1872,17 @@ const program = async () => {
   };
 
   showSaved();
+
+  // The editor takes the place of its skeleton, fading in
+  loadingBox?.setAttribute("hidden", "");
   editor?.removeAttribute("hidden");
+
+  if (editor instanceof HTMLElement) fadeIn(editor);
 
   const first = cardOf(start, "Card");
 
   if (Option.isSome(first)) void preview(first.value);
+  else doneWaiting();
 
   changed = () => {
     dirty.update(current());
@@ -1957,7 +1988,13 @@ const program = async () => {
       abcPopover.close("used");
     });
 
-    if (abcUse instanceof GwButton) void abcUse.waitFor(using);
+    // Importing twice would add it twice, so the button takes no more presses
+    if (abcUse instanceof GwButton) {
+      abcUse.loading = true;
+      void using.finally(() => {
+        abcUse.loading = false;
+      });
+    }
   });
 
   webUse?.addEventListener("click", () => {
@@ -1985,7 +2022,13 @@ const program = async () => {
       changed();
     });
 
-    if (webUse instanceof GwButton) void webUse.waitFor(using);
+    // Reading it twice would add it twice, so the button takes no more presses
+    if (webUse instanceof GwButton) {
+      webUse.loading = true;
+      void using.finally(() => {
+        webUse.loading = false;
+      });
+    }
   });
 
   // Shuffle keeps what's personal: the occasion typed, who it's to and from
@@ -2088,9 +2131,13 @@ const program = async () => {
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
 
-    const saving = save();
+    // Saving mustn't run twice, so Save turns while it saves and takes no
+    // more presses
+    if (saveButton instanceof GwButton) saveButton.loading = true;
 
-    if (saveButton instanceof GwButton) void saveButton.waitFor(saving);
+    void save().finally(() => {
+      if (saveButton instanceof GwButton) saveButton.loading = false;
+    });
   });
 
   deleteButton?.addEventListener("click", () => {
@@ -2106,8 +2153,13 @@ const program = async () => {
       return;
     }
 
+    // Delete turns until the card's gone and the page moves to My cards
+    if (deleteButton instanceof GwButton) deleteButton.loading = true;
+
     void Effect.runPromiseExit(deleteCard(cardId)).then((deleted) => {
       if (Exit.isFailure(deleted)) {
+        if (deleteButton instanceof GwButton) deleteButton.loading = false;
+
         showProblem("Couldn't delete the card. Try again.");
 
         return;
@@ -2131,8 +2183,13 @@ const program = async () => {
       return;
     }
 
+    // Sealing the card turns the button, which takes no more presses meanwhile
+    if (wholeButton instanceof GwButton) wholeButton.loading = true;
+
     void Effect.runPromiseExit(wholeCardUrl(card.value, location.origin)).then(
       (made) => {
+        if (wholeButton instanceof GwButton) wholeButton.loading = false;
+
         if (Exit.isFailure(made)) {
           showProblem("Couldn't put the card in a link. Try again.");
 

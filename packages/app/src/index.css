@@ -63,12 +63,25 @@ body.viewing gw-page {
   outline: none;
 }
 
-.viewer-loading {
+/* The export page's state, with a ring while the card's opening */
+.export-status {
   display: flex;
   gap: var(--gw-space-2);
   align-items: center;
   margin: 0;
   color: var(--gw-color-text-secondary);
+}
+
+/* An envelope standing in the middle until the card's drawn */
+.viewer-loading {
+  display: grid;
+  place-items: center;
+}
+
+.viewer-loading-envelope {
+  width: min(70vw, 26rem);
+  aspect-ratio: 3 / 2;
+  --gw-skeleton-radius: var(--gw-radius-sm, 4px);
 }
 
 .viewer-edit {
@@ -456,11 +469,29 @@ gw-skeleton.browse-front {
 
 /* A card: the live preview beside the fields on a wide screen, above them
    on a phone, so the card always has the most room */
-.card-editor {
+.card-editor,
+.card-loading {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
   gap: var(--gw-space-6, 24px);
   align-items: start;
+}
+
+/* The editor in skeletons: the occasion's field, then the four panels */
+.card-loading-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gw-space-3);
+}
+
+.card-loading-field {
+  height: 4.5rem;
+  margin-block-end: var(--gw-space-2);
+}
+
+.card-loading-panel {
+  height: 4rem;
+  --gw-skeleton-radius: var(--gw-radius-panel);
 }
 
 .card-preview {
@@ -500,6 +531,18 @@ gw-skeleton.browse-front {
   );
   border: var(--gw-border-width, 1px) solid var(--gw-color-border-quiet);
   border-radius: var(--gw-radius-panel);
+}
+
+/* A card standing in the middle of the stage until the first preview
+   draws */
+.card-stage-skeleton {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 62%;
+  aspect-ratio: 5 / 7;
+  translate: -50% -50%;
+  --gw-skeleton-radius: 2px;
 }
 
 /* A ring in the corner while a repaint's on its way; the last one stays
@@ -727,7 +770,8 @@ gw-skeleton.browse-front {
 
 /* A phone on its side: smaller gaps, so the preview has the room */
 @media (orientation: landscape) and (height < 500px) {
-  .card-editor {
+  .card-editor,
+  .card-loading {
     gap: var(--gw-space-3);
   }
 
@@ -741,7 +785,8 @@ gw-skeleton.browse-front {
 }
 
 @media (width < 50rem) {
-  .card-editor {
+  .card-editor,
+  .card-loading {
     grid-template-columns: minmax(0, 1fr);
   }
 

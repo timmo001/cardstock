@@ -67,7 +67,17 @@
             >New card</gw-button
           >
         </gw-page-header>
-        <gw-grid class="cards-list" role="list" aria-label="Cards"></gw-grid>
+        <!-- Cards standing in for yours until they're read -->
+        <gw-grid
+          class="cards-list"
+          role="list"
+          aria-label="Cards"
+          aria-busy="true"
+        >
+          <gw-card loading lines="1"></gw-card>
+          <gw-card loading lines="1"></gw-card>
+          <gw-card loading lines="1"></gw-card>
+        </gw-grid>
         <gw-empty-state class="cards-empty" heading="No cards yet" hidden>
           Make one here, or open a card's link and edit a copy.
         </gw-empty-state>
@@ -173,9 +183,32 @@
           >
         </gw-page-header>
         <gw-alert class="card-problem" tone="danger" hidden></gw-alert>
+        <!-- The editor's layout in skeletons, until the card and its
+             pictures are ready -->
+        <div class="card-loading" aria-busy="true">
+          <div class="card-preview">
+            <div class="card-stage">
+              <gw-skeleton class="card-stage-skeleton"></gw-skeleton>
+            </div>
+            <gw-skeleton-text
+              style="--gw-skeleton-width: 15rem"
+            ></gw-skeleton-text>
+          </div>
+          <div class="card-loading-fields">
+            <gw-skeleton class="card-loading-field"></gw-skeleton>
+            <gw-skeleton class="card-loading-panel"></gw-skeleton>
+            <gw-skeleton class="card-loading-panel"></gw-skeleton>
+            <gw-skeleton class="card-loading-panel"></gw-skeleton>
+            <gw-skeleton class="card-loading-panel"></gw-skeleton>
+          </div>
+        </div>
         <div class="card-editor" hidden>
           <div class="card-preview">
             <div class="card-stage">
+              <!-- A card standing in until the first preview draws; after
+                   that, a repaint keeps the last one in view with a ring in
+                   the corner -->
+              <gw-skeleton class="card-stage-skeleton"></gw-skeleton>
               <gw-spinner
                 class="card-stage-busy"
                 label="Updating the preview"
@@ -548,7 +581,10 @@
       <!-- Saving a card for `cardstock export`, at /export#<the card's link> -->
       <gw-stack class="export" hidden>
         <gw-page-header heading="Export"></gw-page-header>
-        <p class="export-status">Opening the card…</p>
+        <p class="export-status" aria-live="polite">
+          <gw-spinner label="Opening the card"></gw-spinner>
+          <span class="export-status-text">Opening the card…</span>
+        </p>
       </gw-stack>
       <!-- Settings, at /settings -->
       <gw-stack class="settings" hidden>
@@ -558,8 +594,10 @@
         ></gw-page-header>
         <gw-section heading="Sound" level="2">
           <gw-setting-row
+            class="settings-sound-row"
             heading="Card sounds"
             description="The paper, the envelope and any music when a card opens here."
+            loading
           >
             <gw-switch
               class="settings-sound"
@@ -579,10 +617,15 @@
       ></canvas>
       <!-- The player adds the hint, the tap mark, Back and Sound once the
            card opens -->
-      <p class="viewer-loading" aria-live="polite">
-        <gw-spinner label="Opening your card"></gw-spinner>
-        Opening your card…
-      </p>
+      <!-- An envelope standing in until the card's opened and drawn -->
+      <div
+        class="viewer-loading"
+        role="progressbar"
+        aria-label="Opening your card"
+        aria-busy="true"
+      >
+        <gw-skeleton class="viewer-loading-envelope"></gw-skeleton>
+      </div>
       <gw-button
         class="viewer-edit"
         appearance="plain"

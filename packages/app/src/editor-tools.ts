@@ -86,13 +86,13 @@ const SetDesign = Schema.Struct({
   opening: Schema.optionalKey(
     described(
       Schema.Literals(openings),
-      "card opens its cover; grow opens, then fills the screen; letter is a sheet from an envelope; page is shown flat; pop-up lies open as a pop-up book with its scene across the spread.",
+      "card opens its cover; grow opens, then fills the screen; letter is a sheet from an envelope; page is shown flat; pop-up lies open as a pop-up book with its scene across the spread; world opens and dives into a 3D village to look round.",
     ),
   ),
   popUp: Schema.optionalKey(
     described(
       Schema.Literals([...popUpIds, ...sceneIds, "none"]),
-      "A pop-up scene of paper that stands up from the fold as it opens (or across a pop-up book): tree, village, house, cake, arch or heart; or globe, a 3D snow globe, which always opens as a pop-up book; none takes it away.",
+      "A pop-up scene of paper that stands up from the fold as it opens (or across a pop-up book): tree, village, house, cake, arch or heart; or globe, a 3D snow globe, which always opens as a pop-up book; or winter-village, a 3D village the card opens into as a world; none takes it away.",
     ),
   ),
 });

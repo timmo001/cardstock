@@ -188,7 +188,10 @@ const reel = (
 
     // A pop-up book stays open a while, as its pieces come to life
     const hold =
-      stage === "open" && scene.opening === "pop-up" ? bookHold : holds[stage];
+      stage === "open" &&
+      (scene.opening === "pop-up" || scene.opening === "world")
+        ? bookHold
+        : holds[stage];
 
     const pause = {
       from: at(stage),

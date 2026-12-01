@@ -17,6 +17,7 @@ import {
   playIds,
   popUpIds,
   sceneIds,
+  worldIds,
 } from "./registry.ts";
 
 /** A random id: 16 bytes in base64url, as `randomId` makes. */
@@ -180,9 +181,8 @@ export const Card = Schema.Struct({
    */
   popUp: Schema.optionalKey(Schema.Literals(popUpIds)),
   /**
-   * A 3D scene, such as a snow globe, sitting on the open card on the table;
-   * a card with one always opens as a pop-up book, with it in place of the
-   * paper scene.
+   * A 3D scene: a snow globe sitting on the open card on the table, which
+   * opens it as a pop-up book, or a village the card opens into as a world.
    */
   scene: Schema.optionalKey(Schema.Literals(sceneIds)),
   front: Schema.Struct({
@@ -271,9 +271,15 @@ export const Card = Schema.Struct({
 
 export interface Card extends Schema.Schema.Type<typeof Card> {}
 
-/** How `card` opens: as a pop-up book when it has a 3D scene, or as it says. */
-export const openingOf = (card: Card): Opening =>
-  card.scene === undefined ? (card.opening ?? "card") : "pop-up";
+/**
+ * How `card` opens: into its world when its 3D scene is one, as a pop-up
+ * book when it's one that sits on the table, or as it says.
+ */
+export const openingOf = (card: Card): Opening => {
+  if (card.scene === undefined) return card.opening ?? "card";
+
+  return worldIds.some((id) => id === card.scene) ? "world" : "pop-up";
+};
 
 /**
  * What someone reuses from card to card, such as how they sign off or the

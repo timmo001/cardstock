@@ -38,11 +38,19 @@ export type CardSizeValue = (typeof cardSizes)[number];
  * How a card opens, the first the one a card without `opening` takes: as a
  * card from its envelope; as a card that then grows into a full view of its
  * message; straight from the envelope into the full view, as a letter; as
- * the full view from the start, with no card at all; or as a pop-up book,
+ * the full view from the start, with no card at all; as a pop-up book,
  * the card laid open on the table with its pop-up scene standing across the
- * spread, and the message after it.
+ * spread, and the message after it; or as a world, the card opening and
+ * the view diving through it into a 3D scene to look round.
  */
-export const openings = ["card", "grow", "letter", "page", "pop-up"] as const;
+export const openings = [
+  "card",
+  "grow",
+  "letter",
+  "page",
+  "pop-up",
+  "world",
+] as const;
 
 export type OpeningValue = (typeof openings)[number];
 
@@ -102,10 +110,16 @@ export const popUpIds = [
 export type PopUpIdValue = (typeof popUpIds)[number];
 
 /**
- * 3D scenes, modelled rather than cut from paper, that sit on the open card
- * as it lies on the table, as a pop-up book's scene does: a snow globe with a
- * village inside.
+ * 3D scenes, modelled rather than cut from paper: a snow globe with a
+ * village inside, which sits on the open card as it lies on the table, as a
+ * pop-up book's scene does; and a whole snowy village, modelled in Blender,
+ * that the card opens into as a world.
  */
-export const sceneIds = ["globe"] as const;
+export const sceneIds = ["globe", "winter-village"] as const;
+
+/** The scenes a card opens into as a world, rather than lying on the table. */
+export const worldIds = [
+  "winter-village",
+] as const satisfies readonly SceneIdValue[];
 
 export type SceneIdValue = (typeof sceneIds)[number];

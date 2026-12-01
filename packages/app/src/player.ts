@@ -57,6 +57,8 @@ const popUpHints = {
 /** What to do with a 3D scene on the open card. */
 const sceneHints = {
   globe: "Tap the glass to shake the snow, or a cottage to light it",
+  "winter-village":
+    "Tap the houses, the tree and the lamps, or drag to look round",
 } satisfies { readonly [Scene in SceneIdValue]: string };
 
 /** The hint at `stage`, for a card that might grow into its full view after it. */
@@ -64,15 +66,21 @@ const hintAt = (stage: CardStage, order: readonly CardStage[], card: Card) => {
   const shown = stage === "open" || stage === "full";
 
   // A pop-up book's message comes after it, so it says how to get there
-  if (openingOf(card) === "pop-up") {
+  const opening = openingOf(card);
+
+  if (opening === "pop-up" || opening === "world") {
     if (stage === "full")
       return "Tap the message, or off the pieces, to hide it";
 
     if (stage !== "open") return hints[stage];
 
-    return card.scene === undefined
+    // A world without its own scene opens into the village
+    const scene =
+      card.scene ?? (opening === "world" ? "winter-village" : undefined);
+
+    return scene === undefined
       ? "Tap the pieces to bring them to life, or drag to look round"
-      : sceneHints[card.scene];
+      : sceneHints[scene];
   }
 
   if (shown && card.play !== undefined) return playHints[card.play];
@@ -152,7 +160,7 @@ export const playCard = Effect.fnUntraced(function* (
 
   // On an open pop-up book, a tap that misses every piece does nothing, so
   // playing with it never loses it by accident; this is the way on
-  const isBook = opening === "pop-up";
+  const isBook = opening === "pop-up" || opening === "world";
 
   const read = h(
     "gw-button",

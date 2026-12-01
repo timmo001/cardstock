@@ -22,6 +22,7 @@ export const stagesFor = {
   letter: ["sealed", "full"],
   page: ["full"],
   "pop-up": ["sealed", "out", "open", "full"],
+  world: ["sealed", "out", "open", "full"],
 } as const satisfies {
   readonly [Opening in OpeningValue]: readonly [CardStage, ...CardStage[]];
 };
@@ -44,6 +45,8 @@ export interface TimelineTargets {
   readonly card: Movable;
   readonly hinge: Movable;
   readonly full: FullView;
+  /** How far a card that opens into a world has dived into it, from 0 to 1. */
+  readonly dive?: FullView;
 }
 
 /** The cover stops just short of flat, so the open card stands like a real one. */
@@ -60,6 +63,9 @@ export const bookTilt = 0.62;
 
 /** How long a pop-up book takes to open out on the table, in seconds. */
 const unfolding = 2.2;
+
+/** How long a card takes to dive into its world, in seconds. */
+const diving = 3.2;
 
 /**
  * The timeline for a card of `size` that opens as `opening`: the card rises
@@ -131,6 +137,29 @@ export const buildTimeline = (
       .to(cardGroup.rotation, { x: -Math.PI / 2, ...move }, "out")
       .to(tilt.rotation, { x: bookTilt, ...move }, "out")
       .to(tilt.position, { y: -0.06 * size.height, z: -0.45, ...move }, "out")
+      .addLabel("open")
+      .to(full, { progress: 1, duration: 1, ease: "power1.inOut" })
+      .addLabel("full");
+  }
+
+  // A world opens the card, then dives through it into the scene; its
+  // message comes over the scene after that
+  if (opening === "world") {
+    const turning = { duration: 1.2, ease: "power2.inOut" };
+
+    timeline
+      .to(hinge.rotation, { y: openAngle, ...turning }, "out")
+      .to(cardGroup.position, { x: size.width / 2, ...turning }, "out");
+
+    if (targets.dive !== undefined) {
+      timeline.to(targets.dive, {
+        progress: 1,
+        duration: diving,
+        ease: "power1.inOut",
+      });
+    }
+
+    return timeline
       .addLabel("open")
       .to(full, { progress: 1, duration: 1, ease: "power1.inOut" })
       .addLabel("full");

@@ -108,6 +108,21 @@ describe("timeline", () => {
     expect(targets.full.progress).toBeCloseTo(1);
   });
 
+  test("a world opens the card, dives in, then shows its message", () => {
+    const dive = { progress: 0 };
+    const targets = { ...stage(), dive };
+    const timeline = buildTimeline(targets, sizeDimensions.portrait, "world");
+
+    timeline.seek("out");
+    expect(dive.progress).toBe(0);
+    timeline.seek("open");
+    expect(targets.hinge.rotation.y).toBeCloseTo(openAngle);
+    expect(dive.progress).toBeCloseTo(1);
+    expect(targets.full.progress).toBe(0);
+    timeline.seek("full");
+    expect(targets.full.progress).toBeCloseTo(1);
+  });
+
   test("a page starts in its full view", () => {
     const targets = stage();
 

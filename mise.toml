@@ -162,6 +162,14 @@ run = [
 description = "Open Blender in the background, its MCP server starting with it"
 run = "env PATH=/usr/local/bin:/usr/bin:/bin setsid -f blender"
 
+[tasks."blender:model"]
+description = "Build a 3D model from its generator in packages/card/models, headless, with a preview render"
+usage = '''
+arg "<model>" help="The generator's name, such as village"
+arg "[preview]" help="Where to write a preview PNG" default=""
+'''
+run = 'env PATH=/usr/local/bin:/usr/bin:/bin blender -b --factory-startup --python "packages/card/models/${usage_model?}.py" -- "${usage_preview?}"'
+
 [tasks.check]
 description = "Lint, type-check, verify formatting and check the docs"
 depends = ["lint", "typecheck", "format:check", "docs:check"]

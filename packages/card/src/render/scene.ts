@@ -38,7 +38,14 @@ import { buildPopUpBook, paintGround } from "./pop-up-book.ts";
 import type { DesignIdValue, PopUpIdValue } from "../registry.ts";
 import { beatsPerTurn, buildToys, type ToyHit } from "./toys.ts";
 import { holdVideo } from "./video.ts";
+import { loadWorld } from "./world.ts";
 import { readNotes } from "../tunes/notes.ts";
+
+/**
+ * How long after a world's card starts to open it's dived all the way in, in
+ * seconds: the cover's turn and the dive, as the timeline has them.
+ */
+const worldArrives = 4.4;
 
 /**
  * What a press on the drawing found that plays or comes to life: a toy, or
@@ -109,7 +116,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   // A pop-up book's inside pages are the ground its scene stands on, and its
   // message comes after it, in the full view
-  const bookKind = card.scene ?? card.popUp ?? bookFor[card.design];
+  const bookKind =
+    card.scene === "globe" ? "globe" : (card.popUp ?? bookFor[card.design]);
 
   const look = {
     colours,
@@ -168,7 +176,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   // A pop-up scene stands on the fold, its foot low on the pages, rising as
   // the cover opens; on a full view it rises at the foot of the view instead
   const popUp =
-    card.popUp === undefined || opening === "pop-up"
+    card.popUp === undefined || opening === "pop-up" || opening === "world"
       ? undefined
       : buildPopUp(card.popUp, colours, design.paper, size);
 
@@ -209,13 +217,25 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   const camera = new PerspectiveCamera(30, 1, 0.1, 50);
   const full: FullView = { progress: 0 };
-  const timeline = buildTimeline({ ...stage, full }, size, opening);
+  const dive: FullView = { progress: 0 };
+  const timeline = buildTimeline({ ...stage, full, dive }, size, opening);
 
-  // A pop-up book's message is a popover over it, so the book stays round it
+  // A world the card opens into, its own scene loaded from its model
+  const world =
+    opening === "world"
+      ? yield* loadWorld(colours, environment.texture)
+      : undefined;
+
+  // A pop-up book's or a world's message is a note over it, so it stays in
+  // sight round it
   const sheet =
     opening === "card"
       ? undefined
-      : buildFullView(camera, build, opening === "pop-up");
+      : buildFullView(
+          camera,
+          build,
+          opening === "pop-up" || opening === "world",
+        );
 
   // The full view hangs in front of the camera, so the camera joins the scene
   stage.scene.add(camera);
@@ -251,6 +271,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       toys?.dispose();
       popUp?.dispose();
       book?.dispose();
+      world?.dispose();
       sheet?.dispose();
       environment.dispose();
       stage.dispose();
@@ -275,6 +296,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       framing.width / 2 / (slope * camera.aspect),
     );
     camera.updateProjectionMatrix();
+    world?.fit(width / height);
     sheet?.fit(width, height, pixelRatio);
   };
 
@@ -299,8 +321,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
       toys.group.visible = book === undefined || progress >= 0.6;
     }
 
-    // The message comes over the book where it lies
-    if (book !== undefined) {
+    // The message comes over the book where it lies, or the world
+    if (book !== undefined || world !== undefined) {
       sheet.show(progress);
 
       return;
@@ -384,13 +406,43 @@ export const buildCardScene = Effect.fnUntraced(function* (
       void renderer.compute(particles.step);
     }
 
+    // Diving into a world: the open card rushes past you as the village
+    // comes up from below; once it's past, only the world, the snow and the
+    // note are left
+    const into = dive.progress;
+
+    if (world === undefined || into <= 0.45) {
+      renderer.render(stage.scene, camera);
+
+      return;
+    }
+
+    stage.card.position.z = into ** 3 * distance * 1.1;
+    stage.turn.visible = into < 0.98;
+    stage.envelope.visible = false;
+    stage.backdrop.visible = false;
+    world.look(
+      seconds,
+      stage.turn.rotation.y,
+      stage.turn.rotation.x,
+      (into - 0.45) / 0.55,
+    );
+    world.tick(seconds);
+    renderer.render(world.scene, world.camera);
+    renderer.autoClear = false;
+    renderer.clearDepth();
     renderer.render(stage.scene, camera);
+    renderer.autoClear = true;
   };
 
   /** Builds every shader before the first frame, so none is drawn half made. */
-  const ready = Effect.promise(() =>
-    renderer.compileAsync(stage.scene, camera),
-  );
+  const ready = Effect.promise(async () => {
+    await renderer.compileAsync(stage.scene, camera);
+
+    if (world !== undefined) {
+      await renderer.compileAsync(world.scene, world.camera);
+    }
+  });
 
   /**
    * Holds every video on the frame `seconds` in, the background's too, so an
@@ -424,9 +476,22 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
     if (toy !== undefined) return toy;
 
-    // A pop-up book's pieces stay playable round its message's note, but
-    // not through it
-    const piece = sheet?.hit(ray) === true ? undefined : book?.hit(ray);
+    // A pop-up book's pieces, or a world's, stay playable round its
+    // message's note, but not through it
+    if (sheet?.hit(ray) === true) return undefined;
+
+    if (world !== undefined) {
+      if (dive.progress < 1) return undefined;
+
+      world.camera.updateMatrixWorld();
+      ray.setFromCamera(new Vector2(across, up), world.camera);
+
+      const spot = world.hit(ray);
+
+      return spot === undefined ? undefined : { toy: "popUp", piece: spot };
+    }
+
+    const piece = book?.hit(ray);
 
     if (piece !== undefined) return { toy: "popUp", piece };
 
@@ -437,6 +502,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const tapPopUp = (picked: Picked, seconds: number) => {
     if ("piece" in picked) {
       book?.tap(picked.piece, seconds);
+      world?.tap(picked.piece, seconds);
 
       return;
     }
@@ -464,6 +530,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
     }
 
     book?.autoplay(playing, seconds);
+    // A world's pieces once the card's dived all the way in
+    world?.autoplay(playing - worldArrives, seconds);
 
     if (toys === undefined || playing < 0) return;
 

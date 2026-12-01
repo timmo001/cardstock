@@ -60,8 +60,8 @@ import {
   starPath,
 } from "./pop-up.ts";
 
-/** What a book can show: a paper pop-up scene, or a 3D one. */
-export type BookKind = PopUpIdValue | SceneIdValue;
+/** What a book can show: a paper pop-up scene, or the 3D snow globe. */
+export type BookKind = PopUpIdValue | Extract<SceneIdValue, "globe">;
 
 /** What the book's paper looks like. */
 export interface Look {

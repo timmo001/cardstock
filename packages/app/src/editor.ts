@@ -239,6 +239,7 @@ const openingNames = {
   letter: "Letter, full screen",
   page: "Full screen only",
   "pop-up": "Pop-up book",
+  world: "Into a 3D world",
 } satisfies { readonly [Id in OpeningValue]: string };
 
 const popUpNames = {
@@ -253,6 +254,7 @@ const popUpNames = {
 /** The 3D scenes, in the same list; one opens the card as a pop-up book. */
 const sceneNames = {
   globe: "Snow globe (3D, opens as a book)",
+  "winter-village": "Winter village (3D world you step into)",
 } satisfies { readonly [Id in SceneIdValue]: string };
 
 const paletteNames = {

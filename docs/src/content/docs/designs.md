@@ -71,6 +71,19 @@ A tap that misses every piece does nothing, so playing with the book never
 loses it. **Read the message** under it, or Enter, opens the message as a
 popover over the book, and a tap anywhere hides it again.
 
+### Winter village
+
+`"scene": "winter-village"` (**Winter village** in the Pop-up list), or
+`"opening": "world"`, opens the card and dives through it into a 3D village
+at night: houses round a square with a big tree, a church with a clock and a
+spire, lamp posts, a snowman, benches and woods running off into the hills.
+The view circles the square slowly, and a drag looks round. A tap on a house
+or the church lights its windows, or puts them out; on the tree it switches
+its lights on and spins the star; on a lamp it puts it out and lights it
+again; and the snowman hops. The message is the same note as on a pop-up
+book. The village is painted in the design's colours: roofs and trees in its
+stock, walls in its cream and doors in its accent.
+
 ### Snow globe
 
 `"scene": "globe"` (**Snow globe** in the Pop-up list) puts a 3D snow globe

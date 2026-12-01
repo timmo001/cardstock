@@ -119,13 +119,34 @@ export const mountCard = Effect.fnUntraced(function* (
     afterFlat = then;
   };
 
+  /** Whether a pop-up book or a world shows a note over it at `full`. */
+  const noted = opening === "pop-up" || opening === "world";
+
+  /**
+   * Turns flat before moving from `from` to `to`, except in a world, whose
+   * view stays where it's been turned while its note comes and goes.
+   */
+  const settleThen = (from: CardStage, to: CardStage, then: () => void) => {
+    const inWorld = (stage: CardStage) => stage === "open" || stage === "full";
+
+    if (opening === "world" && inWorld(from) && inWorld(to)) {
+      then();
+
+      return;
+    }
+
+    straighten(then);
+  };
+
   const advance = () => {
     const next = nextStage(current, opening);
 
     if (next === current) return current;
 
+    const from = current;
+
     current = next;
-    straighten(() => {
+    settleThen(from, next, () => {
       timeline.tweenTo(next);
       options.onStage?.(next, "forward");
     });
@@ -138,8 +159,10 @@ export const mountCard = Effect.fnUntraced(function* (
 
     if (before === current) return current;
 
+    const from = current;
+
     current = before;
-    straighten(() => {
+    settleThen(from, before, () => {
       timeline.tweenTo(before);
       options.onStage?.(before, "back");
     });
@@ -244,7 +267,11 @@ export const mountCard = Effect.fnUntraced(function* (
       return;
     }
 
-    if (press === undefined || current !== "open") return;
+    // A world can be looked round with its note up, too
+    const turns =
+      current === "open" || (opening === "world" && current === "full");
+
+    if (press === undefined || !turns) return;
 
     aim.y =
       press.aimY +
@@ -274,13 +301,13 @@ export const mountCard = Effect.fnUntraced(function* (
     // On an open pop-up book, a tap that misses every piece does nothing,
     // so playing with it never loses it; Read the message, or a key, moves
     // on, and a tap on its message's popover hides it again
-    if (opening === "pop-up" && current === "full") {
+    if (noted && current === "full") {
       back();
 
       return;
     }
 
-    if (opening === "pop-up" && current === "open") return;
+    if (noted && current === "open") return;
 
     advance();
   };

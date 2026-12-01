@@ -74,3 +74,12 @@ export const instrumentIds = [
 ] as const;
 
 export type InstrumentIdValue = (typeof instrumentIds)[number];
+
+/**
+ * How someone plays a card's tune themselves, on its inside cover: by
+ * tapping baubles, each the next note, or by turning a music box's handle,
+ * the tune going at the speed it turns.
+ */
+export const playIds = ["baubles", "crank"] as const;
+
+export type PlayIdValue = (typeof playIds)[number];

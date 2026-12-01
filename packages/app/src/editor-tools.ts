@@ -15,6 +15,7 @@ import {
   moods,
   openings,
   PictureFit,
+  playIds,
   templates,
   tones,
   tuneLibrary,
@@ -135,6 +136,12 @@ const SetTune = Schema.Struct({
     described(
       InstrumentId,
       "What it's played on. The tune's own instrument when left out.",
+    ),
+  ),
+  play: Schema.optionalKey(
+    described(
+      Schema.Literals(playIds),
+      "Let whoever opens it play the tune: baubles on the inside cover to tap, each the next note, or a music box's handle to turn. It plays by itself when left out.",
     ),
   ),
 });

@@ -11,6 +11,7 @@ import type {
   DesignIdValue,
   EffectIdValue,
   PaletteIdValue,
+  PlayIdValue,
 } from "./registry.ts";
 import type { Card } from "./schema.ts";
 import type { Tone } from "./shuffle.ts";
@@ -51,6 +52,8 @@ interface Words<Id extends DesignIdValue> {
   readonly message: string;
   /** A tune from the library by its id; the occasion's first without one. */
   readonly tune?: string;
+  /** How whoever opens it plays the tune by hand, if they do. */
+  readonly play?: PlayIdValue;
 }
 
 const template = <Id extends DesignIdValue>(
@@ -74,7 +77,12 @@ const template = <Id extends DesignIdValue>(
     media: [],
   };
 
-  const scored = tune === undefined ? card : { ...card, tune: tune.tune };
+  const scored =
+    tune === undefined
+      ? card
+      : words.play === undefined
+        ? { ...card, tune: tune.tune }
+        : { ...card, tune: tune.tune, play: words.play };
 
   const coloured: Card =
     words.palette === undefined
@@ -150,6 +158,28 @@ export const templates: readonly Template[] = [
     message:
       "Another year, another argument about the rules of the board game. Merry Christmas, all the same.",
     tune: "carol-of-the-bells",
+  }),
+  template("christmas-baubles", "Ring the baubles", "Seasonal", {
+    occasion: "Christmas",
+    tone: "sweet",
+    design: "christmas",
+    palette: "midnight",
+    effect: "snow",
+    title: "Merry Christmas",
+    message:
+      "Go on, give the baubles a tap. Wishing you a very merry Christmas and a bright New Year.",
+    tune: "jingle-bells",
+    play: "baubles",
+  }),
+  template("christmas-music-box", "Music box", "Seasonal", {
+    occasion: "Christmas",
+    design: "christmas",
+    effect: "sparkle",
+    title: "Season's Greetings",
+    message:
+      "Turn the handle and let it play. Sending you all our love this Christmas.",
+    tune: "carol-of-the-bells",
+    play: "crank",
   }),
   template("new-year", "New Year", "Seasonal", {
     occasion: "New Year",

@@ -52,7 +52,9 @@ The app has:
   in the same menu. A page plays one video at a time. The background can be
   its own address or one of the card's pictures. The music is a tune the
   card plays itself, one of the app's or one it makes up in a mood, on an
-  instrument you pick from its menu, or a track by its address. Under the front's pictures, a link opens
+  instrument you pick from its menu, or a track by its address. **Plays** in
+  the tune's menu lets whoever opens the card play it themselves, by tapping
+  baubles or turning a music box's handle. Under the front's pictures, a link opens
   [Where to find pictures](/pictures). **Links on the back**, off unless you
   turn it on, lists the web addresses the card's files load from, small on
   its back. **Save for a chat** under the preview makes a picture of the

@@ -8,8 +8,9 @@
  * fade offline, so it sounds as the card does.
  */
 import { Effect, Option } from "effect";
+import type { PlayIdValue } from "../registry.ts";
 import type { Tune } from "../schema.ts";
-import { renderTune } from "../tunes/index.ts";
+import { liveTune, renderTune } from "../tunes/index.ts";
 import flapUrl from "./flap.mp3";
 import openUrl from "./open.mp3";
 import slideUrl from "./slide.mp3";
@@ -32,6 +33,11 @@ export interface SoundBoardOptions {
   readonly music?: ArrayBuffer | undefined;
   /** The card's tune, which plays as its music instead, when it has one. */
   readonly tune?: Tune | undefined;
+  /**
+   * How the person plays the tune themselves, if they do: then it doesn't
+   * play by itself, only as they tap or turn.
+   */
+  readonly play?: PlayIdValue | undefined;
   readonly muted: boolean;
 }
 
@@ -42,6 +48,10 @@ export interface SoundBoard {
   readonly play: (sound: CardSound, delay?: number) => void;
   /** Starts the card's music, fading in, looping until the page closes. */
   readonly startMusic: () => void;
+  /** Plays the tune's next note, as a tap on a bauble does. */
+  readonly playNext: () => void;
+  /** Moves the tune on by `beats`, as turning a music box's handle does. */
+  readonly wind: (beats: number) => void;
   readonly muted: () => boolean;
   readonly setMuted: (muted: boolean) => void;
 }
@@ -126,7 +136,16 @@ export const soundBoard = Effect.fnUntraced(function* (
 
   const samples = { flap, slide, open };
 
-  const music = yield* musicOf(context, options.tune, options.music);
+  // A tune played by hand doesn't also play by itself
+  const played =
+    options.play === undefined || options.tune === undefined
+      ? undefined
+      : liveTune(context, master, options.tune);
+
+  const music =
+    played === undefined
+      ? yield* musicOf(context, options.tune, options.music)
+      : undefined;
 
   let musicStarted = false;
 
@@ -154,6 +173,12 @@ export const soundBoard = Effect.fnUntraced(function* (
 
       musicStarted = true;
       startMusicAt(context, master, music, context.currentTime);
+    },
+    playNext: () => {
+      played?.next();
+    },
+    wind: (beats) => {
+      played?.wind(beats);
     },
     muted: () => muted,
     setMuted: (next) => {

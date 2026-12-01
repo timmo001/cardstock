@@ -61,6 +61,21 @@ the sites in [Where to find tunes](/tunes) or your own.
 Each plays on a music box, celesta, handbells, glockenspiel, marimba,
 kalimba, toy piano, harp, choir or chiptune.
 
+### Playing it by hand
+
+A tune can wait for whoever opens the card to play it, with `play` in the
+spec, or **Plays** in the tune's menu in the editor:
+
+| `play`    | What they do                                                                                               |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `baubles` | Baubles hang inside the card; each tap swings one and plays the tune's next note, so anyone plays it right |
+| `crank`   | A music box sits inside the card; the tune plays as fast as they turn its handle, and coasts when let go   |
+
+Without it, the tune plays by itself once the card opens. They hang on the
+inside cover of a card, and on the full view of a letter or a full-screen
+card. A saved MP4 plays the tune at its tempo, with the baubles swinging or
+the handle turning in time.
+
 In a spec, a tune is its instrument, tempo in beats a minute, the melody and
 optional chords:
 

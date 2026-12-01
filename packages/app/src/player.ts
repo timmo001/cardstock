@@ -5,7 +5,7 @@
  * for screen readers, Back to the stage before, the card's sounds on the way
  * forward, and the mute button.
  */
-import type { Card } from "@timmo001/cardstock-card";
+import type { Card, PlayIdValue } from "@timmo001/cardstock-card";
 import {
   type CardStage,
   mountCard,
@@ -31,11 +31,23 @@ const hints = {
   full: "",
 } satisfies { readonly [Stage in CardStage]: string };
 
+/** What to do with the open card when its tune is played by hand. */
+const playHints = {
+  baubles: "Tap the baubles to play the tune",
+  crank: "Turn the music box's handle to play the tune",
+} satisfies { readonly [Play in PlayIdValue]: string };
+
 /** The hint at `stage`, for a card that might grow into its full view after it. */
-const hintAt = (stage: CardStage, order: readonly CardStage[]) =>
-  stage === "open" && order.includes("full")
-    ? "Tap to see it all, or drag to turn it"
-    : hints[stage];
+const hintAt = (
+  stage: CardStage,
+  order: readonly CardStage[],
+  play: PlayIdValue | undefined,
+) =>
+  (stage === "open" || stage === "full") && play !== undefined
+    ? playHints[play]
+    : stage === "open" && order.includes("full")
+      ? "Tap to see it all, or drag to turn it"
+      : hints[stage];
 
 /** How long the tap mark waits for a move to settle before it shows again. */
 const settle = 1600;
@@ -130,7 +142,7 @@ export const playCard = Effect.fnUntraced(function* (
 
   /** Shows what the stage asks for: the hint, Back, and the tap mark once it settles. */
   const show = (stage: CardStage, delay: number) => {
-    hint.textContent = hintAt(stage, order);
+    hint.textContent = hintAt(stage, order, card.play);
     back.toggleAttribute("hidden", stage === first);
     prompt.setAttribute("hidden", "");
     clearTimeout(waiting);
@@ -144,6 +156,10 @@ export const playCard = Effect.fnUntraced(function* (
 
   const view = yield* mountCard(canvas, card, {
     images: options.images,
+    onPlay: (event) => {
+      if (event.kind === "note") sounds?.playNext();
+      else sounds?.wind(event.beats);
+    },
     onStage: (stage, direction) => {
       show(stage, settle + quiet);
       options.onStage?.(stage);

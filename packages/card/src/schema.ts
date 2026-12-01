@@ -14,6 +14,7 @@ import {
   instrumentIds,
   openings,
   paletteIds,
+  playIds,
 } from "./registry.ts";
 
 /** A random id: 16 bytes in base64url, as `randomId` makes. */
@@ -198,6 +199,12 @@ export const Card = Schema.Struct({
   /** A tune the app plays itself, instead of `music`. */
   tune: Schema.optionalKey(Tune),
   /**
+   * How the person who opens it plays the tune themselves, on the inside
+   * cover: `baubles` to tap, each the next note, or a music box's `crank`
+   * to turn. The tune plays by itself without it.
+   */
+  play: Schema.optionalKey(Schema.Literals(playIds)),
+  /**
    * A picture or looping video filling the page behind the card, as well as
    * or instead of on it: it can name the front's or the inside's own file.
    */
@@ -234,6 +241,11 @@ export const Card = Schema.Struct({
   Schema.makeFilter((card) =>
     card.music !== undefined && card.tune !== undefined
       ? { path: ["tune"], issue: "A card plays its music or a tune, not both" }
+      : undefined,
+  ),
+  Schema.makeFilter((card) =>
+    card.play !== undefined && card.tune === undefined
+      ? { path: ["play"], issue: "Playing it needs a tune to play" }
       : undefined,
   ),
 );

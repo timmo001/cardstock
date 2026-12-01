@@ -6,6 +6,7 @@
  */
 import { Effect } from "effect";
 import { buildCardScene, type SceneOptions } from "./scene.ts";
+import { beatsPerTurn } from "./toys.ts";
 import {
   type CardStage,
   nextStage,
@@ -22,12 +23,18 @@ export { RenderError } from "./scene.ts";
  */
 export type StageDirection = "forward" | "back" | "picked";
 
+/** Someone playing the card's tune: a bauble tapped, or the handle turned on. */
+export type PlayEvent =
+  { readonly kind: "note" } | { readonly kind: "wind"; readonly beats: number };
+
 export interface MountOptions extends SceneOptions {
   /**
    * Called as the card reaches each stage, and which way it moved there,
    * such as to play a sound only on the way forward.
    */
   readonly onStage?: (stage: CardStage, direction: StageDirection) => void;
+  /** Called as someone plays the tune on the baubles or the music box. */
+  readonly onPlay?: (event: PlayEvent) => void;
 }
 
 export interface CardView {
@@ -142,12 +149,94 @@ export const mountCard = Effect.fnUntraced(function* (
 
   let press: { x: number; y: number; aimX: number; aimY: number } | undefined;
 
+  // The baubles and music box on the open cover: a tap on a bauble plays the
+  // next note, and a drag round the handle turns it, the tune going as fast
+  // as it turns and coasting to a stop once let go
+  const { toys } = scene;
+  let clock = 0;
+  let cranking: { angle: number; at: number } | undefined;
+  let spin = 0;
+
+  /** A pointer's place on the drawing, from -1 to 1 across and up. */
+  const onDrawing = (event: PointerEvent) => {
+    const box = canvas.getBoundingClientRect();
+
+    return {
+      across: ((event.clientX - box.left) / box.width) * 2 - 1,
+      up: -(((event.clientY - box.top) / box.height) * 2 - 1),
+    };
+  };
+
+  /** The pointer's angle round the handle's axle, on the screen. */
+  const angleRound = (event: PointerEvent) => {
+    const centre = scene.crankOnScreen();
+    const point = onDrawing(event);
+
+    if (centre === undefined) return 0;
+
+    const box = canvas.getBoundingClientRect();
+
+    return Math.atan2(
+      ((point.up - centre.up) * box.height) / 2,
+      ((point.across - centre.across) * box.width) / 2,
+    );
+  };
+
+  const wind = (radians: number) => {
+    toys?.turn(radians);
+    options.onPlay?.({
+      kind: "wind",
+      beats: (Math.abs(radians) / (Math.PI * 2)) * beatsPerTurn,
+    });
+  };
+
   const onDown = (event: PointerEvent) => {
-    press = { x: event.clientX, y: event.clientY, aimX: aim.x, aimY: aim.y };
     canvas.setPointerCapture(event.pointerId);
+
+    const point = onDrawing(event);
+
+    const hit =
+      current === "open" || current === "full"
+        ? scene.pick(point.across, point.up)
+        : undefined;
+
+    if (hit?.toy === "bauble") {
+      toys?.strike(hit.index, clock);
+      options.onPlay?.({ kind: "note" });
+      press = undefined;
+
+      return;
+    }
+
+    if (hit?.toy === "crank") {
+      cranking = { angle: angleRound(event), at: clock };
+      spin = 0;
+      press = undefined;
+
+      return;
+    }
+
+    press = { x: event.clientX, y: event.clientY, aimX: aim.x, aimY: aim.y };
   };
 
   const onMove = (event: PointerEvent) => {
+    if (cranking !== undefined) {
+      const angle = angleRound(event);
+
+      const turned = Math.atan2(
+        Math.sin(angle - cranking.angle),
+        Math.cos(angle - cranking.angle),
+      );
+
+      const took = Math.max(clock - cranking.at, 1 / 120);
+
+      spin = spin * 0.6 + (turned / took) * 0.4;
+      cranking = { angle, at: clock };
+      wind(turned);
+
+      return;
+    }
+
     if (press === undefined || current !== "open") return;
 
     aim.y =
@@ -164,6 +253,9 @@ export const mountCard = Effect.fnUntraced(function* (
   };
 
   const onUp = (event: PointerEvent) => {
+    // Let go, the handle coasts on with the speed it had
+    cranking = undefined;
+
     if (press === undefined) return;
 
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
@@ -235,6 +327,14 @@ export const mountCard = Effect.fnUntraced(function* (
       const step = last === undefined ? 0 : Math.min((now - last) / 1000, 0.1);
 
       last = now;
+      clock = now / 1000;
+
+      // A handle let go keeps turning, slowing to a stop, and plays as it goes
+      if (cranking === undefined && Math.abs(spin) > 0.3) {
+        wind(spin * step);
+        spin *= Math.exp(-step * 1.6);
+      }
+
       scene.draw(now / 1000, step);
     }),
   );

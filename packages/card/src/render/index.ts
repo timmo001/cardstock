@@ -11,6 +11,7 @@ export {
   type CardView,
   type MountOptions,
   mountCard,
+  type PlayEvent,
   RenderError,
   type StageDirection,
 } from "./mount.ts";

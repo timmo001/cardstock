@@ -8,8 +8,11 @@
  */
 import { Effect, Schema } from "effect";
 import {
+  Group,
   NeutralToneMapping,
   PerspectiveCamera,
+  Raycaster,
+  Vector2,
   VSMShadowMap,
   WebGPURenderer,
 } from "three/webgpu";
@@ -30,7 +33,9 @@ import { buildFullView } from "./full-view.ts";
 import { particlesFor } from "./particles.ts";
 import { buildStage } from "./stage.ts";
 import { buildTimeline, type FullView } from "./timeline.ts";
+import { beatsPerTurn, buildToys } from "./toys.ts";
 import { holdVideo } from "./video.ts";
+import { readNotes } from "../tunes/notes.ts";
 
 export class RenderError extends Schema.TaggedError<RenderError>()(
   "RenderError",
@@ -105,6 +110,27 @@ export const buildCardScene = Effect.fnUntraced(function* (
   stage.scene.environment = environment.texture;
   stage.scene.environmentIntensity = 0.75;
 
+  // The baubles or music box a tune is played on, on the cover's inside
+  const toys =
+    card.play === undefined || card.tune === undefined
+      ? undefined
+      : buildToys(card.play, colours, size);
+
+  if (toys !== undefined) stage.cover.add(toys.group);
+
+  // On a card shown as its full view, they hang in front of it instead,
+  // turned to face you as they would on the open cover, and scaled from the
+  // card's height to the view's
+  const fullToys = new Group();
+  const toyDepth = 0.45;
+
+  fullToys.position.set(0, 0, -toyDepth);
+  fullToys.rotation.y = Math.PI;
+
+  const notes = card.tune === undefined ? [] : readNotes(card.tune.notes);
+  const beat = card.tune === undefined ? 0.5 : 60 / card.tune.tempo;
+  const ray = new Raycaster();
+
   const particles = particlesFor(effects[card.effect]);
 
   if (particles !== undefined) {
@@ -120,6 +146,20 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   // The full view hangs in front of the camera, so the camera joins the scene
   stage.scene.add(camera);
+  camera.add(fullToys);
+
+  // Clear of the words in the middle: the baubles smaller, hanging from the
+  // top edge, and the music box low down
+  const viewHeight = 2 * toyDepth * Math.tan((camera.fov * Math.PI) / 360);
+
+  const toyScale =
+    (viewHeight / size.height) * (card.play === "baubles" ? 0.58 : 0.75);
+
+  fullToys.scale.setScalar(toyScale);
+  fullToys.position.y =
+    card.play === "baubles"
+      ? viewHeight / 2 - size.height * 0.47 * toyScale
+      : -viewHeight * 0.2;
 
   let distance = 5;
 
@@ -128,6 +168,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       void renderer.setAnimationLoop(null);
       timeline.kill();
       particles?.dispose();
+      toys?.dispose();
       sheet?.dispose();
       environment.dispose();
       stage.dispose();
@@ -166,6 +207,13 @@ export const buildCardScene = Effect.fnUntraced(function* (
     const { progress } = full;
     const there = progress >= 1;
 
+    // The toys move to the full view once it's mostly in, and back
+    if (toys !== undefined) {
+      const home = progress >= 0.6 ? fullToys : stage.cover;
+
+      if (toys.group.parent !== home) home.add(toys.group);
+    }
+
     stage.card.position.z = progress * progress * distance * 0.55;
     stage.turn.visible = !there;
     stage.envelope.visible = !there;
@@ -186,6 +234,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
     );
     camera.lookAt(0, 0, 0);
     grow();
+    toys?.tick(seconds);
 
     if (particles !== undefined) {
       particles.tick(step);
@@ -220,6 +269,54 @@ export const buildCardScene = Effect.fnUntraced(function* (
       if (moving) await holdVideo(backdrop.video, seconds);
     });
 
+  /** What's under a point on the drawing, from -1 to 1 across and up. */
+  const pick = (across: number, up: number) => {
+    if (toys === undefined) return undefined;
+
+    camera.updateMatrixWorld();
+    ray.setFromCamera(new Vector2(across, up), camera);
+
+    return toys.hit(ray);
+  };
+
+  /** Where the music box's handle turns about, from -1 to 1 across and up. */
+  const crankOnScreen = () => {
+    const point = toys?.centre().project(camera);
+
+    return point === undefined ? undefined : { across: point.x, up: point.y };
+  };
+
+  /**
+   * Plays the toys as if someone played the tune at its tempo, `playing`
+   * seconds in, for a saved video drawn at `seconds`: each note swings the
+   * next bauble, and the handle turns steadily.
+   */
+  const autoplay = (playing: number, seconds: number) => {
+    if (toys === undefined || playing < 0) return;
+
+    if (toys.play === "crank") {
+      toys.turnTo(
+        ((playing / beat / beatsPerTurn) * Math.PI * 2) % (Math.PI * 64),
+      );
+
+      return;
+    }
+
+    let at = 0;
+    let struck = 0;
+
+    for (const note of notes) {
+      if (at > playing) break;
+
+      if (note.midi !== undefined) {
+        toys.strike(struck % toys.count, seconds - (playing - at));
+        struck += 1;
+      }
+
+      at += note.beats * beat;
+    }
+  };
+
   const backend: "webgpu" | "webgl" =
     "isWebGPUBackend" in renderer.backend ? "webgpu" : "webgl";
 
@@ -237,6 +334,11 @@ export const buildCardScene = Effect.fnUntraced(function* (
     holdVideos,
     /** The picture or video behind the card, if it has one. */
     backdrop,
+    /** The baubles or music box the tune is played on, if it's played by hand. */
+    toys,
+    pick,
+    crankOnScreen,
+    autoplay,
   };
 });
 

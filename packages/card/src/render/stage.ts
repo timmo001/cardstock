@@ -62,6 +62,8 @@ export interface Stage {
   readonly card: Group;
   /** The front cover's hinge along the card's left edge. */
   readonly hinge: Group;
+  /** The front cover itself, which things on its inside hang from. */
+  readonly cover: Mesh;
   /** The videos on the card's faces, if it has any. */
   readonly videos: readonly VideoTexture[];
   readonly dispose: () => void;
@@ -437,6 +439,7 @@ export const buildStage = (
     turn,
     card: cardGroup,
     hinge,
+    cover,
     videos: textures.filter((map) => map instanceof VideoTexture),
     dispose: () => {
       for (const geometry of geometries) geometry.dispose();

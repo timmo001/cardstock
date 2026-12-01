@@ -244,6 +244,8 @@ const reel = (scene: CardScene, fps: number) => {
 
       yield* scene.holdVideos(elapsed);
       scene.timeline.seek(playhead(elapsed), false);
+      // A tune played by hand plays at its tempo from when the card opens
+      scene.autoplay(elapsed - cues.open, elapsed);
       scene.draw(elapsed, frame === 0 ? 0 : 1 / fps);
     }),
   };

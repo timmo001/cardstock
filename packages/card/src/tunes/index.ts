@@ -505,6 +505,139 @@ const secondPass = (twice: AudioBuffer, length: number) => {
   return once;
 };
 
+/** A desk on `context` that plays into `into` through the room's echo. */
+const deskOn = (context: BaseAudioContext, into: AudioNode): Desk => {
+  const random = seeded(2412);
+  const bus = context.createGain();
+  const echo = context.createConvolver();
+  const wet = context.createGain();
+
+  echo.buffer = room(context, random);
+  wet.gain.value = 0.2;
+  bus.connect(into);
+  bus.connect(echo);
+  echo.connect(wet);
+  wet.connect(into);
+
+  return {
+    context,
+    into: bus,
+    random,
+    noise: whiteNoise(context, random),
+    strings: new Map(),
+  };
+};
+
+/** A tune someone plays note by note, live, by tapping or turning a handle. */
+export interface LiveTune {
+  /** Plays the next note now, with its chord's root when the chord changes. */
+  readonly next: () => void;
+  /** Moves the tune on by `beats`, playing each note it passes, now. */
+  readonly wind: (beats: number) => void;
+}
+
+/** A tune to play live on `context`, into `into`. */
+export const liveTune = (
+  context: BaseAudioContext,
+  into: AudioNode,
+  tune: Tune,
+): LiveTune => {
+  const notes = readNotes(tune.notes);
+  const chords = tune.chords === undefined ? [] : readChords(tune.chords);
+  const beat = 60 / tune.tempo;
+  const length = beatsOf(notes);
+  const desk = deskOn(context, into);
+  const instrument: Instrument = instruments[tune.instrument];
+
+  // Where each note and chord starts, in beats
+  const starts: number[] = [];
+  const chordStarts = new Map<number, Chord>();
+  let counted = 0;
+
+  for (const note of notes) {
+    starts.push(counted);
+    counted += note.beats;
+  }
+
+  counted = 0;
+
+  for (const chord of chords) {
+    chordStarts.set(Number(counted.toFixed(3)), chord);
+    counted += chord.beats;
+  }
+
+  let index = 0;
+  let position = 0;
+
+  const strike = (at: number) => {
+    const note = notes[at];
+    const now = context.currentTime;
+
+    if (note?.midi === undefined) return;
+
+    instrument.play(
+      desk,
+      frequencyOf(note.midi + instrument.shift),
+      now,
+      note.beats * beat,
+      levels.melody,
+    );
+
+    const chord = chordStarts.get(Number((starts[at] ?? 0).toFixed(3)));
+    const root = chord?.midi[0];
+
+    if (root !== undefined) {
+      instrument.play(
+        desk,
+        frequencyOf(root + instrument.shift),
+        now,
+        (chord?.beats ?? 1) * beat,
+        levels.bass,
+      );
+    }
+  };
+
+  return {
+    next: () => {
+      // Rests are skipped, so every tap sounds
+      for (let tries = 0; tries < notes.length; tries++) {
+        const at = index;
+
+        index = (index + 1) % notes.length;
+
+        if (notes[at]?.midi !== undefined) {
+          strike(at);
+          position = (starts[index] ?? 0) % length;
+
+          return;
+        }
+      }
+    },
+    wind: (beats) => {
+      if (length <= 0 || beats <= 0) return;
+
+      // `index` is the next note to strike; each note it reaches sounds
+      let left = Math.min(beats, length);
+
+      for (let struck = 0; struck <= notes.length; struck++) {
+        const start = starts[index] ?? 0;
+        const ahead = (start - position + length) % length;
+
+        if (ahead > left) {
+          position = (position + left) % length;
+
+          return;
+        }
+
+        left -= ahead;
+        position = start;
+        strike(index);
+        index = (index + 1) % notes.length;
+      }
+    },
+  };
+};
+
 /** Plays a tune once into a buffer that loops without a seam. */
 export const renderTune = Effect.fnUntraced(function* (tune: Tune) {
   const notes = readNotes(tune.notes);
@@ -520,26 +653,7 @@ export const renderTune = Effect.fnUntraced(function* (tune: Tune) {
 
   const length = Math.ceil(seconds * tuneSampleRate);
   const context = new OfflineAudioContext(2, length * 2, tuneSampleRate);
-  const random = seeded(2412);
-  const bus = context.createGain();
-  const echo = context.createConvolver();
-  const wet = context.createGain();
-
-  echo.buffer = room(context, random);
-  wet.gain.value = 0.2;
-  bus.connect(context.destination);
-  bus.connect(echo);
-  echo.connect(wet);
-  wet.connect(context.destination);
-
-  const desk: Desk = {
-    context,
-    into: bus,
-    random,
-    noise: whiteNoise(context, random),
-    strings: new Map(),
-  };
-
+  const desk = deskOn(context, context.destination);
   const instrument: Instrument = instruments[tune.instrument];
 
   // Twice through, so the first pass's ringing carries into the second

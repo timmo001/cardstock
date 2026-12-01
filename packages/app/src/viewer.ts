@@ -90,6 +90,7 @@ const program = Effect.gen(function* () {
     const sounds = yield* soundBoard({
       music: track,
       tune: card.tune,
+      play: card.play,
       muted,
     }).pipe(
       Effect.exit,

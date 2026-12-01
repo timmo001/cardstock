@@ -44,6 +44,8 @@ import {
   makeTune,
   type Mood,
   moods,
+  type PlayIdValue,
+  playIds,
   playedOn,
   readAbc,
   type Tune,
@@ -166,6 +168,9 @@ let music: Media | undefined;
 
 /** A tune the card plays itself, in place of a track: one or the other. */
 let tune: Tune | undefined;
+
+/** How the tune is played by hand, if it is: on baubles or a music box. */
+let play: PlayIdValue | undefined;
 
 const laidItems = () => [...pictures.front, ...pictures.inside];
 
@@ -489,9 +494,11 @@ const cardOf = (fields: Fields, occasion?: string) => {
   const scored =
     music !== undefined
       ? { ...pictured, music: music.id }
-      : tune !== undefined
-        ? { ...pictured, tune }
-        : pictured;
+      : tune === undefined
+        ? pictured
+        : play === undefined
+          ? { ...pictured, tune }
+          : { ...pictured, tune, play };
 
   // Off is how a card without a footnote shows
   const noted =
@@ -559,7 +566,7 @@ const soundsFor = async () => {
       ? music.id
       : tune === undefined
         ? ""
-        : JSON.stringify(tune);
+        : JSON.stringify({ tune, play });
 
   if (board?.track === track) return board.sounds;
 
@@ -580,7 +587,7 @@ const soundsFor = async () => {
 
   // Sound is a bonus: a browser without Web Audio still gets the preview
   const made = await Effect.runPromiseExit(
-    Scope.provide(scope)(soundBoard({ music: bytes, tune, muted })),
+    Scope.provide(scope)(soundBoard({ music: bytes, tune, play, muted })),
   );
 
   board = {
@@ -985,11 +992,45 @@ const tuneItems = (playing: Tune | undefined): readonly MenuItem[] => [
 
 const instrumentItems = (playing: Tune): readonly MenuItem[] =>
   instrumentIds.map((id): MenuItem => ({
-    value: `play:${id}`,
+    value: `instrument:${id}`,
     label: instrumentNames[id],
     checked: playing.instrument === id,
     group: "Played on",
   }));
+
+const playNames = {
+  baubles: "Tap the baubles",
+  crank: "Turn a music box",
+} satisfies { readonly [Play in PlayIdValue]: string };
+
+/** How the tune's row says it's played by hand. */
+const playWhere = {
+  baubles: "played by tapping the baubles",
+  crank: "played by turning its handle",
+} satisfies { readonly [Play in PlayIdValue]: string };
+
+const playDescriptions = {
+  baubles: "Baubles inside the card, each tap the next note",
+  crank: "A music box inside the card, as fast as its handle turns",
+} satisfies { readonly [Play in PlayIdValue]: string };
+
+/** How the tune plays: by itself, or by hand on the baubles or a music box. */
+const playItems = (): readonly MenuItem[] => [
+  {
+    value: "mode:itself",
+    label: "By itself",
+    description: "Once the card is open, round and round",
+    checked: play === undefined,
+    group: "Plays",
+  },
+  ...playIds.map((id): MenuItem => ({
+    value: `mode:${id}`,
+    label: playNames[id],
+    description: playDescriptions[id],
+    checked: play === id,
+    group: "Plays",
+  })),
+];
 
 /** A tune that suits the card: its occasion's, its design's, or the first. */
 const suitingTune = () => {
@@ -1013,6 +1054,14 @@ const chooseTune = (value: string) => {
   const mood = moods.find((each) => each === id);
   const instrument = instrumentIds.find((each) => each === id);
 
+  if (kind === "mode") {
+    play = playIds.find((each) => each === id);
+    showLists();
+    changed();
+
+    return true;
+  }
+
   const next = Match.value(kind).pipe(
     Match.when("tune", () => picked?.tune),
     Match.when("make", () =>
@@ -1020,7 +1069,7 @@ const chooseTune = (value: string) => {
         ? undefined
         : makeTune({ mood, seed: String(Math.random()) }),
     ),
-    Match.when("play", () =>
+    Match.when("instrument", () =>
       tune === undefined || instrument === undefined
         ? undefined
         : playedOn(tune, instrument),
@@ -1107,10 +1156,13 @@ const tuneRow = (playing: Tune) => {
   return rowFor(
     tuneName(playing),
     thumb,
-    `On the ${instrumentNames[playing.instrument].toLowerCase()}, once the card is open`,
+    `On the ${instrumentNames[playing.instrument].toLowerCase()}, ${
+      play === undefined ? "once the card is open" : playWhere[play]
+    }`,
     [
       ...tuneItems(playing),
       ...instrumentItems(playing),
+      ...playItems(),
       importItem,
       {
         value: "remove",
@@ -1130,6 +1182,7 @@ const tuneRow = (playing: Tune) => {
 
       if (value === "remove") {
         tune = undefined;
+        play = undefined;
         showLists();
         changed();
       }
@@ -1287,6 +1340,7 @@ const readWeb = async (target: Asking, address: string) => {
   if (target.list === "music") {
     music = { id, kind: "audio", type, source };
     tune = undefined;
+    play = undefined;
 
     return undefined;
   }
@@ -1362,6 +1416,7 @@ const fillLists = (card: Card) => {
   background = named(card.background);
   music = named(card.music);
   tune = card.tune;
+  play = card.play;
 };
 
 /** Fills the lists from a card and loads its pictures for the preview. */
@@ -1473,7 +1528,10 @@ const program = async () => {
 
   // A ready-made card brings its tune; a saved card or a copy already has
   // its own from its lists
-  if (saved === undefined && copy === undefined) tune = template?.card.tune;
+  if (saved === undefined && copy === undefined) {
+    tune = template?.card.tune;
+    play = template?.card.play;
+  }
 
   showLists();
 
@@ -1485,7 +1543,7 @@ const program = async () => {
     ),
     backgroundPicture: background?.id ?? "",
     track: music?.id ?? "",
-    tune: tune === undefined ? "" : JSON.stringify(tune),
+    tune: tune === undefined ? "" : JSON.stringify({ tune, play }),
   });
 
   const dirty = new DirtyState<ReturnType<typeof current>>();
@@ -1860,6 +1918,7 @@ const program = async () => {
       background = undefined;
       music = undefined;
       tune = from.tune;
+      play = from.play;
       images = new Map();
 
       const fields = fieldsOf(from);
@@ -1934,7 +1993,9 @@ const program = async () => {
 
       return trouble;
     },
-    tune: async ({ abc, tune: id, mood, instrument }) => {
+    tune: async (input) => {
+      const { abc, tune: id, mood, instrument } = input;
+
       if (abc !== undefined) {
         const trouble = await importAbc(abc);
 
@@ -1947,7 +2008,9 @@ const program = async () => {
         chooseTune(`make:${mood ?? "bright"}`);
       }
 
-      if (instrument !== undefined) chooseTune(`play:${instrument}`);
+      if (instrument !== undefined) chooseTune(`instrument:${instrument}`);
+
+      if (input.play !== undefined) chooseTune(`mode:${input.play}`);
 
       return undefined;
     },

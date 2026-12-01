@@ -217,7 +217,7 @@ export const mountCard = Effect.fnUntraced(function* (
     }
 
     if (hit?.toy === "popUp") {
-      scene.tapPopUp(clock);
+      scene.tapPopUp(hit, clock);
       press = undefined;
 
       return;

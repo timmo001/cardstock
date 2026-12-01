@@ -34,12 +34,28 @@ import { particlesFor } from "./particles.ts";
 import { buildStage, thickness } from "./stage.ts";
 import { buildTimeline, type FullView, openAngle } from "./timeline.ts";
 import { buildPopUp } from "./pop-up.ts";
+import { buildPopUpBook, paintGround } from "./pop-up-book.ts";
+import type { DesignIdValue, PopUpIdValue } from "../registry.ts";
 import { beatsPerTurn, buildToys, type ToyHit } from "./toys.ts";
 import { holdVideo } from "./video.ts";
 import { readNotes } from "../tunes/notes.ts";
 
-/** What a press on the drawing found that plays or comes to life. */
-export type Picked = ToyHit | { readonly toy: "popUp" };
+/**
+ * What a press on the drawing found that plays or comes to life: a toy, or
+ * the pop-up, and which of a pop-up book's pieces.
+ */
+export type Picked =
+  | ToyHit
+  | { readonly toy: "popUp" }
+  | { readonly toy: "popUp"; readonly piece: number };
+
+/** The pop-up book a card without its own `popUp` opens into, by design. */
+const bookFor = {
+  christmas: "village",
+  birthday: "cake",
+  anniversary: "heart",
+  any: "house",
+} as const satisfies { readonly [Id in DesignIdValue]: PopUpIdValue };
 
 export class RenderError extends Schema.TaggedError<RenderError>()(
   "RenderError",
@@ -91,6 +107,23 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   design.build(faces, build);
 
+  // A pop-up book's inside pages are the ground its scene stands on, and its
+  // message comes after it, in the full view
+  const bookKind = card.popUp ?? bookFor[card.design];
+
+  const look = {
+    colours,
+    paper: design.paper,
+    wintry:
+      bookKind === "village" ||
+      bookKind === "tree" ||
+      card.design === "christmas",
+  };
+
+  if (opening === "pop-up") {
+    paintGround(faces.insideLeft, faces.insideRight, look, bookKind);
+  }
+
   const renderer = new WebGPURenderer({
     canvas,
     antialias: true,
@@ -134,9 +167,21 @@ export const buildCardScene = Effect.fnUntraced(function* (
   // A pop-up scene stands on the fold, its foot low on the pages, rising as
   // the cover opens; on a full view it rises at the foot of the view instead
   const popUp =
-    card.popUp === undefined
+    card.popUp === undefined || opening === "pop-up"
       ? undefined
       : buildPopUp(card.popUp, colours, design.paper, size);
+
+  // A pop-up book stands across the whole spread, from the spine, sized
+  // from the portrait card's
+  const book =
+    opening === "pop-up"
+      ? buildPopUpBook(bookKind, look, Math.min(size.width, size.height / 1.4))
+      : undefined;
+
+  if (book !== undefined) {
+    book.group.position.set(-size.width / 2, 0, thickness / 2 + 0.001);
+    stage.card.add(book.group);
+  }
 
   const fold = new Group();
 
@@ -199,6 +244,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
       particles?.dispose();
       toys?.dispose();
       popUp?.dispose();
+      book?.dispose();
       sheet?.dispose();
       environment.dispose();
       stage.dispose();
@@ -237,11 +283,21 @@ export const buildCardScene = Effect.fnUntraced(function* (
     const { progress } = full;
     const there = progress >= 1;
 
-    // The toys move to the full view once it's mostly in, and back
+    // The toys move to the full view once it's mostly in, and back; on a
+    // pop-up book, whose cover is its ground, they're only on the full view
     if (toys !== undefined) {
       const home = progress >= 0.6 ? fullToys : stage.cover;
 
       if (toys.group.parent !== home) home.add(toys.group);
+
+      toys.group.visible = book === undefined || progress >= 0.6;
+    }
+
+    // The message comes over the book where it lies
+    if (book !== undefined) {
+      sheet.show(progress);
+
+      return;
     }
 
     stage.card.position.z = progress * progress * distance * 0.55;
@@ -266,6 +322,9 @@ export const buildCardScene = Effect.fnUntraced(function* (
    * comes in, or over the first moments of a card that's only a full view.
    */
   const raise = (seconds: number) => {
+    // A pop-up book stands up as its cover opens past halfway
+    book?.rise((stage.hinge.rotation.y / -Math.PI - 0.35) / 0.65);
+
     if (popUp === undefined) return;
 
     firstFrame ??= seconds;
@@ -294,16 +353,24 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   const draw = (seconds: number, step: number) => {
     // The camera drifts a little, so the paper and foil catch the light as
-    // they would in a hand; the whole scene moves together, so nothing clips
+    // they would in a hand; the whole scene moves together, so nothing clips.
+    // Round a pop-up book it sways further, to show off its depth.
+    const opened = book === undefined ? 0 : stage.hinge.rotation.y / -Math.PI;
+    const sway = 0.05 + opened * 0.05;
+
     camera.position.set(
-      Math.sin((seconds * 1000) / 1900) * distance * 0.05,
+      Math.sin((seconds * 1000) / 1900) * distance * sway,
       Math.cos((seconds * 1000) / 2700) * distance * 0.025,
       distance,
     );
     camera.lookAt(0, 0, 0);
+
+    // The page behind the card steps back from a book lying on the table
+    stage.backdrop.position.z = -0.22 - opened * 2;
     grow();
     raise(seconds);
     popUp?.tick(seconds);
+    book?.tick(seconds);
     toys?.tick(seconds);
 
     if (particles !== undefined) {
@@ -347,15 +414,26 @@ export const buildCardScene = Effect.fnUntraced(function* (
     camera.updateMatrixWorld();
     ray.setFromCamera(new Vector2(across, up), camera);
 
-    const toy = toys?.hit(ray);
+    const toy = toys?.group.visible === false ? undefined : toys?.hit(ray);
 
     if (toy !== undefined) return toy;
+
+    // A pop-up book's pieces only while it's open, not under its message
+    const piece = full.progress > 0.05 ? undefined : book?.hit(ray);
+
+    if (piece !== undefined) return { toy: "popUp", piece };
 
     return popUp?.hit(ray) === true ? { toy: "popUp" } : undefined;
   };
 
-  /** Brings the pop-up to life, as a tap on it does. */
-  const tapPopUp = (seconds: number) => {
+  /** Brings the pop-up, or one of the book's pieces, to life, as a tap on it does. */
+  const tapPopUp = (picked: Picked, seconds: number) => {
+    if ("piece" in picked) {
+      book?.tap(picked.piece, seconds);
+
+      return;
+    }
+
     popUp?.tap(seconds);
   };
 
@@ -377,6 +455,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
       autoTapped = true;
       popUp.tap(seconds);
     }
+
+    book?.autoplay(playing, seconds);
 
     if (toys === undefined || playing < 0) return;
 

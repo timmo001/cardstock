@@ -236,6 +236,7 @@ const openingNames = {
   grow: "Card, then full screen",
   letter: "Letter, full screen",
   page: "Full screen only",
+  "pop-up": "Pop-up book",
 } satisfies { readonly [Id in OpeningValue]: string };
 
 const popUpNames = {

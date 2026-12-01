@@ -113,6 +113,9 @@ const holds = { sealed: 0.6, out: 1, open: 1.4, full: 2.5 } as const;
 /** The pause at the end, on the inside or the full view. */
 const lastHold = 2.5;
 
+/** The pause on an open pop-up book, long enough to tap its pieces in turn. */
+const bookHold = 6;
+
 const attempt = <A>(message: string, run: () => Promise<A>) =>
   Effect.tryPromise({
     try: run,
@@ -183,10 +186,14 @@ const reel = (
   const parts = order.flatMap((stage, index) => {
     const next = order[index + 1];
 
+    // A pop-up book stays open a while, as its pieces come to life
+    const hold =
+      stage === "open" && scene.opening === "pop-up" ? bookHold : holds[stage];
+
     const pause = {
       from: at(stage),
       to: at(stage),
-      seconds: next === undefined ? lastHold : holds[stage],
+      seconds: next === undefined ? lastHold : hold,
       into: undefined,
     };
 

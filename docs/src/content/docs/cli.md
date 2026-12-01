@@ -106,7 +106,9 @@ envelope and opens. `grow` opens the same way, then a tap grows it into a
 full view: the message filling the screen over its picture or video, with
 its effect falling in front. `letter` goes from the envelope straight to that
 full view, and `page` is only the full view, with no card at all. A still of
-a page is its full view.
+a page is its full view. `pop-up` is a pop-up book: the card lies open on the
+table and a paper scene unfolds across the whole spread, with the message in
+the full view after it.
 
 `"footnote": true` lists the web addresses its pictures, video and music load
 from, small on the back of the card. Without it, the back credits nobody.

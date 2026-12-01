@@ -37,10 +37,12 @@ export type CardSizeValue = (typeof cardSizes)[number];
 /**
  * How a card opens, the first the one a card without `opening` takes: as a
  * card from its envelope; as a card that then grows into a full view of its
- * message; straight from the envelope into the full view, as a letter; or as
- * the full view from the start, with no card at all.
+ * message; straight from the envelope into the full view, as a letter; as
+ * the full view from the start, with no card at all; or as a pop-up book,
+ * the card laid open on the table with its pop-up scene standing across the
+ * spread, and the message after it.
  */
-export const openings = ["card", "grow", "letter", "page"] as const;
+export const openings = ["card", "grow", "letter", "page", "pop-up"] as const;
 
 export type OpeningValue = (typeof openings)[number];
 

@@ -28,7 +28,7 @@ import type { Dimensions } from "../size.ts";
 import { cutPaper } from "./paper.ts";
 
 /** Mixes two `#rrggbb` colours, `amount` of the way from `from` to `to`. */
-const mixed = (from: string, to: string, amount: number) => {
+export const mixed = (from: string, to: string, amount: number) => {
   const channels = (hex: string) =>
     [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
 
@@ -66,7 +66,7 @@ interface Scene {
 }
 
 /** Fills a path in colour, and in foil too when `foiled`. */
-const fillBoth = (
+export const fillBoth = (
   face: PaintedFace,
   path: Path2D,
   colour: string,
@@ -81,7 +81,7 @@ const fillBoth = (
   }
 };
 
-const starPath = (x: number, y: number, radius: number) => {
+export const starPath = (x: number, y: number, radius: number) => {
   const path = new Path2D();
 
   for (let point = 0; point < 10; point++) {
@@ -96,7 +96,7 @@ const starPath = (x: number, y: number, radius: number) => {
   return path;
 };
 
-const heartPath = (x: number, y: number, size: number) => {
+export const heartPath = (x: number, y: number, size: number) => {
   const s = size / 32;
   const left = x - 16 * s;
   const top = y - 16 * s;
@@ -139,7 +139,7 @@ const heartPath = (x: number, y: number, size: number) => {
   return path;
 };
 
-const circlePath = (x: number, y: number, radius: number) => {
+export const circlePath = (x: number, y: number, radius: number) => {
   const path = new Path2D();
 
   path.arc(x, y, radius, 0, Math.PI * 2);
@@ -176,7 +176,12 @@ const groundPath = (width: number, height: number, crest: number) => {
 };
 
 /** A slim fir, its foot at `foot`. */
-const firPath = (x: number, foot: number, tall: number, wide: number) => {
+export const firPath = (
+  x: number,
+  foot: number,
+  tall: number,
+  wide: number,
+) => {
   const path = new Path2D();
   const tiers = 4;
 
@@ -772,7 +777,7 @@ export interface PopUp {
 const resolution = 1024;
 
 /** A soft round glow, for lights and windows. */
-const glowTexture = () => {
+export const glowTexture = () => {
   const canvas = new OffscreenCanvas(64, 64);
   const paint = canvas.getContext("2d");
 
@@ -794,7 +799,7 @@ const glowTexture = () => {
 };
 
 /** A candle flame: a soft teardrop. */
-const flameTexture = () => {
+export const flameTexture = () => {
   const canvas = new OffscreenCanvas(32, 64);
   const paint: Paint | null = canvas.getContext("2d");
 

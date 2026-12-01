@@ -51,6 +51,13 @@ const popUpHints = {
 const hintAt = (stage: CardStage, order: readonly CardStage[], card: Card) => {
   const shown = stage === "open" || stage === "full";
 
+  // A pop-up book's message comes after it, so it says how to get there
+  if (card.opening === "pop-up") {
+    return stage === "open"
+      ? "Tap the pieces to bring them to life, or anywhere else for the message"
+      : hints[stage];
+  }
+
   if (shown && card.play !== undefined) return playHints[card.play];
 
   if (shown && card.popUp !== undefined) return popUpHints[card.popUp];

@@ -58,7 +58,14 @@ export interface Stage {
   readonly envelope: Group;
   /** The flap's hinge along the envelope's top edge. */
   readonly flap: Group;
+  /**
+   * Holds `turn`, and tips it towards you to look down on a pop-up book
+   * laid on the table, so a drag still turns the book about its own middle.
+   */
+  readonly tilt: Group;
   readonly turn: Group;
+  /** The page behind the card that only shows its shadows. */
+  readonly backdrop: Mesh;
   readonly card: Group;
   /** The front cover's hinge along the card's left edge. */
   readonly hinge: Group;
@@ -341,6 +348,7 @@ export const buildStage = (
   const hinge = new Group();
   const cardGroup = new Group();
   const turn = new Group();
+  const tilt = new Group();
 
   cover.position.set(card.width / 2, 0, thickness);
   hinge.position.x = -card.width / 2;
@@ -430,13 +438,16 @@ export const buildStage = (
 
   // Sealed: the card sits in the pocket, a little below the envelope's top
   turn.position.y = -0.05;
-  scene.add(envelopeGroup, turn);
+  tilt.add(turn);
+  scene.add(envelopeGroup, tilt);
 
   return {
     scene,
     envelope: envelopeGroup,
     flap: flapHinge,
+    tilt,
     turn,
+    backdrop,
     card: cardGroup,
     hinge,
     cover,

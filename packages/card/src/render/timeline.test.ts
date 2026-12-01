@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { sizeDimensions } from "../size.ts";
 import { flapDepth } from "./stage.ts";
-import { buildTimeline, nextStage, openAngle } from "./timeline.ts";
+import { bookTilt, buildTimeline, nextStage, openAngle } from "./timeline.ts";
 
 const movable = (
   position: { x?: number; y?: number; z?: number } = {},
@@ -20,6 +20,7 @@ const movable = (
 const stage = () => ({
   envelope: movable(),
   flap: movable({ z: flapDepth.closed }, { x: Math.PI }),
+  tilt: movable(),
   turn: movable({ y: -0.05 }),
   card: movable(),
   hinge: movable(),
@@ -91,6 +92,19 @@ describe("timeline", () => {
     buildTimeline(targets, sizeDimensions.portrait, "letter").seek("full");
 
     expect(targets.hinge.rotation.y).toBeCloseTo(0);
+    expect(targets.full.progress).toBeCloseTo(1);
+  });
+
+  test("a pop-up book opens flat on the table, then shows its message", () => {
+    const targets = stage();
+    const timeline = buildTimeline(targets, sizeDimensions.portrait, "pop-up");
+
+    timeline.seek("open");
+    expect(targets.hinge.rotation.y).toBeCloseTo(-Math.PI);
+    expect(targets.card.rotation.x).toBeCloseTo(-Math.PI / 2);
+    expect(targets.tilt.rotation.x).toBeCloseTo(bookTilt);
+    expect(targets.full.progress).toBe(0);
+    timeline.seek("full");
     expect(targets.full.progress).toBeCloseTo(1);
   });
 

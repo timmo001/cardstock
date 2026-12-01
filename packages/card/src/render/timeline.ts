@@ -21,6 +21,7 @@ export const stagesFor = {
   grow: ["sealed", "out", "open", "full"],
   letter: ["sealed", "full"],
   page: ["full"],
+  "pop-up": ["sealed", "out", "open", "full"],
 } as const satisfies {
   readonly [Opening in OpeningValue]: readonly [CardStage, ...CardStage[]];
 };
@@ -38,6 +39,7 @@ export interface FullView {
 export interface TimelineTargets {
   readonly envelope: Movable;
   readonly flap: Movable;
+  readonly tilt: Movable;
   readonly turn: Movable;
   readonly card: Movable;
   readonly hinge: Movable;
@@ -51,6 +53,15 @@ export const openAngle = -0.94 * Math.PI;
 const growing = 1.8;
 
 /**
+ * A pop-up book lies flat on the table, and you look down on it from this
+ * far above the table, in radians.
+ */
+export const bookTilt = 0.62;
+
+/** How long a pop-up book takes to open out on the table, in seconds. */
+const unfolding = 2.2;
+
+/**
  * The timeline for a card of `size` that opens as `opening`: the card rises
  * by enough to clear its envelope, and the open spread centres by half its
  * width.
@@ -60,7 +71,7 @@ export const buildTimeline = (
   size: Dimensions = sizeDimensions.portrait,
   opening: OpeningValue = "card",
 ) => {
-  const { envelope, flap, turn, card: cardGroup, hinge, full } = targets;
+  const { envelope, flap, tilt, turn, card: cardGroup, hinge, full } = targets;
   const timeline = gsap.timeline({ paused: true });
 
   if (opening === "page") {
@@ -108,6 +119,22 @@ export const buildTimeline = (
       "<",
     )
     .addLabel("out");
+
+  // A pop-up book opens all the way as it lies back on the table, and the
+  // view tips down to look on it, a little lower so the scene's in the frame
+  if (opening === "pop-up") {
+    const move = { duration: unfolding, ease: "power2.inOut" };
+
+    return timeline
+      .to(hinge.rotation, { y: -Math.PI, ...move }, "out")
+      .to(cardGroup.position, { x: size.width / 2, ...move }, "out")
+      .to(cardGroup.rotation, { x: -Math.PI / 2, ...move }, "out")
+      .to(tilt.rotation, { x: bookTilt, ...move }, "out")
+      .to(tilt.position, { y: -0.06 * size.height, z: -0.45, ...move }, "out")
+      .addLabel("open")
+      .to(full, { progress: 1, duration: 1, ease: "power1.inOut" })
+      .addLabel("full");
+  }
 
   if (opening !== "letter") {
     timeline

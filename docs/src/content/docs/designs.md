@@ -46,6 +46,28 @@ to life:
 
 A saved MP4 taps it for you once it's up.
 
+### Pop-up book
+
+With `"opening": "pop-up"` (**Pop-up book** in the editor), the pop-up is the
+whole card. It comes out of its envelope, lies open on the table, and a paper
+scene unfolds across the spread, the back pieces standing first: folded
+houses with roofs and chimneys, trees slotted together from crossed cut-outs,
+a star on a wire, lamp posts, presents and little movers. Each piece comes to
+life when tapped:
+
+- Houses light their windows and puff smoke from the chimney.
+- Trees light up and twinkle, and the star spins.
+- The sleigh, balloons and hearts fly a loop and come home.
+- The train runs round its track, and hurries when tapped.
+- Presents pop their lids in a burst of foil, and the snowman hops.
+- The cake's candles blow out with confetti, and the arch lets its petals
+  fall.
+
+A tap anywhere else shows the message, in the full view over the book. The
+scene is the card's `popUp`, or without one the design's own: a village for
+Christmas, a cake for birthdays, a heart for anniversaries and a house for
+any occasion. A saved MP4 taps its pieces in turn before the message.
+
 ## Tunes
 
 A card can play a tune the app makes itself, in place of a track from the

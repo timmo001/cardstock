@@ -13,6 +13,7 @@ import {
   MeshBasicNodeMaterial,
   type PerspectiveCamera,
   PlaneGeometry,
+  type Raycaster,
   SRGBColorSpace,
   Vector2,
   VideoTexture,
@@ -36,20 +37,37 @@ const fresh = (width: number, height: number) => {
   return map;
 };
 
+/** Room kept clear under a popover for the hint and buttons, in CSS pixels. */
+const footRoom = 120;
+
+/** How far a popover keeps from the view's edges, in CSS pixels. */
+const margin = 24;
+
 /**
- * The size of a popover's panel for a `width` by `height` view, in the same
- * units: most of a phone's width, and no wider than a page on a monitor.
+ * Where a popover's note sits on a `width` by `height` view, in the same
+ * units, its middle from the view's middle: low down, out of the scene's
+ * way, across a phone and in the lower right corner of a wider screen.
  */
 const panelFor = (width: number, height: number) => {
-  const wide = Math.min(width * 0.9, Math.max(height * 0.75, 320), 720);
+  const wide = Math.min(width - margin * 2, 420);
+  const tall = Math.min(height * 0.36, wide * 0.68);
+  const roomy = width >= 760;
 
-  return { wide, tall: Math.min(height * 0.6, wide * 0.72) };
+  return {
+    wide,
+    tall,
+    x: roomy ? width / 2 - margin - wide / 2 : 0,
+    y: -(height / 2 - footRoom - tall / 2),
+  };
 };
 
+/** How solid a popover's paper is, so the scene shows through it a little. */
+const popoverBacking = 0.72;
+
 /**
- * The full view, filling the screen, or as a `popover`: a rounded panel over
- * the middle of the scene, which rises a little as it comes in, as a pop-up
- * book's message does, so the book stays round it.
+ * The full view, filling the screen, or as a `popover`: a small note low in
+ * the view, its paper see-through, which rises a little as it comes in, as a
+ * pop-up book's message does, so the book stays in sight.
  */
 export const buildFullView = (
   camera: PerspectiveCamera,
@@ -101,10 +119,13 @@ export const buildFullView = (
   /** Paints it for a `width` by `height` CSS pixel view, and sizes it to fill it. */
   let tall = 1;
 
+  /** Where the popover rests, in the camera's units. */
+  let rest = { x: 0, y: 0 };
+
   const fit = (width: number, height: number, pixelRatio: number) => {
     const panel = popover
       ? panelFor(width, height)
-      : { wide: width, tall: height };
+      : { wide: width, tall: height, x: 0, y: 0 };
 
     const scale = Math.min(
       pixelRatio,
@@ -124,11 +145,17 @@ export const buildFullView = (
     // A popover's corners are rounded off, clear to the scene behind
     if (popover) {
       paint.beginPath();
-      paint.roundRect(0, 0, canvas.width, canvas.height, 22 * scale);
+      paint.roundRect(0, 0, canvas.width, canvas.height, 16 * scale);
       paint.clip();
     }
 
-    paintFullView(paint, build, canvas.width, canvas.height);
+    paintFullView(
+      paint,
+      build,
+      canvas.width,
+      canvas.height,
+      popover ? popoverBacking : 1,
+    );
     colourMap.dispose();
     colourMap = next;
     painted.value = next;
@@ -147,6 +174,8 @@ export const buildFullView = (
       tall * (panel.tall / height),
       1,
     );
+    rest = { x: tall * (panel.x / height), y: tall * (panel.y / height) };
+    sheet.position.x = rest.x;
   };
 
   /** Shows it `amount` of the way in, from 0 (hidden) to 1. */
@@ -155,7 +184,7 @@ export const buildFullView = (
     sheet.visible = amount > 0;
 
     // A popover rises into place as it fades in
-    if (popover) sheet.position.y = -(1 - amount) * tall * 0.06;
+    if (popover) sheet.position.y = rest.y - (1 - amount) * tall * 0.06;
   };
 
   const dispose = () => {
@@ -166,5 +195,9 @@ export const buildFullView = (
     videoMap?.dispose();
   };
 
-  return { fit, show, videoMap, dispose };
+  /** Whether a ray through a press meets it while it shows. */
+  const hit = (ray: Raycaster) =>
+    sheet.visible && ray.intersectObject(sheet, false).length > 0;
+
+  return { fit, show, hit, videoMap, dispose };
 };

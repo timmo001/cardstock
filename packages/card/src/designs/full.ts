@@ -20,6 +20,8 @@ export const paintFullView = (
   build: Build,
   width: number,
   height: number,
+  /** How solid what's behind the words is, from 0 (clear) to 1, the words always solid. */
+  backing = 1,
 ) => {
   const { card, colours, fonts } = build;
   const picture = leadPicture(build);
@@ -28,6 +30,7 @@ export const paintFullView = (
   const onPicture = picture !== undefined || card.background !== undefined;
 
   paint.clearRect(0, 0, width, height);
+  paint.globalAlpha = backing;
 
   if (picture !== undefined) {
     cover(paint, picture, { x: 0, y: 0, width, height });
@@ -70,6 +73,7 @@ export const paintFullView = (
   }
 
   paint.fillRect(0, 0, width, height);
+  paint.globalAlpha = 1;
 
   // Printed on the inside in the pen, which always reads on the inside paper
   const pen = onPicture ? "#fff" : colours.pen;

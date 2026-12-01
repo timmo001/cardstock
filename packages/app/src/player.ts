@@ -65,7 +65,8 @@ const hintAt = (stage: CardStage, order: readonly CardStage[], card: Card) => {
 
   // A pop-up book's message comes after it, so it says how to get there
   if (openingOf(card) === "pop-up") {
-    if (stage === "full") return "Tap to hide the message";
+    if (stage === "full")
+      return "Tap the message, or off the pieces, to hide it";
 
     if (stage !== "open") return hints[stage];
 

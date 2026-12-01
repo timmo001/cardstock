@@ -424,8 +424,9 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
     if (toy !== undefined) return toy;
 
-    // A pop-up book's pieces only while it's open, not under its message
-    const piece = full.progress > 0.05 ? undefined : book?.hit(ray);
+    // A pop-up book's pieces stay playable round its message's note, but
+    // not through it
+    const piece = sheet?.hit(ray) === true ? undefined : book?.hit(ray);
 
     if (piece !== undefined) return { toy: "popUp", piece };
 

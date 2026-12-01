@@ -24,6 +24,9 @@ import {
   newCardId,
   type OpeningValue,
   openings,
+  type ArrivalValue,
+  arrivals,
+  arrivalOf,
   newMediaId,
   openWholeCardUrl,
   PictureFit,
@@ -233,14 +236,18 @@ const sizeNames = {
 } satisfies { readonly [Id in CardSizeValue]: string };
 
 const openingNames = {
-  card: "As a card",
-  grow: "Card, then full screen",
-  letter: "Letter, full screen",
-  page: "Full screen only",
-  "pop-up": "Pop-up book",
-  world: "Into a 3D world",
-  cracker: "Out of a cracker",
+  card: "A card",
+  grow: "A card, then full screen",
+  letter: "Just the message, full screen",
+  page: "Full screen only, no envelope",
+  "pop-up": "A pop-up book",
+  world: "A 3D world",
 } satisfies { readonly [Id in OpeningValue]: string };
+
+const arrivalNames = {
+  envelope: "An envelope",
+  cracker: "A cracker, with a joke",
+} satisfies { readonly [Id in ArrivalValue]: string };
 
 const popUpNames = {
   tree: "Christmas tree",
@@ -364,6 +371,8 @@ interface Fields {
   readonly effect: string;
   readonly size: string;
   readonly opening: string;
+  /** What it arrives in: an envelope or a cracker. */
+  readonly arrives: string;
   /** The pop-up scene's id, or empty for none. */
   readonly popUp: string;
   readonly title: string;
@@ -383,6 +392,7 @@ const fieldNames = [
   "effect",
   "size",
   "opening",
+  "arrives",
   "popUp",
   "title",
   "to",
@@ -411,6 +421,7 @@ const readFields = (): Fields => {
     effect: value("effect"),
     size: value("size"),
     opening: value("opening"),
+    arrives: value("arrives"),
     popUp: value("popUp"),
     title: value("title"),
     to: value("to"),
@@ -446,7 +457,11 @@ const fieldsOf = (card: Card): Fields => ({
   palette: card.palette ?? paletteIds[card.design][0],
   effect: card.effect,
   size: sizeOf(card),
-  opening: card.opening ?? openings[0],
+  opening:
+    card.opening === undefined || card.opening === "cracker"
+      ? openings[0]
+      : card.opening,
+  arrives: arrivalOf(card),
   popUp: card.scene ?? card.popUp ?? "",
   title: card.front.title,
   to: card.inside.to ?? "",
@@ -506,11 +521,16 @@ const cardOf = (fields: Fields, occasion?: string) => {
       ? coloured
       : { ...coloured, size: fields.size };
 
-  // And a card that opens as a card
-  const opening =
+  // And a card that opens as a card, from an envelope
+  const opens =
     fields.opening === "" || fields.opening === openings[0]
       ? sized
       : { ...sized, opening: fields.opening };
+
+  const opening =
+    fields.arrives === "" || fields.arrives === arrivals[0]
+      ? opens
+      : { ...opens, arrives: fields.arrives };
 
   // The Pop-up list holds the 3D scenes too, which a card names as `scene`
   const isScene = sceneIds.some((id) => id === fields.popUp);
@@ -702,7 +722,7 @@ const showStages = (own: readonly CardStage[]) => {
   if (!(stagePicker instanceof GwSegmented)) return;
 
   // A cracker comes in place of the envelope
-  const cracked = readFields().opening === "cracker";
+  const cracked = readFields().arrives === "cracker";
 
   stagePicker.options = own.map((stage) => ({
     value: stage,
@@ -1742,6 +1762,7 @@ const program = async () => {
     effect: "sparkle",
     size: cardSizes[0],
     opening: openings[0],
+    arrives: arrivals[0],
     popUp: "",
     title: "",
     to: "",
@@ -2236,6 +2257,7 @@ const program = async () => {
         effect: input.effect ?? now.effect,
         size: input.size ?? now.size,
         opening: input.opening ?? now.opening,
+        arrives: input.arrives ?? now.arrives,
         popUp:
           input.popUp === undefined
             ? now.popUp
@@ -2430,6 +2452,13 @@ for (const select of form?.querySelectorAll("gw-select") ?? []) {
     select.options = openings.map((id) => ({
       value: id,
       label: openingNames[id],
+    }));
+  }
+
+  if (select.name === "arrives") {
+    select.options = arrivals.map((id) => ({
+      value: id,
+      label: arrivalNames[id],
     }));
   }
 

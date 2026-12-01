@@ -7,7 +7,7 @@
  * progress, so it runs without a renderer.
  */
 import { gsap } from "gsap";
-import type { OpeningValue } from "../registry.ts";
+import type { ArrivalValue, OpeningValue } from "../registry.ts";
 import { type Dimensions, sizeDimensions } from "../size.ts";
 import { envelopeFor, flapDepth } from "./stage.ts";
 
@@ -23,7 +23,6 @@ export const stagesFor = {
   page: ["full"],
   "pop-up": ["sealed", "out", "open", "full"],
   world: ["sealed", "out", "open", "full"],
-  cracker: ["sealed", "out", "open"],
 } as const satisfies {
   readonly [Opening in OpeningValue]: readonly [CardStage, ...CardStage[]];
 };
@@ -85,8 +84,9 @@ export const buildTimeline = (
   targets: TimelineTargets,
   size: Dimensions = sizeDimensions.portrait,
   opening: OpeningValue = "card",
+  arrival: ArrivalValue = "envelope",
 ) => {
-  const { envelope, flap, tilt, turn, card: cardGroup, hinge, full } = targets;
+  const { turn, full } = targets;
   const timeline = gsap.timeline({ paused: true });
 
   if (opening === "page") {
@@ -95,8 +95,9 @@ export const buildTimeline = (
     return timeline.addLabel("full");
   }
 
-  // A cracker snaps and the card comes out of its middle, then opens
-  if (opening === "cracker") {
+  // A cracker snaps, and what's in it comes out of its middle, in place of
+  // an envelope opening; then it opens as it would have
+  if (arrival === "cracker") {
     timeline.addLabel("sealed");
 
     if (targets.crack !== undefined) {
@@ -107,26 +108,29 @@ export const buildTimeline = (
       );
     }
 
-    return timeline
+    timeline
       .to(
         turn.position,
         { y: 0, z: 0.2, duration: 1.2, ease: "power2.out" },
         "sealed+=0.3",
       )
-      .addLabel("out", `sealed+=${cracking}`)
-      .to(
-        hinge.rotation,
-        { y: openAngle, duration: 1.2, ease: "power2.inOut" },
-        "out",
-      )
-      .to(
-        cardGroup.position,
-        { x: size.width / 2, duration: 1.2, ease: "power2.inOut" },
-        "out",
-      )
-      .addLabel("open");
+      .addLabel("out", `sealed+=${cracking}`);
+  } else {
+    envelopeOpens(timeline, targets, size);
   }
 
+  return opens(timeline, targets, size, opening);
+};
+
+/**
+ * The envelope's part: the flap opens, the card rises out as the envelope
+ * drops away, and settles facing you, at `out`.
+ */
+const envelopeOpens = (
+  timeline: gsap.core.Timeline,
+  { envelope, flap, turn }: TimelineTargets,
+  size: Dimensions,
+) => {
   // How far the card rises and the envelope drops, scaled from the portrait
   // card's, so a tall card still clears its envelope and a wide one isn't flung
   const lift =
@@ -166,6 +170,19 @@ export const buildTimeline = (
       "<",
     )
     .addLabel("out");
+};
+
+/**
+ * The rest, from `out`, by how it opens: a card's cover turns, a pop-up
+ * book lies open, a world dives in, and a full view comes in after.
+ */
+const opens = (
+  timeline: gsap.core.Timeline,
+  targets: TimelineTargets,
+  size: Dimensions,
+  opening: OpeningValue,
+) => {
+  const { tilt, card: cardGroup, hinge, full } = targets;
 
   // A pop-up book opens all the way as it lies back on the table, and the
   // view tips down to look on it, a little lower so the scene's in the frame

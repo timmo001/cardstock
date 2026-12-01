@@ -222,6 +222,13 @@ export const mountCard = Effect.fnUntraced(function* (
 
     const point = onDrawing(event);
 
+    // A cracker's joke, once it's out, is thrown away with a tap
+    if (current !== "sealed" && scene.tossJoke(point.across, point.up, clock)) {
+      press = undefined;
+
+      return;
+    }
+
     const hit =
       current === "open" || current === "full"
         ? scene.pick(point.across, point.up)
@@ -301,7 +308,7 @@ export const mountCard = Effect.fnUntraced(function* (
     press = undefined;
 
     // A cracker's pulled, by a drag as well as a tap
-    const pulled = opening === "cracker" && current === "sealed";
+    const pulled = scene.arrival === "cracker" && current === "sealed";
 
     if (moved >= tapSlop && !pulled) return;
 

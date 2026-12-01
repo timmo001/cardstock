@@ -15,6 +15,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
+  type Raycaster,
   SRGBColorSpace,
   type Texture,
   Vector2,
@@ -159,6 +160,27 @@ const paintSlip = (joke: string, colours: Colours, hand: string) => {
 
       paint.fillText(line, canvas.width / 2, canvas.height / 2 + offset);
     }
+
+    // The crease where it was folded: the left half a touch in shadow up
+    // to the fold, the right catching the light just past it, and the fold
+    // itself a fine line
+    const middle = canvas.width / 2;
+    const shade = paint.createLinearGradient(0, 0, canvas.width, 0);
+
+    shade.addColorStop(0, "rgb(0 0 0 / 0)");
+    shade.addColorStop(0.47, "rgb(0 0 0 / 0.09)");
+    shade.addColorStop(0.5, "rgb(0 0 0 / 0.16)");
+    shade.addColorStop(0.505, "rgb(255 255 255 / 0.22)");
+    shade.addColorStop(0.56, "rgb(255 255 255 / 0)");
+    shade.addColorStop(1, "rgb(0 0 0 / 0.04)");
+    paint.fillStyle = shade;
+    paint.fillRect(0, 0, canvas.width, canvas.height);
+    paint.strokeStyle = "rgb(0 0 0 / 0.18)";
+    paint.lineWidth = 1.5;
+    paint.beginPath();
+    paint.moveTo(middle, 0);
+    paint.lineTo(middle, canvas.height);
+    paint.stroke();
   }
 
   const map = new CanvasTexture(canvas);
@@ -174,6 +196,8 @@ export interface Cracker {
   readonly set: (crack: number, seconds: number) => void;
   /** How large the card is as it comes out, from 0 to 1. */
   readonly cardScale: (crack: number) => number;
+  /** Throws the joke's slip away if a ray through a press meets it, at `seconds`. */
+  readonly toss: (ray: Raycaster, seconds: number) => boolean;
   readonly dispose: () => void;
 }
 
@@ -245,7 +269,7 @@ export const buildCracker = (
     };
   });
 
-  // The joke's slip, which flutters down below where the card will be
+  // The joke's slip, which flutters out and can be thrown away
   const slipMap = paintSlip(joke, colours, hand);
 
   const slipMaterial = new MeshBasicMaterial({
@@ -253,7 +277,17 @@ export const buildCracker = (
     side: DoubleSide,
   });
 
-  const slipGeometry = new PlaneGeometry(1.1, 0.226);
+  // Folded in half to fit in the cracker, so it opens out with a crease down
+  // its middle that still stands a little proud
+  const slipGeometry = new PlaneGeometry(1.1, 0.226, 2, 1);
+  const corners = slipGeometry.getAttribute("position");
+
+  for (let index = 0; index < corners.count; index++) {
+    if (Math.abs(corners.getX(index)) < 1e-6) corners.setZ(index, 0.05);
+  }
+
+  slipGeometry.computeVertexNormals();
+
   const slip = new Mesh(slipGeometry, slipMaterial);
 
   materials.push(slipMaterial);
@@ -261,7 +295,13 @@ export const buildCracker = (
   slip.visible = false;
   group.add(slip);
 
+  /** When the slip was thrown away, if it has been. */
+  let tossedAt: number | undefined;
+
   const set = (crack: number, seconds: number) => {
+    // Pulled again, as going back and on again does, it's a new slip
+    if (crack <= snapsAt) tossedAt = undefined;
+
     // Before the pull, it rocks a little in the hands, then tugs
     const tug = smooth(crack / snapsAt);
     const since = Math.max(crack - snapsAt, 0) * cracking;
@@ -296,18 +336,30 @@ export const buildCracker = (
       mesh.rotation.set(spin * out, spin * 0.7 * out, spin * 0.4 * out);
     }
 
-    // The slip falls out and settles across the card's lower left corner,
-    // as if it landed on it
+    // The slip flutters out and settles small in the lower left corner,
+    // beside what came out rather than over it, until it's thrown away
     const fall = smooth((since - 0.2) / 1.3);
 
     slip.visible = since > 0.2;
-    slip.scale.setScalar(0.3 + fall * 0.5);
+    slip.scale.setScalar(0.3 + fall * 0.15);
     slip.position.set(
-      -0.5 * fall + Math.sin(since * 3) * 0.12 * (1 - fall),
-      -0.58 * fall,
-      0.12 + fall * 0.1,
+      -0.92 * fall + Math.sin(since * 3) * 0.12 * (1 - fall),
+      -0.6 * fall,
+      0.12 - fall * 0.02,
     );
     slip.rotation.set(0, 0, 0.1 + Math.sin(since * 4) * 0.4 * (1 - fall));
+
+    // Thrown away: it spins off up and out of view, and stays gone
+    if (tossedAt !== undefined) {
+      const flying = Math.max(seconds - tossedAt, 0);
+
+      slip.visible = flying < 1.2;
+      slip.position.x += flying * 2.4;
+      slip.position.y += flying * 1.1 + flying * flying * 0.6;
+      slip.position.z += flying * 0.6;
+      slip.rotation.z += flying * 9;
+      slip.rotation.x = flying * 4;
+    }
   };
 
   set(0, 0);
@@ -316,6 +368,19 @@ export const buildCracker = (
     group,
     set,
     cardScale: (crack) => Math.max(smooth((crack - snapsAt) / 0.45), 0.0001),
+    toss: (ray, seconds) => {
+      if (
+        !slip.visible ||
+        tossedAt !== undefined ||
+        ray.intersectObject(slip, false).length === 0
+      ) {
+        return false;
+      }
+
+      tossedAt = seconds;
+
+      return true;
+    },
     dispose: () => {
       tube.dispose();
       bitGeometry.dispose();

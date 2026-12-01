@@ -18,6 +18,7 @@ import {
   playIds,
   popUpIds,
   sceneIds,
+  arrivals,
   templates,
   tones,
   tuneLibrary,
@@ -86,7 +87,13 @@ const SetDesign = Schema.Struct({
   opening: Schema.optionalKey(
     described(
       Schema.Literals(openings),
-      "card opens its cover; grow opens, then fills the screen; letter is a sheet from an envelope; page is shown flat; pop-up lies open as a pop-up book with its scene across the spread; world opens and dives into a 3D village to look round.",
+      "What it opens into once it's out: card opens its cover; grow opens, then fills the screen; letter is just the message, full screen; page is shown flat with nothing to open; pop-up lies open as a pop-up book with its scene across the spread; world opens and dives into a 3D village to look round.",
+    ),
+  ),
+  arrives: Schema.optionalKey(
+    described(
+      Schema.Literals(arrivals),
+      "What it arrives in: envelope, or cracker, pulled with a bang and a joke; any opening but page can come in either.",
     ),
   ),
   popUp: Schema.optionalKey(

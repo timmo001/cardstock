@@ -399,7 +399,7 @@ const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
           frames.seconds,
           card.tune,
           options.music,
-          scene.opening === "cracker",
+          scene.arrival === "cracker",
         ).pipe(Effect.option);
 
   const audio =

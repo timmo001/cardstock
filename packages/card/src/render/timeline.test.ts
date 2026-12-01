@@ -126,7 +126,13 @@ describe("timeline", () => {
   test("a cracker snaps, the card comes out, then opens", () => {
     const crack = { progress: 0 };
     const targets = { ...stage(), crack };
-    const timeline = buildTimeline(targets, sizeDimensions.portrait, "cracker");
+
+    const timeline = buildTimeline(
+      targets,
+      sizeDimensions.portrait,
+      "card",
+      "cracker",
+    );
 
     timeline.seek("out");
     expect(crack.progress).toBeCloseTo(1);
@@ -135,6 +141,25 @@ describe("timeline", () => {
     expect(targets.hinge.rotation.y).toBeCloseTo(0);
     timeline.seek("open");
     expect(targets.hinge.rotation.y).toBeCloseTo(openAngle);
+  });
+
+  test("a cracker can hold just the message, or a pop-up book", () => {
+    const letter = { ...stage(), crack: { progress: 0 } };
+
+    buildTimeline(letter, sizeDimensions.portrait, "letter", "cracker").seek(
+      "full",
+    );
+    expect(letter.crack.progress).toBeCloseTo(1);
+    expect(letter.full.progress).toBeCloseTo(1);
+    expect(letter.hinge.rotation.y).toBeCloseTo(0);
+
+    const book = { ...stage(), crack: { progress: 0 } };
+
+    buildTimeline(book, sizeDimensions.portrait, "pop-up", "cracker").seek(
+      "open",
+    );
+    expect(book.crack.progress).toBeCloseTo(1);
+    expect(book.hinge.rotation.y).toBeCloseTo(-Math.PI);
   });
 
   test("a page starts in its full view", () => {

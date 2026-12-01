@@ -40,9 +40,8 @@ export type CardSizeValue = (typeof cardSizes)[number];
  * message; straight from the envelope into the full view, as a letter; as
  * the full view from the start, with no card at all; as a pop-up book,
  * the card laid open on the table with its pop-up scene standing across the
- * spread, and the message after it; as a world, the card opening and the
- * view diving through it into a 3D scene to look round; or from a cracker,
- * pulled with a bang, the card coming out of the middle with a joke.
+ * spread, and the message after it; or as a world, the card opening and
+ * the view diving through it into a 3D scene to look round.
  */
 export const openings = [
   "card",
@@ -51,10 +50,18 @@ export const openings = [
   "page",
   "pop-up",
   "world",
-  "cracker",
 ] as const;
 
 export type OpeningValue = (typeof openings)[number];
+
+/**
+ * How a card arrives, before it opens: in an envelope, the first and the one
+ * a card without `arrives` takes, or in a cracker, pulled with a bang. A
+ * card that's only a page arrives in neither.
+ */
+export const arrivals = ["envelope", "cracker"] as const;
+
+export type ArrivalValue = (typeof arrivals)[number];
 
 /** `none` is a card without particles, such as one for a sad occasion. */
 export const effectIds = [

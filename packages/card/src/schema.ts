@@ -8,6 +8,8 @@
 import { Effect, Match, Schema } from "effect";
 import * as Base64Url from "effect/encoding/Base64Url";
 import {
+  type ArrivalValue,
+  arrivals,
   cardSizes,
   designIds,
   effectIds,
@@ -169,11 +171,18 @@ export const Card = Schema.Struct({
   /** The card's size: portrait, landscape, square or tall; `portrait` without it. */
   size: Schema.optionalKey(CardSize),
   /**
-   * How it opens: `card` (from its envelope, then open; without it), `grow`
-   * (then into a full view of its message), `letter` (from the envelope
-   * straight into the full view) or `page` (the full view, with no card).
+   * How it opens: `card` (out, then open; without it), `grow` (then into a
+   * full view of its message), `letter` (straight into the full view, with
+   * no card), `page` (the full view, with no card or envelope), `pop-up` (a
+   * pop-up book) or `world` (into a 3D scene). `cracker` is how the first
+   * cracker cards said `"arrives": "cracker"`, and opens as `card`.
    */
-  opening: Schema.optionalKey(Opening),
+  opening: Schema.optionalKey(Schema.Literals([...openings, "cracker"])),
+  /**
+   * What it arrives in before it opens: `envelope` (without it) or
+   * `cracker`, pulled with a bang and a joke. A page arrives in neither.
+   */
+  arrives: Schema.optionalKey(Schema.Literals(arrivals)),
   effect: EffectId,
   /**
    * A pop-up scene in paper layers that stands up from the fold as the card
@@ -186,8 +195,8 @@ export const Card = Schema.Struct({
    */
   scene: Schema.optionalKey(Schema.Literals(sceneIds)),
   /**
-   * The joke on the slip that falls out of a cracker, for a card that opens
-   * from one; one of the built-in ones without it.
+   * The joke on the slip that falls out of a cracker, for a card that
+   * arrives in one; one of the built-in ones without it.
    */
   joke: Schema.optionalKey(Schema.String),
   front: Schema.Struct({
@@ -281,10 +290,18 @@ export interface Card extends Schema.Schema.Type<typeof Card> {}
  * book when it's one that sits on the table, or as it says.
  */
 export const openingOf = (card: Card): Opening => {
-  if (card.scene === undefined) return card.opening ?? "card";
+  if (card.scene !== undefined) {
+    return worldIds.some((id) => id === card.scene) ? "world" : "pop-up";
+  }
 
-  return worldIds.some((id) => id === card.scene) ? "world" : "pop-up";
+  return card.opening === undefined || card.opening === "cracker"
+    ? "card"
+    : card.opening;
 };
+
+/** What `card` arrives in: its own choice, a cracker for the first cracker cards, or an envelope. */
+export const arrivalOf = (card: Card): ArrivalValue =>
+  card.arrives ?? (card.opening === "cracker" ? "cracker" : "envelope");
 
 /**
  * What someone reuses from card to card, such as how they sign off or the

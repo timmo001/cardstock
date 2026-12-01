@@ -24,7 +24,7 @@ import {
 } from "../designs/index.ts";
 import { blankFaces } from "../designs/faces.ts";
 import { effects } from "../effects/index.ts";
-import { type Card, openingOf } from "../schema.ts";
+import { arrivalOf, type Card, openingOf } from "../schema.ts";
 import { type Dimensions, dimensionsOf } from "../size.ts";
 import { backdropOf } from "./backdrop.ts";
 import { roomLight } from "./environment.ts";
@@ -227,15 +227,19 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const dive: FullView = { progress: 0 };
   const crack: FullView = { progress: 0 };
 
+  // A page arrives in nothing; anything else in an envelope or a cracker
+  const arrival = opening === "page" ? "envelope" : arrivalOf(card);
+
   const timeline = buildTimeline(
     { ...stage, full, dive, crack },
     size,
     opening,
+    arrival,
   );
 
-  // A cracker the card comes out of, instead of an envelope
+  // A cracker what's in it comes out of, instead of an envelope
   const cracker =
-    opening === "cracker"
+    arrival === "cracker"
       ? buildCracker(
           colours,
           design.paper,
@@ -260,7 +264,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   // A pop-up book's or a world's message is a note over it, so it stays in
   // sight round it
   const sheet =
-    opening === "card" || opening === "cracker"
+    opening === "card"
       ? undefined
       : buildFullView(
           camera,
@@ -432,10 +436,14 @@ export const buildCardScene = Effect.fnUntraced(function* (
     popUp?.tick(seconds);
     book?.tick(seconds);
 
-    // The card grows out of the cracker's middle as it snaps
+    // The card grows out of the cracker's middle as it snaps, or, when it
+    // holds just the message, nothing does and the message comes in after
     if (cracker !== undefined) {
       cracker.set(crack.progress, seconds);
-      stage.turn.scale.setScalar(cracker.cardScale(crack.progress));
+      stage.envelope.visible = false;
+      stage.turn.scale.setScalar(
+        opening === "letter" ? 0.0001 : cracker.cardScale(crack.progress),
+      );
     }
 
     toys?.tick(seconds);
@@ -537,6 +545,19 @@ export const buildCardScene = Effect.fnUntraced(function* (
     return popUp?.hit(ray) === true ? { toy: "popUp" } : undefined;
   };
 
+  /**
+   * Throws a cracker's joke away if a press at a point on the drawing, from
+   * -1 to 1 across and up, is on its slip, at `seconds`.
+   */
+  const tossJoke = (across: number, up: number, seconds: number) => {
+    if (cracker === undefined) return false;
+
+    camera.updateMatrixWorld();
+    ray.setFromCamera(new Vector2(across, up), camera);
+
+    return cracker.toss(ray, seconds);
+  };
+
   /** Brings the pop-up, or one of the book's pieces, to life, as a tap on it does. */
   const tapPopUp = (picked: Picked, seconds: number) => {
     if ("piece" in picked) {
@@ -608,6 +629,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
     size,
     /** How the card opens, so a viewer knows its stages. */
     opening,
+    /** What it arrives in, so a viewer knows a cracker's pulled. */
+    arrival,
     fit,
     draw,
     ready,
@@ -619,6 +642,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
     /** What a tap on the pop-up brings to life, if it has one. */
     popUpLife: popUp?.life,
     pick,
+    tossJoke,
     tapPopUp,
     crankOnScreen,
     autoplay,

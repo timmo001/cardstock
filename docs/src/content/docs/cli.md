@@ -109,10 +109,14 @@ full view, and `page` is only the full view, with no card at all. A still of
 a page is its full view. `pop-up` is a pop-up book: the card lies open on the
 table and a paper scene unfolds across the whole spread, with the message in
 the full view after it. `world` opens the card and dives into a 3D scene to
-look round. `cracker` comes as a Christmas cracker instead of an envelope: a
-pull or a tap snaps it with a bang and confetti, the card comes out of the
-middle and a slip with a joke lands on it, the card's own `joke` or one of
-Cardstock's.
+look round.
+
+`arrives` sets what it comes in, separately from how it opens, so any of
+those but `page` can come either way: `envelope`, the default, or `cracker`.
+A cracker is pulled, or tapped: it snaps with a bang and confetti, what's in
+it comes out of the middle, and a slip with a joke lands beside it, the
+card's own `joke` or one of Cardstock's. A cracker with `"opening": "letter"`
+holds just the message, with no card.
 
 `"footnote": true` lists the web addresses its pictures, video and music load
 from, small on the back of the card. Without it, the back credits nobody.

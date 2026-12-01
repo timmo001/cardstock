@@ -33,6 +33,9 @@ under 20 MB.
 
 ## Music
 
+For a tune the card plays itself, with no file, see
+[Where to find tunes](/tunes). For a recorded track:
+
 | Site                                               | Licence                   |
 | -------------------------------------------------- | ------------------------- |
 | [Pixabay music](https://pixabay.com/music/)        | Pixabay content licence   |

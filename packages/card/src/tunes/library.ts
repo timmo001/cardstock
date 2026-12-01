@@ -212,13 +212,8 @@ export const tuneLibrary: readonly LibraryTune[] = [
 ];
 
 /** The same tune on another instrument. */
-export const playedOn = (tune: Tune, instrument: InstrumentIdValue): Tune => {
-  const { tempo, notes, chords } = tune;
-
-  return chords === undefined
-    ? { instrument, tempo, notes }
-    : { instrument, tempo, notes, chords };
-};
+export const playedOn = (tune: Tune, instrument: InstrumentIdValue): Tune =>
+  Object.assign(structuredClone(tune), { instrument });
 
 /** The tune in the library with the same notes as `tune`, if there is one. */
 export const libraryTuneOf = (tune: Tune) =>

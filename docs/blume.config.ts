@@ -14,6 +14,7 @@ export default defineConfig(
         "/",
         "/making-a-card",
         "/pictures",
+        "/tunes",
         "/links-and-privacy",
         "/web-app",
         "/cli",

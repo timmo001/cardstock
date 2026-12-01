@@ -48,7 +48,7 @@ watch the preview change as it works:
 | `set-design`  | Changes the design, colourway, effect, size and how it opens                          |
 | `add-picture` | Adds a picture or video by web address to the front, left or right page, or behind    |
 | `set-music`   | Sets the music by the track's web address                                             |
-| `set-tune`    | Sets a tune the card plays itself, from the app's tunes or made up in a mood          |
+| `set-tune`    | Sets a tune the card plays itself: the app's, imported from ABC, or made up           |
 | `save`        | Keeps the card on this device, as Save does                                           |
 | `export`      | Saves it for a chat as a still, MP4 or GIF, as Save for a chat does                   |
 

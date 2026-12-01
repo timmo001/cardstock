@@ -3,7 +3,7 @@
  * and no other, and a whole card comes back out of its own link.
  */
 import { describe, expect, test } from "bun:test";
-import { Effect, Option } from "effect";
+import { Effect, Option, Result } from "effect";
 import {
   beatsOf,
   cardOrigin,
@@ -22,6 +22,7 @@ import {
   openText,
   openWholeCardUrl,
   pictureMedia,
+  readAbc,
   readChords,
   readNotes,
   sealText,
@@ -290,6 +291,41 @@ describe("tunes", () => {
         );
       }
     }
+  });
+
+  // ABC from anywhere is what people bring, so the reader has to keep its
+  // repeats, endings, key and chords right, or an imported tune plays wrong
+  test("reads ABC with its key, repeats, endings, chords and rhythms", async () => {
+    const read = readAbc(
+      [
+        "X:1",
+        "T:Test",
+        "M:4/4",
+        "L:1/4",
+        "Q:1/4=100",
+        "K:G",
+        '|:"G"G A B c|"D7"d>c B2|1 "G"G4:|2 "C"c (3BAG "D"F2||',
+        "z4|]",
+      ].join("\n"),
+    );
+
+    expect(Result.isSuccess(read)).toBe(true);
+
+    if (Result.isFailure(read)) return;
+
+    const { tune, title } = read.success;
+
+    expect(title).toBe("Test");
+    expect(tune.tempo).toBe(100);
+    // F is sharp in G; the repeat plays the first part again before the
+    // second ending; the triplet shares two beats
+    expect(tune.notes).toBe(
+      "G4 A4 B4 C5 D5:1.5 C5:0.5 B4:2 G4:4 G4 A4 B4 C5 D5:1.5 C5:0.5 B4:2 C5 B4:0.667 A4:0.667 G4:0.667 F#4:2 -:4",
+    );
+    expect(beatsOf(readChords(tune.chords ?? ""))).toBeCloseTo(
+      beatsOf(readNotes(tune.notes)),
+    );
+    await run(makeCard({ ...spec, tune }));
   });
 
   test("a card plays its music or a tune, not both", async () => {

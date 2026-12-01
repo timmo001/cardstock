@@ -1,5 +1,5 @@
 /**
- * `/api/fetch`: loads a picture, video or track for the app when its site
+ * `/api/fetch`: loads a picture, video, track or ABC tune for the app when its site
  * won't let other sites load it. Each fetch needs a Turnstile token and
  * counts against the address's limit, and only the kinds of file a card
  * shows come back, so it can't be used as a general proxy.
@@ -29,6 +29,8 @@ const types = new Map([
   ["m4a", "audio/mp4"],
   ["wav", "audio/wav"],
   ["flac", "audio/flac"],
+  // A tune written in ABC notation, which the editor imports as notes
+  ["abc", "text/vnd.abc"],
 ]);
 
 const known = new Set(types.values());

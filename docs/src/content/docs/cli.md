@@ -8,19 +8,19 @@ spec, JSON you keep where you like, and it goes out as its link, with the
 whole card sealed in it. There are no accounts or keys to set up. Every
 command that returns data takes `--json`.
 
-| Command                                | What it does                                      |
-| -------------------------------------- | ------------------------------------------------- |
-| `cardstock template list`              | The ready-made cards on the app's Browse page     |
-| `cardstock card shuffle`               | A random card for `--occasion` and `--tone`       |
-| `cardstock card link`                  | The card's link, with the whole card sealed in it |
-| `cardstock card read --link <link>`    | The spec of the card in a link, to change         |
-| `cardstock tune list`, `tune make`     | Tunes the card plays itself, or a new one         |
-| `cardstock media add --url <address>`  | Adds a picture, video or sound from the web       |
-| `cardstock preset save`, `preset list` | Starting points for new cards, on this device     |
-| `cardstock export`                     | Saves a card with `--still`, `--mp4` or `--gif`   |
-| `cardstock status`                     | Whether the server answers, and its version       |
-| `cardstock agent tools --json`         | The Code Mode manifest; see [Agents](/agents)     |
-| `cardstock mcp`                        | Serves the same operations over MCP on stdio      |
+| Command                                 | What it does                                      |
+| --------------------------------------- | ------------------------------------------------- |
+| `cardstock template list`               | The ready-made cards on the app's Browse page     |
+| `cardstock card shuffle`                | A random card for `--occasion` and `--tone`       |
+| `cardstock card link`                   | The card's link, with the whole card sealed in it |
+| `cardstock card read --link <link>`     | The spec of the card in a link, to change         |
+| `cardstock tune list`, `make`, `import` | Tunes the card plays itself, new or from ABC      |
+| `cardstock media add --url <address>`   | Adds a picture, video or sound from the web       |
+| `cardstock preset save`, `preset list`  | Starting points for new cards, on this device     |
+| `cardstock export`                      | Saves a card with `--still`, `--mp4` or `--gif`   |
+| `cardstock status`                      | Whether the server answers, and its version       |
+| `cardstock agent tools --json`          | The Code Mode manifest; see [Agents](/agents)     |
+| `cardstock mcp`                         | Serves the same operations over MCP on stdio      |
 
 A card spec goes to `card link`, `media add` and `export` as `--spec '<json>'`
 or `--file <path>`.
@@ -52,6 +52,11 @@ with the `tune` to put in a spec, and what a tune can be played on.
 `festive`, `dreamy`, `playful` or `spooky`, `--instrument` picks what it's
 played on, and the same `--seed` makes the same tune again. Put the `tune` it
 prints in the spec, in place of `music`. See [Designs](/designs#tunes).
+
+`cardstock tune import --file tune.abc` reads a tune written in ABC
+notation, or `--url` the address of an `.abc` file, and prints it as a
+`tune` the same way. [Where to find tunes](/tunes) lists sites to find them
+on.
 
 ## Status
 

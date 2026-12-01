@@ -55,6 +55,9 @@ The app knows these by heart, each with chords under the melody:
 **Make one up** writes a new tune in a mood: calm, bright, festive, dreamy,
 playful or spooky. It's yours: the card keeps its notes, not how it was made.
 
+**Import a tune in ABC** brings in any tune written in ABC notation, from
+the sites in [Where to find tunes](/tunes) or your own.
+
 Each plays on a music box, celesta, handbells, glockenspiel, marimba,
 kalimba, toy piano, harp, choir or chiptune.
 

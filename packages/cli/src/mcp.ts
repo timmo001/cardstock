@@ -7,6 +7,7 @@
 import { BunStdio } from "@effect/platform-bun";
 import {
   InstrumentId,
+  type InstrumentIdValue,
   type MakeOptions,
   moods,
   PictureFit,
@@ -31,6 +32,7 @@ import {
   cardShuffle,
   status,
   templateList,
+  tuneImport,
   tuneList,
   tuneMake,
 } from "./operations.ts";
@@ -149,6 +151,18 @@ const TuneMake = tool(
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
+const TuneImport = tool(
+  "tune_import",
+  "Read a tune written in ABC notation, given as its text (abc) or the https address of an .abc file (url), as the tune object to put in a spec's tune, with its title and whether it was cut short to fit. The docs' Where to find tunes guide lists sites to find tunes on",
+  {
+    abc: Schema.optionalKey(Schema.String),
+    url: Schema.optionalKey(Schema.String),
+    instrument: Schema.optionalKey(InstrumentId),
+  },
+)
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+
 const PresetList = bareTool(
   "preset_list",
   "List the presets kept on this device",
@@ -172,6 +186,7 @@ const Tools = Toolkit.make(
   TemplateList,
   TuneList,
   TuneMake,
+  TuneImport,
   PresetList,
   PresetSave,
 );
@@ -210,6 +225,11 @@ const handlers = Effect.gen(function* () {
     template_list: () => Effect.succeed(templateList()),
     tune_list: () => Effect.succeed(tuneList()),
     tune_make: (input: MakeOptions) => Effect.succeed(tuneMake(input)),
+    tune_import: (input: {
+      readonly abc?: string;
+      readonly url?: string;
+      readonly instrument?: InstrumentIdValue;
+    }) => run(tuneImport(input)),
     card_shuffle: (input: ShuffleOptions) => cardShuffle(input),
     card_export: ({
       spec,

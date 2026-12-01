@@ -113,6 +113,12 @@ const SetMusic = Schema.Struct({
 });
 
 const SetTune = Schema.Struct({
+  abc: Schema.optionalKey(
+    described(
+      Schema.String,
+      "A tune in ABC notation, or the https address of an .abc file, to import in place of a tune the app knows.",
+    ),
+  ),
   tune: Schema.optionalKey(
     described(
       Schema.Literals(tuneLibrary.map((each) => each.id)),
@@ -167,7 +173,7 @@ export interface EditorActions {
   readonly design: (input: DesignInput) => string | undefined;
   readonly picture: (input: PictureInput) => Promise<string | undefined>;
   readonly music: (url: string) => Promise<string | undefined>;
-  readonly tune: (input: TuneInput) => string | undefined;
+  readonly tune: (input: TuneInput) => Promise<string | undefined>;
   readonly save: () => Promise<string | undefined>;
   readonly saveFor: (kind: ExportKind) => Promise<string | undefined>;
 }
@@ -263,9 +269,9 @@ export const registerEditorTools = (actions: EditorActions) => {
     ),
     tool(
       "set-tune",
-      "Sets a tune the card plays itself once it opens, with no file: one the app knows (carols, Happy Birthday, Auld Lang Syne, lullabies, Canon in D and more), or a new one made up in a mood, on an instrument such as a music box, handbells, harp or choir. It takes the place of music.",
+      "Sets a tune the card plays itself once it opens, with no file: one the app knows (carols, Happy Birthday, Auld Lang Syne, lullabies, Canon in D and more), one imported from ABC notation, or a new one made up in a mood, on an instrument such as a music box, handbells, harp or choir. It takes the place of music.",
       SetTune,
-      async (input) => answer(actions.tune(input), "Set the tune."),
+      async (input) => answer(await actions.tune(input), "Set the tune."),
     ),
     tool(
       "save",

@@ -17,6 +17,8 @@ export * from "./shuffle.ts";
 
 export * from "./templates.ts";
 
+export * from "./tunes/abc.ts";
+
 export * from "./tunes/library.ts";
 
 export * from "./tunes/make.ts";

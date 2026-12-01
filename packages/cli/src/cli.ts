@@ -28,6 +28,7 @@ import {
   cardShuffle,
   status,
   templateList,
+  tuneImport,
   tuneList,
   tuneMake,
 } from "./operations.ts";
@@ -388,11 +389,58 @@ const tuneMakeCommand = Command.make(
   ),
 );
 
+const tuneImportCommand = Command.make(
+  "import",
+  {
+    json,
+    file: Flag.String("file").pipe(
+      Flag.withDescription("A file holding the tune in ABC notation"),
+      Flag.optional,
+    ),
+    url: Flag.String("url").pipe(
+      Flag.withDescription("The https address of an .abc file"),
+      Flag.optional,
+    ),
+    instrument: Flag.Literals("instrument", instrumentIds).pipe(
+      Flag.withDescription("What it's played on; a music box without it"),
+      Flag.optional,
+    ),
+  },
+  Effect.fn("tuneImportCommand")(function* ({ json, file, url, instrument }) {
+    const abc = Option.isSome(file)
+      ? yield* readSpec({
+          spec: Option.none(),
+          file,
+          what: "tune's ABC",
+        })
+      : undefined;
+
+    const read = yield* tuneImport({
+      abc,
+      url: Option.getOrUndefined(url),
+      instrument: Option.getOrUndefined(instrument),
+    });
+
+    yield* show(json, read, (done) => [
+      JSON.stringify(done.tune, null, 2),
+      ...(done.shortened ? ["It was long, so this is its first part."] : []),
+    ]);
+  }),
+).pipe(
+  Command.withDescription(
+    "Read a tune written in ABC notation (--file or --url) as the tune to put in a spec",
+  ),
+);
+
 const tuneCommand = Command.make("tune").pipe(
   Command.withDescription(
     "Tunes the card plays itself, from notes in the card rather than a file",
   ),
-  Command.withSubcommands([tuneListCommand, tuneMakeCommand]),
+  Command.withSubcommands([
+    tuneListCommand,
+    tuneMakeCommand,
+    tuneImportCommand,
+  ]),
 );
 
 const preset = Command.make("preset").pipe(
@@ -500,6 +548,11 @@ const operations = [
   [
     "tune make",
     "Make up a new tune (--mood calm, bright, festive, dreamy, playful or spooky; --instrument; --seed for the same tune again), as the tune object to put in a spec's tune",
+    "read",
+  ],
+  [
+    "tune import",
+    "Read a tune written in ABC notation, from a file (--file) or the https address of an .abc file (--url), as the tune object to put in a spec's tune (--instrument optional). The docs' Where to find tunes guide lists sites to find tunes on",
     "read",
   ],
   [

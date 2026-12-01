@@ -136,6 +136,8 @@ const tokens = (token: string) => new RegExp(`^${token}(?: ${token})*$`, "u");
  * it has them, plays softly under it on the same instrument.
  */
 export const Tune = Schema.Struct({
+  /** What it's called, such as an imported tune's title. */
+  name: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(80))),
   instrument: InstrumentId,
   /** Beats a minute. */
   tempo: Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 260 })),

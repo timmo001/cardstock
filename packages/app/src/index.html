@@ -398,6 +398,36 @@
             >Use it</gw-button
           >
         </gw-popover>
+        <!-- A tune in ABC notation, pasted or by the address of its file -->
+        <gw-popover class="card-abc-popover" heading="Import a tune">
+          <gw-stack>
+            <p class="card-web-help">
+              Paste a tune in ABC notation, or the address of an .abc file. Its
+              notes go in the card, so it travels in its link.
+              <a
+                href="https://cardstock.timmo.dev/tunes"
+                target="_blank"
+                rel="noopener"
+                >Where to find tunes</a
+              >
+            </p>
+            <gw-input
+              name="abc"
+              label="ABC or address"
+              multiline
+              rows="6"
+              placeholder="X:1&#10;T:My tune&#10;K:G&#10;GABc dedB|"
+              autofocus
+            ></gw-input>
+          </gw-stack>
+          <gw-button
+            slot="actions"
+            size="small"
+            class="card-abc-use"
+            data-needs-changes
+            >Import it</gw-button
+          >
+        </gw-popover>
       </gw-stack>
       <!-- Saving a card for `cardstock export`, at /export#<the card's link> -->
       <gw-stack class="export" hidden>

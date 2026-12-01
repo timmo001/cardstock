@@ -45,6 +45,7 @@ import {
   type Mood,
   moods,
   playedOn,
+  readAbc,
   type Tune,
   tuneFor,
   tuneLibrary,
@@ -132,6 +133,9 @@ const webUse = webPopover?.querySelector(".card-web-use");
 const webUrl = webPopover?.querySelector("gw-input[name='web-url']");
 const backgroundAdd = page?.querySelector(".card-add-background");
 const musicAdd = page?.querySelector(".card-add-music");
+const abcPopover = page?.querySelector(".card-abc-popover");
+const abcUse = abcPopover?.querySelector(".card-abc-use");
+const abcInput = abcPopover?.querySelector("gw-input[name='abc']");
 
 /** Whether the back lists the web addresses the card's files load from. */
 const footnoteSwitch = () => {
@@ -961,7 +965,7 @@ const singleRow = (list: "background" | "music", media: Media) =>
 
 /** A tune's name: the library's, or "Your own tune" for one made up or written. */
 const tuneName = (playing: Tune) =>
-  libraryTuneOf(playing)?.name ?? "Your own tune";
+  libraryTuneOf(playing)?.name ?? playing.name ?? "Your own tune";
 
 /** The tunes, the instruments and the moods to make one up in, as menu items. */
 const tuneItems = (playing: Tune | undefined): readonly MenuItem[] => [
@@ -1035,6 +1039,65 @@ const chooseTune = (value: string) => {
   return true;
 };
 
+/** The item that imports a tune written in ABC. */
+const importItem: MenuItem = {
+  value: "abc",
+  label: "Import a tune in ABC",
+  description: "Pasted, or by its file's address",
+  icon: phDownloadSimple,
+  separator: true,
+};
+
+/** Opens the popover that takes a tune in ABC, beside what asked for it. */
+const askAbc = (anchor: Element | null | undefined) => {
+  if (!(abcPopover instanceof GwPopover)) return;
+
+  if (abcInput instanceof GwInput) abcInput.error = "";
+
+  abcPopover.show(anchor ?? undefined);
+};
+
+/**
+ * Plays a tune written in ABC, pasted or loaded from the address of its
+ * file, in place of the music. Answers with what went wrong, if anything.
+ */
+const importAbc = async (text: string) => {
+  const given = text.trim();
+  const address = /^https:\/\/\S+$/u.test(given) ? given : undefined;
+
+  const written =
+    address === undefined
+      ? given
+      : await run(
+          webFile(address).pipe(
+            Effect.map((file) => new TextDecoder().decode(file.bytes)),
+            Effect.orElseSucceed(() => undefined),
+          ),
+        );
+
+  if (written === undefined) {
+    return "That address didn't load. Check it opens in a new tab, and that it's the .abc file itself.";
+  }
+
+  const read = readAbc(written, tune?.instrument ?? "music-box");
+
+  if (Result.isFailure(read)) {
+    return `${read.failure.reason}. Check it's a tune in ABC notation, starting with lines such as X:, T: and K:.`;
+  }
+
+  tune = read.success.tune;
+  music = undefined;
+  showLists();
+  changed();
+  showProblem(
+    read.success.shortened
+      ? "That tune was long, so the card plays its first part."
+      : undefined,
+  );
+
+  return undefined;
+};
+
 /** The tune's row: its name, what it's played on, and its menu. */
 const tuneRow = (playing: Tune) => {
   const thumb = h("span", { class: "card-thumb", "aria-hidden": "true" });
@@ -1048,6 +1111,7 @@ const tuneRow = (playing: Tune) => {
     [
       ...tuneItems(playing),
       ...instrumentItems(playing),
+      importItem,
       {
         value: "remove",
         label: "Remove the tune",
@@ -1055,8 +1119,14 @@ const tuneRow = (playing: Tune) => {
         separator: true,
       },
     ],
-    (value) => {
+    (value, menu) => {
       if (chooseTune(value)) return;
+
+      if (value === "abc") {
+        askAbc(menu);
+
+        return;
+      }
 
       if (value === "remove") {
         tune = undefined;
@@ -1136,6 +1206,7 @@ const showLists = () => {
     musicAdd.items = [
       suiting,
       ...tuneItems(undefined),
+      importItem,
       {
         value: "web",
         label: "A track from a web address",
@@ -1499,7 +1570,33 @@ const program = async () => {
       return;
     }
 
+    if (value === "abc") {
+      askAbc(musicAdd);
+
+      return;
+    }
+
     if (isText(value)) chooseTune(value);
+  });
+
+  abcUse?.addEventListener("click", () => {
+    if (!(abcInput instanceof GwInput) || !(abcPopover instanceof GwPopover)) {
+      return;
+    }
+
+    const using = importAbc(abcInput.value).then((trouble) => {
+      if (trouble !== undefined) {
+        abcInput.error = trouble;
+        abcInput.focus();
+
+        return;
+      }
+
+      abcInput.value = "";
+      abcPopover.close("used");
+    });
+
+    if (abcUse instanceof GwButton) void abcUse.waitFor(using);
   });
 
   webUse?.addEventListener("click", () => {
@@ -1837,12 +1934,18 @@ const program = async () => {
 
       return trouble;
     },
-    tune: ({ tune: id, mood, instrument }) => {
-      if (id !== undefined && !chooseTune(`tune:${id}`)) {
+    tune: async ({ abc, tune: id, mood, instrument }) => {
+      if (abc !== undefined) {
+        const trouble = await importAbc(abc);
+
+        if (trouble !== undefined) return trouble;
+      } else if (id !== undefined && !chooseTune(`tune:${id}`)) {
         return `There's no tune called ${id}. Tunes: ${tuneLibrary.map((each) => each.id).join(", ")}.`;
       }
 
-      if (id === undefined) chooseTune(`make:${mood ?? "bright"}`);
+      if (abc === undefined && id === undefined) {
+        chooseTune(`make:${mood ?? "bright"}`);
+      }
 
       if (instrument !== undefined) chooseTune(`play:${instrument}`);
 

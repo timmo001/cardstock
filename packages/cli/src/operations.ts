@@ -10,7 +10,9 @@
  */
 import {
   decodeCard,
+  type InstrumentIdValue,
   instrumentIds,
+  readAbc,
   type MakeOptions,
   makeTune,
   missingMedia,
@@ -23,7 +25,8 @@ import {
   wholeCardUrl,
 } from "@timmo001/cardstock-card";
 import { Api } from "@timmo001/cardstock-server/api";
-import { Effect, Option, Predicate, Schema } from "effect";
+import { Effect, Option, Predicate, Result, Schema } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 import { Settings } from "./settings.ts";
 
@@ -113,6 +116,40 @@ export const tuneList = () => ({
 export const tuneMake = (options: MakeOptions) => ({
   tune: makeTune(options),
 });
+
+/**
+ * A tune written in ABC notation, given as its text or the https address of
+ * its file, as the `tune` to put in a spec, with its title and whether it
+ * was cut short to fit.
+ */
+export const tuneImport = Effect.fn("tuneImport")(function* (options: {
+  readonly abc?: string | undefined;
+  readonly url?: string | undefined;
+  readonly instrument?: InstrumentIdValue | undefined;
+}) {
+  const text =
+    options.url === undefined
+      ? options.abc
+      : yield* HttpClient.get(options.url).pipe(
+          Effect.flatMap(HttpClientResponse.filterStatusOk),
+          Effect.flatMap((response) => response.text),
+          Effect.mapError(() =>
+            fail(
+              `${options.url} didn't load; give the .abc file's own address`,
+            ),
+          ),
+        );
+
+  if (text === undefined) {
+    return yield* fail("Give the tune's ABC, or the address of its .abc file");
+  }
+
+  const read = readAbc(text, options.instrument);
+
+  if (Result.isFailure(read)) return yield* fail(read.failure.reason);
+
+  return read.success;
+}, Effect.mapError(describe));
 
 /**
  * A card picked at random from what suits the occasion, as a spec to change

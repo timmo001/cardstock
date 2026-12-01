@@ -91,6 +91,22 @@ export interface Framing {
   readonly height: number;
 }
 
+/** The most pixels a drawing is rendered at, so a big screen stays smooth. */
+const pixelBudget = 9_000_000;
+
+/**
+ * How many drawn pixels to a CSS pixel for a drawing `width` by `height`:
+ * half as many again as the screen has, and at least two, so the card's long,
+ * nearly level edges don't step on a screen near 1x even with multisampling;
+ * at most three, and within the budget.
+ */
+const drawingRatio = (width: number, height: number) => {
+  const wanted = Math.min(Math.max(devicePixelRatio * 1.5, 2), 3);
+  const fits = Math.sqrt(pixelBudget / Math.max(width * height, 1));
+
+  return Math.max(Math.min(wanted, fits), 1);
+};
+
 /** The open card, with room around it: 2.5 by 1.9 for the portrait card. */
 export const wholeCard = (size: Dimensions): Framing => ({
   width: size.width * 2 + 0.5,
@@ -320,7 +336,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
     width: number,
     height: number,
     framing: Framing = wholeCard(size),
-    pixelRatio = Math.min(devicePixelRatio, 2),
+    pixelRatio = drawingRatio(width, height),
   ) => {
     const slope = Math.tan((camera.fov * Math.PI) / 360);
 

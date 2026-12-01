@@ -208,6 +208,16 @@ export const Card = Schema.Struct({
   on: Schema.optionalKey(
     Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u)),
   ),
+  /**
+   * An advent calendar counting down to `on`: a paper door for each line,
+   * the last opening the day before it, each opening on its own day to show
+   * its line. Up to 25 doors.
+   */
+  advent: Schema.optionalKey(
+    Schema.Array(
+      Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
+    ).check(Schema.isMinLength(1), Schema.isMaxLength(25)),
+  ),
   /** The card's size: portrait, landscape, square or tall; `portrait` without it. */
   size: Schema.optionalKey(CardSize),
   /**
@@ -353,6 +363,14 @@ export const Card = Schema.Struct({
   Schema.makeFilter((card) =>
     card.play !== undefined && card.tune === undefined
       ? { path: ["play"], issue: "Playing it needs a tune to play" }
+      : undefined,
+  ),
+  Schema.makeFilter((card) =>
+    card.advent !== undefined && card.on === undefined
+      ? {
+          path: ["advent"],
+          issue: "An advent calendar needs the day it counts down to, in on",
+        }
       : undefined,
   ),
   Schema.makeFilter((card) =>

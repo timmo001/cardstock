@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { Effect, Option, Result } from "effect";
 import {
+  adventDoors,
   beatsOf,
   cardOrigin,
   credits,
@@ -365,6 +366,23 @@ describe("tunes", () => {
     );
     expect(beatsOf(chords)).toBeCloseTo(beatsOf(notes), 1);
     await run(makeCard({ ...spec, tune: heldBack.success }));
+  });
+
+  test("an advent calendar's last door opens the day before its day", () => {
+    const doors = adventDoors({
+      on: "2026-12-25",
+      advent: Array.from({ length: 24 }, (_, index) => `Door ${index + 1}`),
+    });
+
+    expect(doors[0]?.opens).toBe("2026-12-01");
+    expect(doors.at(-1)?.opens).toBe("2026-12-24");
+
+    // Across the turn of a month and a year
+    expect(adventDoors({ on: "2027-01-02", advent: ["a", "b", "c"] })).toEqual([
+      { number: 1, line: "a", opens: "2026-12-30" },
+      { number: 2, line: "b", opens: "2026-12-31" },
+      { number: 3, line: "c", opens: "2027-01-01" },
+    ]);
   });
 
   test("ink strokes come back from their text as they were drawn", async () => {

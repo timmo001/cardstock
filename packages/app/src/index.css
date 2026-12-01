@@ -138,6 +138,127 @@ body.viewing gw-page {
   right: max(var(--gw-space-3), env(safe-area-inset-right));
 }
 
+/* An advent calendar over the card: a sheet of its paper, with a fine foil
+   rule inside the edge, and a door for each day in rows of up to six. Each
+   door is a leaf of the paper hinged on its left that swings open to the
+   accent colour behind it */
+.advent {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gw-space-3);
+  align-items: center;
+  width: min(30rem, calc(100% - var(--gw-space-6, 32px)));
+  max-height: calc(100% - 8rem);
+  padding: var(--gw-space-5, 24px);
+  overflow: auto;
+  color: var(--advent-ink);
+  pointer-events: auto;
+  background: var(--advent-paper);
+  border-radius: var(--gw-radius-sm, 4px);
+  outline: 1px solid color-mix(in srgb, var(--advent-foil) 70%, transparent);
+  outline-offset: -0.5rem;
+  box-shadow: var(--gw-shadow-l, 0 12px 32px rgb(0 0 0 / 0.35));
+  translate: -50% -55%;
+}
+
+.advent[hidden] {
+  display: none;
+}
+
+.advent-title {
+  margin: 0;
+  font-family: var(--advent-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.advent-doors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--gw-space-2);
+  width: 100%;
+  perspective: 40rem;
+}
+
+.advent-doors[data-count="1"],
+.advent-doors[data-count="2"],
+.advent-doors[data-count="3"],
+.advent-doors[data-count="4"] {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.advent-door {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1.15;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  transform-style: preserve-3d;
+}
+
+/* What's behind each door: the accent colour, with a small foil star */
+.advent-behind {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle, var(--advent-foil) 0 12%, transparent 13%),
+    var(--advent-accent);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+.advent-leaf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--advent-display);
+  font-size: 1.15rem;
+  color: var(--advent-pen);
+  background: var(--advent-inside);
+  border: 1px solid color-mix(in srgb, var(--advent-foil) 60%, transparent);
+  border-radius: 2px;
+  transform-origin: left center;
+  transition: rotate 500ms cubic-bezier(0.3, 0.8, 0.3, 1);
+  backface-visibility: hidden;
+}
+
+.advent-door[data-open] .advent-leaf {
+  rotate: y -112deg;
+}
+
+/* Today's door wears a foil ring, so it's plain which to open */
+.advent-door[data-today]:not([data-open]) .advent-leaf {
+  border-color: var(--advent-foil);
+  box-shadow: 0 0 0 2px var(--advent-foil);
+}
+
+.advent-door:focus-visible {
+  outline: 2px solid var(--advent-foil);
+  outline-offset: 2px;
+}
+
+.advent-caption {
+  min-height: 1.5em;
+  margin: 0;
+  font-family: var(--advent-hand);
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advent-leaf {
+    transition: none;
+  }
+}
+
 /* Over a picture or video behind the card, the hint reads in light ink */
 .player[data-backdrop] .player-hint {
   color: rgb(255 255 255 / 0.85);

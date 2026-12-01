@@ -146,6 +146,18 @@ December", and a tap says what day it's for rather than opening it, with
 clock, and the message stays a tap away. Without one, the card is for any
 day.
 
+With an `on`, an `advent` list makes an advent calendar: a line for each
+door, up to 25, each up to 80 characters. The doors count down to the day,
+the last opening the day before it, and the calendar lies over the envelope
+till then. Doors for days gone by stand open, today's waits to be opened, and
+a later one says when it opens. **Advent calendar** brings it back after it's
+closed, and on the day itself.
+
+```json
+"on": "2026-12-25",
+"advent": ["The first one. Twenty-three to go.", "…", "Tomorrow."]
+```
+
 A `size` sets the card's shape: `portrait`, `landscape`, `square` or `tall`.
 Without one, the card is portrait. The design lays itself out to suit, and a
 still of a wide card lies on its side.

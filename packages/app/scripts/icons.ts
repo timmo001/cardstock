@@ -17,6 +17,7 @@ const names = [
   "bird",
   "book-open",
   "cake",
+  "calendar-blank",
   "cards",
   "confetti",
   "copy",

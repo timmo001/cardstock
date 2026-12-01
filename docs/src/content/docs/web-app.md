@@ -47,7 +47,8 @@ The app has:
   artwork on the front where the design has a choice, effect, size, how it
   opens, its pop-up with up to three small things hidden behind it, each with
   a note, a string of bulbs or a pair of candles that light up as it's opened,
-  a cracker, a frosted front to wipe clear, and the day it's for, which puts a foil postmark with
+  a cracker, a frosted front to wipe clear, an advent calendar of a line a
+  door, and the day it's for, which puts a foil postmark with
   the date on its envelope), **Front** (its title and pictures),
   **Inside** (who it's to, the message, who it's from, **Signed by hand** to
   sign it, or draw something small, with a finger in place of your typed

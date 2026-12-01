@@ -24,8 +24,10 @@ import {
 import { slideDelay, type SoundBoard } from "@timmo001/cardstock-card/sounds";
 import { h } from "@timmo001/groundwork-ui";
 import { Effect } from "effect";
+import { adventCalendar } from "./advent.ts";
 import {
   phArrowCounterClockwise,
+  phCalendarBlank,
   phEnvelopeSimple,
   phSpeakerHigh,
   phSpeakerSlash,
@@ -228,7 +230,47 @@ export const playCard = Effect.fnUntraced(function* (
     "Open it early",
   );
 
-  const actions = h("div", { class: "player-actions" }, back, read, early);
+  // A card with an advent calendar shows it over the envelope till its day,
+  // and keeps it a button away after
+  const calendar =
+    card.advent === undefined || card.on === undefined
+      ? undefined
+      : adventCalendar(card);
+
+  const calendarButton = h(
+    "gw-button",
+    {
+      class: "player-calendar",
+      appearance: "filled",
+      variant: "neutral",
+      size: "small",
+      icon: phCalendarBlank,
+      hidden: true,
+    },
+    "Advent calendar",
+  );
+
+  const showCalendar = (shown: boolean) => {
+    calendar?.toggleAttribute("hidden", !shown);
+    calendarButton.toggleAttribute("hidden", calendar === undefined || shown);
+  };
+
+  calendarButton.addEventListener("click", () => {
+    showCalendar(true);
+  });
+  calendar?.querySelector(".advent-close")?.addEventListener("click", () => {
+    showCalendar(false);
+  });
+  showCalendar(beforeDay);
+
+  const actions = h(
+    "div",
+    { class: "player-actions" },
+    back,
+    read,
+    early,
+    calendarButton,
+  );
 
   const mute =
     sounds === undefined
@@ -249,6 +291,7 @@ export const playCard = Effect.fnUntraced(function* (
       ? h("div", { class: "player-foot" }, hint, actions)
       : undefined,
     mute,
+    calendar,
   );
 
   box.append(layer);

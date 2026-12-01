@@ -473,6 +473,8 @@ interface Fields {
   readonly frost: string;
   /** The light round the card, or empty for none. */
   readonly light: string;
+  /** The advent calendar's doors, a line each, or empty for none. */
+  readonly advent: string;
 }
 
 const fieldNames = [
@@ -491,6 +493,7 @@ const fieldNames = [
   "joke",
   "on",
   "light",
+  "advent",
 ] as const satisfies ReadonlyArray<keyof Fields>;
 
 const field = (name: keyof Fields) => {
@@ -524,6 +527,7 @@ const readFields = (): Fields => {
     joke: value("joke"),
     on: value("on"),
     light: value("light"),
+    advent: value("advent"),
     footnote: footnoteSwitch()?.checked === true ? "on" : "",
   };
 };
@@ -585,6 +589,7 @@ const fieldsOf = (card: Card): Fields => ({
   joke: card.joke ?? "",
   on: card.on ?? "",
   light: card.light ?? "",
+  advent: (card.advent ?? []).join("\n"),
 });
 
 const toCard = Schema.decodeUnknownOption(Card);
@@ -660,8 +665,19 @@ const cardOf = (fields: Fields, occasion?: string) => {
   const lit =
     fields.light === "" ? frosted : { ...frosted, light: fields.light };
 
-  // A card for any day leaves its date out
-  const opening = fields.on === "" ? lit : { ...lit, on: fields.on };
+  // A card for any day leaves its date out, and its calendar with it
+  const dated = fields.on === "" ? lit : { ...lit, on: fields.on };
+
+  const doors = fields.advent
+    .split("\n")
+    .map((line) => line.trim().slice(0, 80))
+    .filter((line) => line !== "")
+    .slice(0, 25);
+
+  const opening =
+    fields.on === "" || doors.length === 0
+      ? dated
+      : { ...dated, advent: doors };
 
   // The Pop-up list holds the 3D scenes too, which a card names as `scene`
   const isScene = sceneIds.some((id) => id === fields.popUp);
@@ -2093,6 +2109,7 @@ const program = async () => {
     on: "",
     frost: "",
     light: "",
+    advent: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,

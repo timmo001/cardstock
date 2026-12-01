@@ -5,6 +5,8 @@
  */
 export const cardFormatVersion = 1;
 
+export * from "./advent.ts";
+
 export * from "./crypto.ts";
 
 export * from "./ink.ts";

@@ -117,7 +117,7 @@ export const occasions: Some<Occasion> = [
       look("birthday", "midnight"),
       look("christmas", "midnight"),
     ],
-    effects: ["sparkle", "confetti", "stars"],
+    effects: ["fireworks", "sparkle", "confetti", "stars"],
     words: {
       funny: words(
         ["Happy New Year", "New Year, Same Me"],
@@ -244,7 +244,7 @@ export const occasions: Some<Occasion> = [
     matches: /hallowe'?en|spooky/iu,
     random: true,
     looks: [look("any", "ink"), look("christmas", "midnight")],
-    effects: ["leaves", "fireflies", "sparkle"],
+    effects: ["leaves", "fireflies", "embers", "sparkle"],
     words: {
       funny: words(
         ["Happy Halloween", "Boo!"],
@@ -347,7 +347,7 @@ export const occasions: Some<Occasion> = [
       look("birthday", "midnight"),
       look("any", "sky"),
     ],
-    effects: ["confetti", "sparkle"],
+    effects: ["confetti", "sparkle", "balloons"],
     words: {
       funny: words(
         [
@@ -546,7 +546,7 @@ export const occasions: Some<Occasion> = [
     matches: /congrat|well done|promot|exam|graduat|passed/iu,
     random: true,
     looks: [look("birthday", "midnight"), look("birthday"), look("any", "sky")],
-    effects: ["confetti", "sparkle"],
+    effects: ["confetti", "sparkle", "fireworks"],
     words: {
       funny: words(
         ["You Did a Thing!", "Look at You Go"],
@@ -801,7 +801,7 @@ export const occasions: Some<Occasion> = [
     matches: /good luck|interview|driving test|big day/iu,
     random: true,
     looks: [look("any", "sky"), look("birthday", "midnight")],
-    effects: ["sparkle", "stars"],
+    effects: ["sparkle", "stars", "shooting-stars"],
     words: {
       funny: words(
         ["Good Luck!", "Go Get 'Em"],

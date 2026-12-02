@@ -4,7 +4,9 @@ description: The card designs and effects a card can use.
 ---
 
 A design sets a card's paper, colours, fonts and shape. An effect plays
-around it once it opens. A card can only name a design and effect that
+around it once it opens; the effects come from
+[@timmo001/particles](https://github.com/timmo001/particles), which Overlay
+effects for Home Assistant shares. A card can only name a design and effect that
 exist, since both are listed in one registry the card format is built from.
 
 ## Designs
@@ -18,17 +20,21 @@ exist, since both are listed in one registry the card format is built from.
 
 ## Effects
 
-| Effect      | What it does                         |
-| ----------- | ------------------------------------ |
-| `confetti`  | Confetti falls as it opens           |
-| `snow`      | Snowflakes drift down                |
-| `hearts`    | Hearts float up                      |
-| `sparkle`   | Sparkles catch the light             |
-| `leaves`    | Autumn leaves tumble down            |
-| `petals`    | Blossom petals flutter down          |
-| `stars`     | Little gold stars fall and twinkle   |
-| `bubbles`   | Bubbles float up                     |
-| `fireflies` | Fireflies glow as they drift upwards |
+| Effect           | What it does                         |
+| ---------------- | ------------------------------------ |
+| `confetti`       | Confetti falls as it opens           |
+| `snow`           | Snowflakes drift down                |
+| `hearts`         | Hearts float up                      |
+| `sparkle`        | Sparkles catch the light             |
+| `leaves`         | Autumn leaves tumble down            |
+| `petals`         | Blossom petals flutter down          |
+| `stars`          | Little gold stars fall and twinkle   |
+| `bubbles`        | Bubbles float up                     |
+| `fireflies`      | Fireflies glow as they drift upwards |
+| `balloons`       | Balloons on strings float up         |
+| `embers`         | Orange sparks rise and flicker       |
+| `shooting-stars` | A few shooting stars streak across   |
+| `fireworks`      | Fireworks burst one after another    |
 
 ## Pop-ups
 

@@ -276,6 +276,10 @@ const effectNames = {
   stars: "Falling stars",
   bubbles: "Rising bubbles",
   fireflies: "Fireflies",
+  balloons: "Rising balloons",
+  embers: "Embers",
+  "shooting-stars": "Shooting stars",
+  fireworks: "Fireworks",
 } satisfies { readonly [Id in EffectIdValue]: string };
 
 const sizeNames = {

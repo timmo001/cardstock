@@ -14,6 +14,9 @@ labelled Needs Decision, and work that depends on one waits for it.
   Effect code, and follow the `effect` skill.
 - The card renders with three.js on `WebGPURenderer` (WebGL 2 fallback) and a
   GSAP timeline. Read the installed `three` source for its API.
+- The particle effects come from `@timmo001/particles` (timmo001/particles),
+  shared with Overlay effects for Home Assistant. A new effect lands there
+  first, then gets an id in `registry.ts` and a line in `effects/index.ts`.
 - The server is one Cloudflare Worker, `cardstock`, which stores nothing: it
   serves the app, `/api/health` and the picture fetcher behind Turnstile and a
   rate limit. The docs site is the `cardstock-docs` Worker. All of it is

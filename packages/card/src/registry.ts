@@ -1,8 +1,8 @@
 /**
  * Every design and effect a card can name. The schema's `DesignId` and
  * `EffectId` are built from these lists, so a card can only name one that
- * exists. The renderer adds each one's drawing code under `designs/` and
- * `effects/`, keyed by the same ids.
+ * exists. The renderer adds each one's drawing code under `designs/`, and
+ * `effects/` maps each effect id to one from @timmo001/particles.
  */
 export const designIds = [
   "christmas",
@@ -113,6 +113,10 @@ export const effectIds = [
   "stars",
   "bubbles",
   "fireflies",
+  "balloons",
+  "embers",
+  "shooting-stars",
+  "fireworks",
 ] as const;
 
 export type EffectIdValue = (typeof effectIds)[number];

@@ -23,14 +23,19 @@ import {
   type Picture,
 } from "../designs/index.ts";
 import { blankFaces } from "../designs/faces.ts";
-import { effects } from "../effects/index.ts";
+import { particlesFor } from "@timmo001/particles";
+import {
+  effects,
+  particleBox,
+  particleFarOpacity,
+  particleScale,
+} from "../effects/index.ts";
 import { type Card, hasCracker, openingOf } from "../schema.ts";
 import { type Dimensions, dimensionsOf } from "../size.ts";
 import { backdropOf } from "./backdrop.ts";
 import { roomLight } from "./environment.ts";
 import { loadCardFonts } from "./fonts.ts";
 import { buildFullView } from "./full-view.ts";
-import { particlesFor } from "./particles.ts";
 import { buildStage, envelopeFor, flapDepth, thickness } from "./stage.ts";
 import {
   buildTimeline,
@@ -281,7 +286,16 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const beat = card.tune === undefined ? 0.5 : 60 / card.tune.tempo;
   const ray = new Raycaster();
 
-  const particles = particlesFor(effects[card.effect]);
+  const effect = effects[card.effect];
+
+  const particles =
+    effect === undefined
+      ? undefined
+      : particlesFor(effect, {
+          box: particleBox,
+          scale: particleScale,
+          farOpacity: particleFarOpacity,
+        });
 
   if (particles !== undefined) {
     // Drawn after the full view, so it falls in front of that too

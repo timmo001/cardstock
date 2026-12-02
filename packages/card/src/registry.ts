@@ -108,6 +108,11 @@ export const effectIds = [
   "confetti",
   "hearts",
   "sparkle",
+  "leaves",
+  "petals",
+  "stars",
+  "bubbles",
+  "fireflies",
 ] as const;
 
 export type EffectIdValue = (typeof effectIds)[number];

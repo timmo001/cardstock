@@ -271,6 +271,11 @@ const effectNames = {
   confetti: "Confetti",
   hearts: "Rising hearts",
   sparkle: "Sparkle",
+  leaves: "Falling leaves",
+  petals: "Blossom petals",
+  stars: "Falling stars",
+  bubbles: "Rising bubbles",
+  fireflies: "Fireflies",
 } satisfies { readonly [Id in EffectIdValue]: string };
 
 const sizeNames = {

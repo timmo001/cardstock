@@ -11,11 +11,14 @@ export interface Effect {
   readonly count: number;
   /** Each particle takes one of these. */
   readonly colours: readonly string[];
-  /** The smallest and largest particle, in scene units, where the card is 1 wide. */
+  /**
+   * The smallest and largest particle, in scene units where the card is 1
+   * wide, spread evenly between them.
+   */
   readonly size: readonly [number, number];
   /** How fast they fall, in scene units a second. Below 0, they rise. */
   readonly speed: number;
-  /** How far they sway from side to side. */
+  /** How fast they sway from side to side, in scene units a second. */
   readonly drift: number;
   /** How fast they turn, in radians a second. */
   readonly spin: number;

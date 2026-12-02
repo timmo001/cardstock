@@ -112,6 +112,9 @@ export const particlesFor = (effect: Effect): Particles | undefined => {
   const spriteMap = new CanvasTexture(canvas);
 
   spriteMap.colorSpace = SRGBColorSpace;
+  // Premultiplied, so the clear edges don't blend in black as the sprite
+  // shrinks and turn small white particles grey
+  spriteMap.premultiplyAlpha = true;
 
   const look = texture(spriteMap);
   const ownSeed = seed.toAttribute();
@@ -130,14 +133,17 @@ export const particlesFor = (effect: Effect): Particles | undefined => {
     .add(0.5);
 
   material.positionNode = at;
-  // Most are small and a few are large, as snow and confetti fall
+  // Spread evenly, so no handful of particles dwarfs the rest
   material.scaleNode = mix(
     float(effect.size[0]),
     float(effect.size[1]),
-    ownSeed.pow(2.5),
+    ownSeed,
   );
   material.rotationNode = time.mul(effect.spin).mul(ownSeed.sub(0.5).mul(2));
-  material.colorNode = look.rgb.mul(colour.toAttribute());
+  // The texture is premultiplied, so divide by its alpha to get the true colour back
+  material.colorNode = look.rgb
+    .div(look.a.max(0.001))
+    .mul(colour.toAttribute());
   material.opacityNode = look.a.mul(nearness).mul(effect.twinkle ? glint : 1);
 
   const sprite = new Sprite(material);

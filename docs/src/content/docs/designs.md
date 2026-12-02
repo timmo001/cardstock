@@ -18,12 +18,17 @@ exist, since both are listed in one registry the card format is built from.
 
 ## Effects
 
-| Effect     | What it does               |
-| ---------- | -------------------------- |
-| `confetti` | Confetti falls as it opens |
-| `snow`     | Snow drifts down           |
-| `hearts`   | Hearts float up            |
-| `sparkle`  | Sparkles catch the light   |
+| Effect      | What it does                         |
+| ----------- | ------------------------------------ |
+| `confetti`  | Confetti falls as it opens           |
+| `snow`      | Snowflakes drift down                |
+| `hearts`    | Hearts float up                      |
+| `sparkle`   | Sparkles catch the light             |
+| `leaves`    | Autumn leaves tumble down            |
+| `petals`    | Blossom petals flutter down          |
+| `stars`     | Little gold stars fall and twinkle   |
+| `bubbles`   | Bubbles float up                     |
+| `fireflies` | Fireflies glow as they drift upwards |
 
 ## Pop-ups
 

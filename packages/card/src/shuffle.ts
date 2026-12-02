@@ -117,7 +117,7 @@ export const occasions: Some<Occasion> = [
       look("birthday", "midnight"),
       look("christmas", "midnight"),
     ],
-    effects: ["sparkle", "confetti"],
+    effects: ["sparkle", "confetti", "stars"],
     words: {
       funny: words(
         ["Happy New Year", "New Year, Same Me"],
@@ -211,7 +211,7 @@ export const occasions: Some<Occasion> = [
     matches: /easter/iu,
     random: true,
     looks: [look("any", "sky"), look("birthday"), look("birthday", "blush")],
-    effects: ["sparkle", "confetti"],
+    effects: ["petals", "sparkle", "confetti"],
     words: {
       punny: words(
         ["Have an Egg-cellent Easter", "Hoppy Easter"],
@@ -244,7 +244,7 @@ export const occasions: Some<Occasion> = [
     matches: /hallowe'?en|spooky/iu,
     random: true,
     looks: [look("any", "ink"), look("christmas", "midnight")],
-    effects: ["sparkle"],
+    effects: ["leaves", "fireflies", "sparkle"],
     words: {
       funny: words(
         ["Happy Halloween", "Boo!"],
@@ -511,7 +511,7 @@ export const occasions: Some<Occasion> = [
       look("anniversary"),
       look("any", "white"),
     ],
-    effects: ["sparkle", "hearts"],
+    effects: ["sparkle", "hearts", "petals"],
     words: {
       funny: words(
         ["Congratulations, You Two", "Happily Ever After"],
@@ -630,7 +630,7 @@ export const occasions: Some<Occasion> = [
       look("birthday", "blush"),
       look("any", "white"),
     ],
-    effects: ["sparkle"],
+    effects: ["sparkle", "bubbles"],
     words: {
       funny: words(
         ["Hello, Little One", "Welcome to the World"],
@@ -801,7 +801,7 @@ export const occasions: Some<Occasion> = [
     matches: /good luck|interview|driving test|big day/iu,
     random: true,
     looks: [look("any", "sky"), look("birthday", "midnight")],
-    effects: ["sparkle"],
+    effects: ["sparkle", "stars"],
     words: {
       funny: words(
         ["Good Luck!", "Go Get 'Em"],
@@ -870,7 +870,7 @@ export const occasions: Some<Occasion> = [
     matches: /thinking of you|hard time|tough time/iu,
     random: false,
     looks: [look("anniversary", "sage"), look("any", "sky")],
-    effects: ["none", "sparkle"],
+    effects: ["none", "sparkle", "fireflies"],
     words: {
       heartfelt: words(
         ["Thinking of You", "Sending Love"],

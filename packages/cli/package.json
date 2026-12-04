@@ -14,10 +14,10 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.1.4",
+    "@effect/platform-bun": "4.2.0",
     "@timmo001/cardstock-card": "workspace:*",
     "@timmo001/cardstock-server": "workspace:*",
-    "effect": "4.1.4",
+    "effect": "4.2.0",
     "playwright-core": "1.65.1"
   },
   "devDependencies": {

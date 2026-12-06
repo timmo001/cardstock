@@ -816,7 +816,7 @@ gw-skeleton.browse-front {
   content: "The preview can't draw here";
 }
 
-/* Each repaint lands on a new canvas over the last one */
+/* The preview's canvas, which each repaint draws on in turn */
 .card-canvas {
   position: absolute;
   inset: 0;

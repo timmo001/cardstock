@@ -75,10 +75,12 @@ import {
 } from "@timmo001/cardstock-card/export";
 import {
   backdropOf,
+  type CardRenderer,
   type CardStage,
   type CardView,
   coloursOf,
   designs,
+  makeCardRenderer,
   type Picture,
   showBackdrop,
   stages,
@@ -798,15 +800,20 @@ const showMissing = (heading: string) => {
   missing?.removeAttribute("hidden");
 };
 
-// The preview: each change paints a new card on a fresh canvas over the old
-// one, which goes once the new one is drawing, so it never blinks
+// The preview: each change paints the card again on the same canvas and
+// renderer, which keep their light and built shaders, so a repaint is quick.
+// The last card draws on until the new one's ready, so it never blinks
 
 let shown:
   | {
       readonly scope: Scope.Closeable;
-      readonly canvas: HTMLCanvasElement;
       readonly view: CardView;
     }
+  | undefined;
+
+/** The preview's canvas and its renderer, made for the first preview and kept. */
+let surface:
+  | { readonly canvas: HTMLCanvasElement; readonly renderer: CardRenderer }
   | undefined;
 
 let generation = 0;
@@ -965,13 +972,12 @@ const doneWaiting = () => {
   stageBox?.querySelector(".card-stage-skeleton")?.remove();
 };
 
-const preview = async (card: Card) => {
-  if (!(stageBox instanceof HTMLElement)) return;
-
-  const mine = ++generation;
-
-  drawn = drawingOf(card);
-  showBusy(true);
+/**
+ * The preview's canvas and renderer, made the first time and kept for the
+ * page's life; none where this browser can't draw.
+ */
+const surfaceIn = async (box: HTMLElement) => {
+  if (surface !== undefined) return surface;
 
   const canvas = h("canvas", {
     class: "card-canvas",
@@ -979,7 +985,43 @@ const preview = async (card: Card) => {
     "aria-label": "Preview. Tap it to open the card, and drag it to turn it.",
   });
 
-  stageBox.append(canvas);
+  box.append(canvas);
+
+  const scope = Effect.runSync(Scope.make());
+
+  const made = await Effect.runPromiseExit(
+    Scope.provide(scope)(makeCardRenderer(canvas)),
+  );
+
+  if (Exit.isFailure(made)) {
+    await Effect.runPromise(Scope.close(scope, Exit.void));
+    canvas.remove();
+
+    return undefined;
+  }
+
+  surface = { canvas, renderer: made.value };
+
+  return surface;
+};
+
+/** Shows that the preview can't draw, if `mine` is still the latest. */
+const failPreview = (box: HTMLElement, mine: number) => {
+  if (mine !== generation) return;
+
+  box.dataset["failed"] = "";
+  doneWaiting();
+  showBusy(false);
+};
+
+const paint = async (box: HTMLElement, card: Card, mine: number) => {
+  const drawOn = await surfaceIn(box);
+
+  if (drawOn === undefined) {
+    failPreview(box, mine);
+
+    return;
+  }
 
   const scope = Effect.runSync(Scope.make());
   const sounds = await soundsFor();
@@ -987,11 +1029,12 @@ const preview = async (card: Card) => {
   // It plays as the card's link does, from where it was while it repaints
   const mounted = await Effect.runPromiseExit(
     Scope.provide(scope)(
-      playCard(stageBox, canvas, card, {
+      playCard(box, drawOn.canvas, card, {
         images,
         sounds,
         at: wanted,
         foot: hintBox instanceof HTMLElement ? hintBox : undefined,
+        renderer: drawOn.renderer,
         onStage: (stage) => {
           wanted = stage;
           showStage();
@@ -1000,40 +1043,62 @@ const preview = async (card: Card) => {
     ),
   );
 
-  if (Exit.isFailure(mounted) || mine !== generation) {
+  if (Exit.isFailure(mounted)) {
     await Effect.runPromise(Scope.close(scope, Exit.void));
-    canvas.remove();
-
-    if (Exit.isFailure(mounted) && mine === generation) {
-      stageBox.dataset["failed"] = "";
-      doneWaiting();
-      showBusy(false);
-    }
+    failPreview(box, mine);
 
     return;
   }
 
-  delete stageBox.dataset["failed"];
+  // It's drawing now, so it stays even if a newer change is on its way: that
+  // one takes over once it's ready
+  delete box.dataset["failed"];
   doneWaiting();
-  showBusy(false);
+
+  if (mine === generation) showBusy(false);
 
   // The first preview fades in where its skeleton stood; repaints land
   // straight over the last one, so they never blink
-  if (shown === undefined) fadeIn(canvas);
+  if (shown === undefined) fadeIn(drawOn.canvas);
 
   // A stage this opening doesn't pass through gives way to its first
   wanted = mounted.value.stage();
   showStages(mounted.value.stages);
-  showPageBackground(stageBox, backdropOf(card, images));
+  showPageBackground(box, backdropOf(card, images));
 
   const old = shown;
 
-  shown = { scope, canvas, view: mounted.value };
+  shown = { scope, view: mounted.value };
 
   if (old !== undefined) {
     await Effect.runPromise(Scope.close(old.scope, Exit.void));
-    old.canvas.remove();
   }
+};
+
+/**
+ * Repaints run one at a time on the one renderer, each after the last has
+ * swapped in; one that's been overtaken by a newer change before it starts
+ * is skipped.
+ */
+let painting: Promise<void> = Promise.resolve();
+
+const preview = (card: Card) => {
+  if (!(stageBox instanceof HTMLElement)) return painting;
+
+  const box = stageBox;
+  const mine = ++generation;
+
+  drawn = drawingOf(card);
+  showBusy(true);
+
+  // A repaint that throws says so on the preview, and the next still runs
+  painting = painting
+    .then(() => (mine === generation ? paint(box, card, mine) : undefined))
+    .catch(() => {
+      failPreview(box, mine);
+    });
+
+  return painting;
 };
 
 let pending: ReturnType<typeof setTimeout> | undefined;

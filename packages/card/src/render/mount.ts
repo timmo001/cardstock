@@ -627,7 +627,7 @@ export const mountCard = Effect.fnUntraced(function* (
   let last: number | undefined;
 
   yield* Effect.promise(() =>
-    scene.renderer.setAnimationLoop((now) => {
+    scene.play((now) => {
       // The band stays round the envelope while it's held shut, and goes
       // once it's let open
       if (stage.band !== undefined) {

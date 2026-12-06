@@ -15,6 +15,7 @@ import {
   type SceneIdValue,
 } from "@timmo001/cardstock-card";
 import {
+  type CardRenderer,
   type CardStage,
   mountCard,
   nextStage,
@@ -134,6 +135,11 @@ export interface PlayOptions {
    * under an editor's small preview, where they'd cover the card.
    */
   readonly foot?: HTMLElement | undefined;
+  /**
+   * A renderer on `canvas` that outlives this card, such as an editor's
+   * preview, which repaints the card on it as it changes.
+   */
+  readonly renderer?: CardRenderer | undefined;
 }
 
 /**
@@ -403,6 +409,7 @@ export const playCard = Effect.fnUntraced(function* (
 
   const view = yield* mountCard(canvas, card, {
     images: options.images,
+    renderer: options.renderer,
     wrapped: beforeDay,
     hold: (stage) => beforeDay && !openedEarly && stage === "sealed",
     onHeld: () => {

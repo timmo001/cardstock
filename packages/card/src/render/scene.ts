@@ -97,7 +97,37 @@ export interface SceneOptions {
    * card for a day does until then.
    */
   readonly wrapped?: boolean;
+  /**
+   * A renderer on the canvas that outlives the card, from
+   * `makeCardRenderer`, such as an editor's preview repainting the card as
+   * it changes; without one, the card makes its own and lets it go with it.
+   */
+  readonly renderer?: CardRenderer | undefined;
 }
+
+/** A renderer cards draw with, one at a time. */
+export type CardRenderer = WebGPURenderer;
+
+/** The room's light, made once for each renderer, as it's the same for every card. */
+const rooms = new WeakMap<WebGPURenderer, ReturnType<typeof roomLight>>();
+
+const roomFor = (renderer: WebGPURenderer) => {
+  const known = rooms.get(renderer);
+
+  if (known !== undefined) return known;
+
+  const made = roomLight(renderer);
+
+  rooms.set(renderer, made);
+
+  return made;
+};
+
+/**
+ * Which card is drawing on each renderer, so a card that goes stops its own
+ * drawing, and not that of the card that took its place.
+ */
+const drawing = new WeakMap<WebGPURenderer, object>();
 
 /** What the camera keeps in view, in the scene's units. */
 export interface Framing {
@@ -188,6 +218,53 @@ export const frontOnly = (size: Dimensions): Framing => ({
   height: size.height * 1.12,
 });
 
+/**
+ * A renderer on `canvas`, ready to draw cards one at a time, released with
+ * its scope. Drawing each new card on the same one keeps its light and its
+ * built shaders, so a repaint is quick.
+ */
+export const makeCardRenderer = Effect.fnUntraced(function* (
+  canvas: HTMLCanvasElement,
+  options: Pick<SceneOptions, "forceWebGL"> = {},
+) {
+  const forceWebGL = options.forceWebGL === true || (yield* shunsWebGpu);
+
+  const renderer = new WebGPURenderer({
+    canvas,
+    antialias: true,
+    alpha: true,
+    forceWebGL,
+  });
+
+  // The renderer goes with the scope, even when it fails to start, and takes
+  // its WebGL context with it: three only lets go of a context on a canvas
+  // it made itself, so they'd pile up until the browser dropped the oldest
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      rooms.get(renderer)?.dispose();
+      rooms.delete(renderer);
+      void renderer
+        .dispose()
+        .catch(() => undefined)
+        .then(() => {
+          releaseContext(canvas);
+        });
+    }),
+  );
+
+  yield* Effect.tryPromise({
+    try: () => renderer.init(),
+    catch: (cause) =>
+      new RenderError({ reason: `No GPU to draw with: ${String(cause)}` }),
+  });
+
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = VSMShadowMap;
+
+  return renderer;
+});
+
 export const buildCardScene = Effect.fnUntraced(function* (
   canvas: HTMLCanvasElement,
   card: Card,
@@ -225,39 +302,10 @@ export const buildCardScene = Effect.fnUntraced(function* (
     paintGround(faces.insideLeft, faces.insideRight, look, bookKind);
   }
 
-  const forceWebGL = options.forceWebGL === true || (yield* shunsWebGpu);
-
-  const renderer = new WebGPURenderer({
-    canvas,
-    antialias: true,
-    alpha: true,
-    forceWebGL,
-  });
-
-  // The renderer goes with the scope, even when the scene fails to build,
-  // and takes its WebGL context with it: three only lets go of a context on
-  // a canvas it made itself, so every repaint's would pile up until the
-  // browser drops the oldest
-  yield* Effect.addFinalizer(() =>
-    Effect.sync(() => {
-      void renderer
-        .dispose()
-        .catch(() => undefined)
-        .then(() => {
-          releaseContext(canvas);
-        });
-    }),
-  );
-
-  yield* Effect.tryPromise({
-    try: () => renderer.init(),
-    catch: (cause) =>
-      new RenderError({ reason: `No GPU to draw with: ${String(cause)}` }),
-  });
-
-  renderer.toneMapping = NeutralToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = VSMShadowMap;
+  // A renderer of its own, gone with the scene, unless it's drawn on one
+  // that outlives it
+  const renderer =
+    options.renderer ?? (yield* makeCardRenderer(canvas, options));
 
   const stage = buildStage(
     design,
@@ -268,7 +316,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
     options.wrapped === true,
   );
 
-  const environment = roomLight(renderer);
+  const environment = roomFor(renderer);
 
   // Frost over the front, lying on the cover so it opens with it
   const frost = card.frost === true ? frostPane(size) : undefined;
@@ -457,9 +505,16 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   let distance = 5;
 
+  /** This card, as the one drawing on its renderer. */
+  const drawer = {};
+
   yield* Effect.addFinalizer(() =>
     Effect.sync(() => {
-      void renderer.setAnimationLoop(null);
+      if (drawing.get(renderer) === drawer) {
+        drawing.delete(renderer);
+        void renderer.setAnimationLoop(null);
+      }
+
       timeline.kill();
       particles?.dispose();
       toys?.dispose();
@@ -471,7 +526,6 @@ export const buildCardScene = Effect.fnUntraced(function* (
       frost?.dispose();
       light?.dispose();
       parcel?.dispose();
-      environment.dispose();
       stage.dispose();
     }),
   );
@@ -660,9 +714,17 @@ export const buildCardScene = Effect.fnUntraced(function* (
     renderer.autoClear = true;
   };
 
-  /** Builds every shader before the first frame, so none is drawn half made. */
+  /**
+   * Builds every shader before the first frame, so none is drawn half made,
+   * the particles' too: they're worked out rather than drawn, so the scene's
+   * compile leaves them, and the first frame would stop to build them.
+   */
   const ready = Effect.promise(async () => {
     await renderer.compileAsync(stage.scene, camera);
+
+    if (particles !== undefined) {
+      await renderer.compileComputeAsync(particles.step);
+    }
 
     if (world !== undefined) {
       await renderer.compileAsync(world.scene, world.camera);
@@ -832,9 +894,20 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const backend: "webgpu" | "webgl" =
     "isWebGPUBackend" in renderer.backend ? "webgpu" : "webgl";
 
+  /**
+   * Draws this card on its renderer every frame with `loop`, taking over
+   * from whichever card drew there before.
+   */
+  const play = (loop: (now: number) => void) => {
+    drawing.set(renderer, drawer);
+
+    return renderer.setAnimationLoop(loop);
+  };
+
   return {
     backend,
     renderer,
+    play,
     stage,
     timeline,
     size,

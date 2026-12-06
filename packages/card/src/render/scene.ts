@@ -124,6 +124,17 @@ const roomFor = (renderer: WebGPURenderer) => {
 };
 
 /**
+ * Lets the page draw and answer input before going on, between parts of a
+ * card that each take a while to build, so none holds it up for long.
+ */
+const yieldToPage = Effect.promise(
+  () =>
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    }),
+);
+
+/**
  * Which card is drawing on each renderer, so a card that goes stops its own
  * drawing, and not that of the card that took its place.
  */
@@ -262,6 +273,13 @@ export const makeCardRenderer = Effect.fnUntraced(function* (
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = VSMShadowMap;
 
+  // The room's light is the slowest part of a first card to build, and the
+  // same for every card, so it's built here, in a task of its own, rather
+  // than in the same breath as the card
+  yield* yieldToPage;
+  roomFor(renderer);
+  yield* yieldToPage;
+
   return renderer;
 });
 
@@ -301,6 +319,9 @@ export const buildCardScene = Effect.fnUntraced(function* (
   if (opening === "pop-up") {
     paintGround(faces.insideLeft, faces.insideRight, look, bookKind);
   }
+
+  // The paint's done; the scene is built in a task of its own
+  yield* yieldToPage;
 
   // A renderer of its own, gone with the scene, unless it's drawn on one
   // that outlives it

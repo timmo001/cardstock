@@ -19,7 +19,11 @@ const outDir = path.join(root, "dist");
 await rm(outDir, { recursive: true, force: true });
 
 const result = await Bun.build({
-  entrypoints: [path.join(root, "src/index.ts")],
+  // Browse's fronts paint in a worker of their own, off the page's thread
+  entrypoints: [
+    path.join(root, "src/index.ts"),
+    path.join(root, "src/paint-worker.ts"),
+  ],
   outdir: outDir,
   target: "browser",
   minify: true,

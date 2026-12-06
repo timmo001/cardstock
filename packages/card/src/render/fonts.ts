@@ -50,7 +50,21 @@ const files = [
 
 let loading: Promise<unknown> | undefined;
 
-/** Loads the card's fonts once per page; a font that fails falls back. */
+/**
+ * The fonts canvases here paint with: the page's, or a worker's own, as a
+ * worker painting fronts in the background has no page.
+ */
+const fontSet = (): FontFaceSet | undefined => {
+  if (typeof document !== "undefined") return document.fonts;
+
+  const scope: object = globalThis;
+
+  return "fonts" in scope && scope.fonts instanceof FontFaceSet
+    ? scope.fonts
+    : undefined;
+};
+
+/** Loads the card's fonts once per page or worker; a font that fails falls back. */
 export const loadCardFonts = Effect.promise(() => {
   loading ??= Promise.allSettled(
     files.map(([family, url, style, unicodeRange]) => {
@@ -60,7 +74,7 @@ export const loadCardFonts = Effect.promise(() => {
         unicodeRange,
       });
 
-      document.fonts.add(face);
+      fontSet()?.add(face);
 
       return face.load();
     }),

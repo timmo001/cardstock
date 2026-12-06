@@ -10,7 +10,8 @@
  * by occasion, tone and design narrow every page from a sheet, and come back
  * as they were left, in this browser. Each front is painted flat, without
  * three.js, only as it comes into view, with a skeleton in its place until
- * then, and opens a new card filled in from it.
+ * then, and opens a new card filled in from it. The painting happens in a
+ * worker, so the page scrolls freely while a shelf fills in.
  */
 import {
   type Card,
@@ -65,6 +66,7 @@ import {
   phStorefront,
   phTrophy,
 } from "./icons.ts";
+import { PaintReply, type PaintRequest } from "./paint-messages.ts";
 
 const page = document.querySelector("gw-stack.browse");
 const header = page?.querySelector("gw-page-header");
@@ -433,6 +435,77 @@ const showFiltersOn = () => {
   }
 };
 
+/** Paints a front on the page's own thread, where the worker can't. */
+const paintHere = (template: Template, width: number) =>
+  Effect.runPromiseExit(
+    paintFront(template.card, width).pipe(
+      Effect.flatMap((canvas) =>
+        Effect.promise(() => canvas.convertToBlob({ type: "image/webp" })),
+      ),
+    ),
+  ).then((made) => (Exit.isSuccess(made) ? made.value : undefined));
+
+interface Asked {
+  readonly template: Template;
+  readonly width: number;
+  readonly resolve: (front: Blob | undefined) => void;
+}
+
+/** Fronts asked of the worker and not back yet, by key. */
+const asked = new Map<string, Asked>();
+
+/**
+ * The worker that paints fronts, off the page's thread, so a shelf coming
+ * into view never holds up scrolling. None where it can't start.
+ */
+const painter = (() => {
+  try {
+    return new Worker("/paint-worker.js", { type: "module" });
+  } catch {
+    return undefined;
+  }
+})();
+
+const decodeReply = Schema.decodeUnknownOption(PaintReply);
+
+painter?.addEventListener("message", (event) => {
+  const reply = decodeReply(event.data);
+
+  if (Option.isNone(reply)) return;
+
+  asked.get(reply.value.key)?.resolve(reply.value.front);
+  asked.delete(reply.value.key);
+});
+
+/** A front from the worker, or painted here if the worker can't. */
+const paintThere = (template: Template, width: number) => {
+  if (painter === undefined) return paintHere(template, width);
+
+  const key = `${template.id}:${width}`;
+
+  return new Promise<Blob | undefined>((resolve) => {
+    asked.set(key, { template, width, resolve });
+
+    const request: PaintRequest = { key, template: template.id, width };
+
+    painter.postMessage(request);
+  });
+};
+
+// A worker that fails to load answers nothing, so whatever it was asked is
+// painted here instead, and so is everything after
+let workerFailed = false;
+
+painter?.addEventListener("error", () => {
+  workerFailed = true;
+
+  for (const { template, width, resolve } of asked.values()) {
+    void paintHere(template, width).then(resolve);
+  }
+
+  asked.clear();
+});
+
 /** Each front painted once, as a picture's address, however often it shows. */
 const painted = new Map<string, Promise<string | undefined>>();
 
@@ -442,14 +515,10 @@ const paintedFront = (template: Template, width: number) => {
 
   if (known !== undefined) return known;
 
-  const painting = Effect.runPromiseExit(
-    paintFront(template.card, width).pipe(
-      Effect.flatMap((canvas) =>
-        Effect.promise(() => canvas.convertToBlob({ type: "image/webp" })),
-      ),
-    ),
-  ).then((made) =>
-    Exit.isSuccess(made) ? URL.createObjectURL(made.value) : undefined,
+  const painting = (
+    workerFailed ? paintHere(template, width) : paintThere(template, width)
+  ).then((front) =>
+    front === undefined ? undefined : URL.createObjectURL(front),
   );
 
   painted.set(key, painting);

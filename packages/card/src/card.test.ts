@@ -143,13 +143,17 @@ describe("card", () => {
         const broken = yield* openWholeCardUrl(url.slice(0, -4));
         const stored = yield* openWholeCardUrl(`${cardOrigin}/c/abc#def`);
 
-        return { card, url, opened, broken, stored };
+        // As pasted at the end of a sentence
+        const punctuated = yield* openWholeCardUrl(`${url}.`);
+
+        return { card, url, opened, broken, stored, punctuated };
       }),
     );
 
     expect(result.url.startsWith(`${cardOrigin}/c#`)).toBe(true);
     expect(result.url.length).toBeLessThan(400);
     expect(Option.getOrThrow(result.opened)).toEqual(result.card);
+    expect(Option.getOrThrow(result.punctuated)).toEqual(result.card);
     expect(Option.isNone(result.broken)).toBe(true);
     expect(Option.isNone(result.stored)).toBe(true);
   });

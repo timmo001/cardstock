@@ -80,7 +80,10 @@ export const openWholeCardUrl = Effect.fn("openWholeCardUrl")(function* (
     return Option.none<Card>();
   }
 
-  const bytes = Base64Url.decode(parsed.hash.slice(1));
+  // A link pasted into a sentence, or copied a character too far, can pick
+  // up a full stop, a bracket or a space after it. None of them can be part
+  // of the sealed card, so they're dropped rather than leave it unopenable
+  const bytes = Base64Url.decode(parsed.hash.slice(1).replace(/[^\w-]+$/u, ""));
 
   if (Result.isFailure(bytes) || bytes.success[0] !== linkVersion) {
     return Option.none<Card>();

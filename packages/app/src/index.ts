@@ -1,7 +1,8 @@
 /**
  * The page script, the app's shell: the fonts, the theme and the components,
  * the app bar's mode picker, and the PWA. The service worker keeps the shell
- * so the app starts offline.
+ * so the app starts offline. Each page's content waits in a template until
+ * it's the page shown, so the others' components never start up.
  */
 import "@fontsource-variable/figtree";
 import "@fontsource-variable/geist-mono";
@@ -132,10 +133,17 @@ if (path === "/c" || path.startsWith("/c/")) {
   void import("./viewer.ts");
 } else {
   const shown = pages.find((each) => each.matches(path)) ?? pages[4];
+  const stack = document.querySelector(`gw-stack.${shown.section}`);
 
-  document
-    .querySelector(`gw-stack.${shown.section}`)
-    ?.removeAttribute("hidden");
+  // Its content comes out of its template, so only this page's components
+  // start up, and before its code looks for them
+  const content = stack?.querySelector(":scope > template");
+
+  if (content instanceof HTMLTemplateElement) {
+    content.replaceWith(content.content);
+  }
+
+  stack?.removeAttribute("hidden");
 
   // The card editor needs more room than a form, the app bar's own width
   if (shown.section === "card") {

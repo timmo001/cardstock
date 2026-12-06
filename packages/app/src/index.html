@@ -58,759 +58,778 @@
       >
     </gw-app-bar>
     <gw-page>
+      <!-- Each page's content waits in a template, inert, until its page is
+           the one shown, so the others' components never start up -->
       <gw-stack class="cards" hidden>
-        <gw-page-header
-          heading="My cards"
-          description="The cards you've made on this device. They stay here; each one goes out as its link."
-        >
-          <gw-button slot="actions" class="cards-new" href="cards/new"
-            >New card</gw-button
+        <template>
+          <gw-page-header
+            heading="My cards"
+            description="The cards you've made on this device. They stay here; each one goes out as its link."
           >
-        </gw-page-header>
-        <!-- Cards standing in for yours until they're read -->
-        <gw-grid
-          class="cards-list"
-          role="list"
-          aria-label="Cards"
-          aria-busy="true"
-        >
-          <gw-card loading lines="1"></gw-card>
-          <gw-card loading lines="1"></gw-card>
-          <gw-card loading lines="1"></gw-card>
-        </gw-grid>
-        <gw-empty-state class="cards-empty" heading="No cards yet" hidden>
-          Make one here, or open a card's link and edit a copy.
-        </gw-empty-state>
+            <gw-button slot="actions" class="cards-new" href="cards/new"
+              >New card</gw-button
+            >
+          </gw-page-header>
+          <!-- Cards standing in for yours until they're read -->
+          <gw-grid
+            class="cards-list"
+            role="list"
+            aria-label="Cards"
+            aria-busy="true"
+          >
+            <gw-card loading lines="1"></gw-card>
+            <gw-card loading lines="1"></gw-card>
+            <gw-card loading lines="1"></gw-card>
+          </gw-grid>
+          <gw-empty-state class="cards-empty" heading="No cards yet" hidden>
+            Make one here, or open a card's link and edit a copy.
+          </gw-empty-state>
+        </template>
       </gw-stack>
       <!-- Browse, the home page at / and /browse: a card for each featured
            setup and each category, which opens its own page at
            /browse/<name> with its cards. Filters narrow them all, from a
            sheet -->
       <gw-stack class="browse" hidden>
-        <gw-page-header
-          heading="Browse"
-          description="Ready-made cards to start from: the featured ones show off everything a card can do, and the templates are plain cards for every occasion. Pick one, change the words, and send it."
-        >
-          <gw-button
-            slot="start"
-            class="browse-back"
-            href="./"
-            variant="neutral"
-            appearance="plain"
-            labels="hide"
-            hidden
-            >Browse</gw-button
+        <template>
+          <gw-page-header
+            heading="Browse"
+            description="Ready-made cards to start from: the featured ones show off everything a card can do, and the templates are plain cards for every occasion. Pick one, change the words, and send it."
           >
-          <gw-button
-            slot="actions"
-            class="browse-filter"
-            variant="neutral"
-            appearance="outlined"
-            >Filters</gw-button
-          >
-          <gw-button
-            slot="actions"
-            class="browse-shuffle"
-            href="cards/new?shuffle"
-            appearance="outlined"
-            >Shuffle</gw-button
-          >
-          <gw-button slot="actions" class="browse-new" href="cards/new"
-            >New card</gw-button
-          >
-        </gw-page-header>
-        <p class="browse-shown" aria-live="polite">
-          <gw-skeleton-text
-            style="--gw-skeleton-width: 14rem"
-          ></gw-skeleton-text>
-        </p>
-        <!-- Cards standing in for the sections until the page's script
+            <gw-button
+              slot="start"
+              class="browse-back"
+              href="./"
+              variant="neutral"
+              appearance="plain"
+              labels="hide"
+              hidden
+              >Browse</gw-button
+            >
+            <gw-button
+              slot="actions"
+              class="browse-filter"
+              variant="neutral"
+              appearance="outlined"
+              >Filters</gw-button
+            >
+            <gw-button
+              slot="actions"
+              class="browse-shuffle"
+              href="cards/new?shuffle"
+              appearance="outlined"
+              >Shuffle</gw-button
+            >
+            <gw-button slot="actions" class="browse-new" href="cards/new"
+              >New card</gw-button
+            >
+          </gw-page-header>
+          <p class="browse-shown" aria-live="polite">
+            <gw-skeleton-text
+              style="--gw-skeleton-width: 14rem"
+            ></gw-skeleton-text>
+          </p>
+          <!-- Cards standing in for the sections until the page's script
              fills them -->
-        <div class="browse-results" aria-busy="true">
-          <gw-grid class="browse-sections">
-            <gw-card loading lines="2"></gw-card>
-            <gw-card loading lines="2"></gw-card>
-            <gw-card loading lines="2"></gw-card>
-            <gw-card loading lines="2"></gw-card>
-            <gw-card loading lines="2"></gw-card>
-            <gw-card loading lines="2"></gw-card>
-          </gw-grid>
-        </div>
-        <gw-empty-state class="browse-empty" heading="No cards match" hidden>
-          Untick a filter, or clear them all, to see more.
-          <gw-button
-            slot="actions"
-            class="browse-clear-all"
-            variant="neutral"
-            appearance="outlined"
-            >Clear filters</gw-button
+          <div class="browse-results" aria-busy="true">
+            <gw-grid class="browse-sections">
+              <gw-card loading lines="2"></gw-card>
+              <gw-card loading lines="2"></gw-card>
+              <gw-card loading lines="2"></gw-card>
+              <gw-card loading lines="2"></gw-card>
+              <gw-card loading lines="2"></gw-card>
+              <gw-card loading lines="2"></gw-card>
+            </gw-grid>
+          </div>
+          <gw-empty-state class="browse-empty" heading="No cards match" hidden>
+            Untick a filter, or clear them all, to see more.
+            <gw-button
+              slot="actions"
+              class="browse-clear-all"
+              variant="neutral"
+              appearance="outlined"
+              >Clear filters</gw-button
+            >
+          </gw-empty-state>
+          <gw-sheet
+            class="browse-sheet"
+            heading="Filters"
+            style="--gw-filter-inset: var(--gw-space-4)"
           >
-        </gw-empty-state>
-        <gw-sheet
-          class="browse-sheet"
-          heading="Filters"
-          style="--gw-filter-inset: var(--gw-space-4)"
-        >
-          <gw-button
-            slot="actions"
-            class="browse-clear"
-            size="small"
-            variant="neutral"
-            appearance="plain"
-            >Clear</gw-button
-          >
-        </gw-sheet>
+            <gw-button
+              slot="actions"
+              class="browse-clear"
+              size="small"
+              variant="neutral"
+              appearance="plain"
+              >Clear</gw-button
+            >
+          </gw-sheet>
+        </template>
       </gw-stack>
       <!-- One card, at /cards/<id>, or /cards/new -->
       <gw-stack class="card" hidden>
-        <gw-page-header heading="Card">
-          <gw-button
-            slot="start"
-            class="card-back"
-            href="cards"
-            variant="neutral"
-            appearance="plain"
-            labels="hide"
-            >My cards</gw-button
-          >
-          <gw-button
-            slot="actions"
-            class="card-delete"
-            variant="danger"
-            appearance="outlined"
-            hidden
-            >Delete</gw-button
-          >
-        </gw-page-header>
-        <gw-alert class="card-problem" tone="danger" hidden></gw-alert>
-        <!-- The editor's layout in skeletons, until the card and its
+        <template>
+          <gw-page-header heading="Card">
+            <gw-button
+              slot="start"
+              class="card-back"
+              href="cards"
+              variant="neutral"
+              appearance="plain"
+              labels="hide"
+              >My cards</gw-button
+            >
+            <gw-button
+              slot="actions"
+              class="card-delete"
+              variant="danger"
+              appearance="outlined"
+              hidden
+              >Delete</gw-button
+            >
+          </gw-page-header>
+          <gw-alert class="card-problem" tone="danger" hidden></gw-alert>
+          <!-- The editor's layout in skeletons, until the card and its
              pictures are ready -->
-        <div class="card-loading" aria-busy="true">
-          <div class="card-preview">
-            <div class="card-stage">
-              <gw-skeleton class="card-stage-skeleton"></gw-skeleton>
+          <div class="card-loading" aria-busy="true">
+            <div class="card-preview">
+              <div class="card-stage">
+                <gw-skeleton class="card-stage-skeleton"></gw-skeleton>
+              </div>
+              <gw-skeleton-text
+                style="--gw-skeleton-width: 15rem"
+              ></gw-skeleton-text>
             </div>
-            <gw-skeleton-text
-              style="--gw-skeleton-width: 15rem"
-            ></gw-skeleton-text>
+            <div class="card-loading-fields">
+              <gw-skeleton class="card-loading-field"></gw-skeleton>
+              <gw-skeleton class="card-loading-panel"></gw-skeleton>
+              <gw-skeleton class="card-loading-panel"></gw-skeleton>
+              <gw-skeleton class="card-loading-panel"></gw-skeleton>
+              <gw-skeleton class="card-loading-panel"></gw-skeleton>
+            </div>
           </div>
-          <div class="card-loading-fields">
-            <gw-skeleton class="card-loading-field"></gw-skeleton>
-            <gw-skeleton class="card-loading-panel"></gw-skeleton>
-            <gw-skeleton class="card-loading-panel"></gw-skeleton>
-            <gw-skeleton class="card-loading-panel"></gw-skeleton>
-            <gw-skeleton class="card-loading-panel"></gw-skeleton>
-          </div>
-        </div>
-        <div class="card-editor" hidden>
-          <div class="card-preview">
-            <div class="card-stage">
-              <!-- A card standing in until the first preview draws; after
+          <div class="card-editor" hidden>
+            <div class="card-preview">
+              <div class="card-stage">
+                <!-- A card standing in until the first preview draws; after
                    that, a repaint keeps the last one in view with a ring in
                    the corner -->
-              <gw-skeleton class="card-stage-skeleton"></gw-skeleton>
-              <gw-spinner
-                class="card-stage-busy"
-                label="Updating the preview"
-                hidden
-              ></gw-spinner>
+                <gw-skeleton class="card-stage-skeleton"></gw-skeleton>
+                <gw-spinner
+                  class="card-stage-busy"
+                  label="Updating the preview"
+                  hidden
+                ></gw-spinner>
+              </div>
+              <!-- What a tap does next, under the preview so it never covers the card -->
+              <div class="card-hint"></div>
+              <gw-segmented
+                class="card-view"
+                label="Show"
+                value="out"
+                options='[{"value":"sealed","label":"Envelope"},{"value":"out","label":"Front"},{"value":"open","label":"Inside"}]'
+              ></gw-segmented>
+              <!-- The two ways the card goes out, together under it -->
+              <gw-row class="card-send" gap="s">
+                <gw-button
+                  class="card-whole-new"
+                  appearance="outlined"
+                  labels="auto"
+                  labels-below="22rem"
+                  >Card in a link</gw-button
+                >
+                <gw-menu-button
+                  class="card-export"
+                  label="Save for a chat"
+                  appearance="outlined"
+                  labels="auto"
+                  labels-below="22rem"
+                  items='[{"value":"still","label":"Picture","description":"The front, as a PNG"},{"value":"mp4","label":"Video","description":"The card opening, as an MP4"},{"value":"gif","label":"GIF","description":"The card opening, smaller and looping"}]'
+                ></gw-menu-button>
+              </gw-row>
             </div>
-            <!-- What a tap does next, under the preview so it never covers the card -->
-            <div class="card-hint"></div>
-            <gw-segmented
-              class="card-view"
-              label="Show"
-              value="out"
-              options='[{"value":"sealed","label":"Envelope"},{"value":"out","label":"Front"},{"value":"open","label":"Inside"}]'
-            ></gw-segmented>
-            <!-- The two ways the card goes out, together under it -->
-            <gw-row class="card-send" gap="s">
-              <gw-button
-                class="card-whole-new"
-                appearance="outlined"
-                labels="auto"
-                labels-below="22rem"
-                >Card in a link</gw-button
-              >
-              <gw-menu-button
-                class="card-export"
-                label="Save for a chat"
-                appearance="outlined"
-                labels="auto"
-                labels-below="22rem"
-                items='[{"value":"still","label":"Picture","description":"The front, as a PNG"},{"value":"mp4","label":"Video","description":"The card opening, as an MP4"},{"value":"gif","label":"GIF","description":"The card opening, smaller and looping"}]'
-              ></gw-menu-button>
-            </gw-row>
-          </div>
-          <!-- The occasion, then a panel for each part of the card: its
+            <!-- The occasion, then a panel for each part of the card: its
                design, the front, the inside, and the background and music
                around it. One panel opens at a time, and all start closed -->
-          <form class="card-form" novalidate>
-            <gw-stack>
-              <gw-stack class="card-group">
-                <gw-input
-                  name="occasion"
-                  label="Occasion"
-                  maxlength="60"
-                  hint="What it's for, such as Mum's 60th. Only you see it."
-                ></gw-input>
-                <gw-menu-button
-                  class="card-shuffle"
-                  label="Shuffle"
-                  appearance="outlined"
-                  size="small"
-                ></gw-menu-button>
-              </gw-stack>
-              <div class="card-panels">
-                <gw-expansion
-                  class="card-panel"
-                  heading="Design"
-                  description="Its look, colours, effect, size, how it opens, its pop-up and light"
-                >
-                  <div class="card-group">
-                    <gw-row class="card-looks">
-                      <gw-select name="design" label="Design"></gw-select>
-                      <gw-select name="palette" label="Colours"></gw-select>
-                      <gw-select name="art" label="Artwork"></gw-select>
-                      <gw-select name="effect" label="Effect"></gw-select>
-                      <gw-select name="size" label="Size"></gw-select>
-                      <gw-select name="opening" label="Opens"></gw-select>
-                      <gw-select name="popUp" label="Pop-up"></gw-select>
-                      <gw-select name="light" label="Light"></gw-select>
-                    </gw-row>
-                    <div class="card-list card-hidden-list" hidden>
-                      <div class="card-list-head">
-                        <h3>Hidden behind the pop-up</h3>
-                        <gw-menu-button
-                          class="card-hide"
-                          label="Hide something"
-                          appearance="outlined"
-                          size="small"
-                          labels="auto"
-                          labels-below="22rem"
-                        ></gw-menu-button>
-                      </div>
-                      <p class="card-list-none">
-                        Nothing yet. Tuck up to three small paper things behind
-                        it, each found with a tap, with a note if you like.
-                      </p>
-                      <div class="card-rows" role="list"></div>
-                    </div>
-                    <gw-setting-row
-                      heading="A cracker"
-                      description="Lies beside the envelope, pulled first with a bang for the slip inside."
-                    >
-                      <gw-switch
-                        class="card-cracker"
-                        label="A cracker"
-                        label-hidden
-                      ></gw-switch>
-                    </gw-setting-row>
-                    <gw-setting-row
-                      heading="A frosted front"
-                      description="Arrives frosted over, wiped clear with a finger, or a tap at a time, before it opens."
-                    >
-                      <gw-switch
-                        class="card-frost"
-                        label="A frosted front"
-                        label-hidden
-                      ></gw-switch>
-                    </gw-setting-row>
-                    <gw-input
-                      name="joke"
-                      label="On the cracker's slip"
-                      description="A joke, or a line of your own, apart from the message. Leave it empty for one of our jokes."
-                      maxlength="160"
-                    ></gw-input>
-                    <gw-input
-                      name="parcel"
-                      label="Pass the parcel"
-                      optional
-                      multiline
-                      rows="3"
-                      description="Wraps the envelope in a layer of paper for each line, up to five. The music plays as it's passed, and when it stops a tap tears off a layer to show its line."
-                    ></gw-input>
-                    <gw-input
-                      name="strips"
-                      label="Out of order"
-                      optional
-                      multiline
-                      rows="3"
-                      description="Cuts the card's tune into a strip for each line, three to six, laid out of order to put back by ear. Each line shows on its strip once they're in order. Needs a tune."
-                    ></gw-input>
-                    <gw-input
-                      name="on"
-                      type="date"
-                      label="The day it's for"
-                      optional
-                      description="Its envelope wears a foil postmark with the date. Leave it empty for any day."
-                    ></gw-input>
-                    <gw-input
-                      name="advent"
-                      label="An advent calendar"
-                      optional
-                      multiline
-                      rows="4"
-                      description="One line for each door, counting down to the day it's for: the last opens the day before. Up to 25."
-                    ></gw-input>
-                  </div>
-                </gw-expansion>
-                <gw-expansion
-                  class="card-panel"
-                  heading="Front"
-                  description="Its title and pictures"
-                >
-                  <div class="card-group">
-                    <gw-input
-                      name="title"
-                      label="Title"
-                      maxlength="80"
-                    ></gw-input>
-                    <div class="card-list" data-list="front">
-                      <div class="card-list-head">
-                        <h3>Pictures</h3>
-                        <gw-button
-                          class="card-add"
-                          data-list="front"
-                          appearance="outlined"
-                          size="small"
-                          labels="auto"
-                          labels-below="22rem"
-                          >Add a picture</gw-button
-                        >
-                      </div>
-                      <p class="card-list-none">
-                        None yet. The design decorates the front.
-                      </p>
-                      <div class="card-rows" role="list"></div>
-                    </div>
-                    <p class="card-pictures-guide">
-                      Need a picture?
-                      <a
-                        href="https://cardstock.timmo.dev/pictures"
-                        target="_blank"
-                        rel="noopener"
-                        >Where to find pictures</a
-                      >
-                    </p>
-                  </div>
-                </gw-expansion>
-                <gw-expansion
-                  class="card-panel"
-                  heading="Inside"
-                  description="Who it's to and from, the message and pictures"
-                >
-                  <div class="card-group">
-                    <gw-input
-                      name="to"
-                      label="To"
-                      optional
-                      maxlength="60"
-                    ></gw-input>
-                    <gw-input
-                      name="message"
-                      label="Message"
-                      multiline
-                      rows="5"
-                      maxlength="600"
-                    ></gw-input>
-                    <gw-input
-                      name="from"
-                      label="From"
-                      maxlength="80"
-                    ></gw-input>
-                    <gw-setting-row
-                      class="card-ink-setting"
-                      heading="Signed by hand"
-                      description="Sign it, or draw something small, in place of your name"
-                    >
-                      <gw-row>
-                        <gw-button
-                          class="card-ink-remove"
-                          appearance="plain"
-                          size="small"
-                          hidden
-                          >Remove</gw-button
-                        >
-                        <gw-button
-                          class="card-ink-sign"
-                          appearance="outlined"
-                          size="small"
-                          >Sign it</gw-button
-                        >
+            <form class="card-form" novalidate>
+              <gw-stack>
+                <gw-stack class="card-group">
+                  <gw-input
+                    name="occasion"
+                    label="Occasion"
+                    maxlength="60"
+                    hint="What it's for, such as Mum's 60th. Only you see it."
+                  ></gw-input>
+                  <gw-menu-button
+                    class="card-shuffle"
+                    label="Shuffle"
+                    appearance="outlined"
+                    size="small"
+                  ></gw-menu-button>
+                </gw-stack>
+                <div class="card-panels">
+                  <gw-expansion
+                    class="card-panel"
+                    heading="Design"
+                    description="Its look, colours, effect, size, how it opens, its pop-up and light"
+                  >
+                    <div class="card-group">
+                      <gw-row class="card-looks">
+                        <gw-select name="design" label="Design"></gw-select>
+                        <gw-select name="palette" label="Colours"></gw-select>
+                        <gw-select name="art" label="Artwork"></gw-select>
+                        <gw-select name="effect" label="Effect"></gw-select>
+                        <gw-select name="size" label="Size"></gw-select>
+                        <gw-select name="opening" label="Opens"></gw-select>
+                        <gw-select name="popUp" label="Pop-up"></gw-select>
+                        <gw-select name="light" label="Light"></gw-select>
                       </gw-row>
-                    </gw-setting-row>
-                    <div class="card-list" data-list="inside">
-                      <div class="card-list-head">
-                        <h3>Pictures</h3>
-                        <gw-button
-                          class="card-add"
-                          data-list="inside"
-                          appearance="outlined"
-                          size="small"
-                          labels="auto"
-                          labels-below="22rem"
-                          >Add a picture</gw-button
-                        >
+                      <div class="card-list card-hidden-list" hidden>
+                        <div class="card-list-head">
+                          <h3>Hidden behind the pop-up</h3>
+                          <gw-menu-button
+                            class="card-hide"
+                            label="Hide something"
+                            appearance="outlined"
+                            size="small"
+                            labels="auto"
+                            labels-below="22rem"
+                          ></gw-menu-button>
+                        </div>
+                        <p class="card-list-none">
+                          Nothing yet. Tuck up to three small paper things
+                          behind it, each found with a tap, with a note if you
+                          like.
+                        </p>
+                        <div class="card-rows" role="list"></div>
                       </div>
-                      <p class="card-list-none">
-                        None yet. The message has the inside to itself.
-                      </p>
-                      <div class="card-rows" role="list"></div>
+                      <gw-setting-row
+                        heading="A cracker"
+                        description="Lies beside the envelope, pulled first with a bang for the slip inside."
+                      >
+                        <gw-switch
+                          class="card-cracker"
+                          label="A cracker"
+                          label-hidden
+                        ></gw-switch>
+                      </gw-setting-row>
+                      <gw-setting-row
+                        heading="A frosted front"
+                        description="Arrives frosted over, wiped clear with a finger, or a tap at a time, before it opens."
+                      >
+                        <gw-switch
+                          class="card-frost"
+                          label="A frosted front"
+                          label-hidden
+                        ></gw-switch>
+                      </gw-setting-row>
+                      <gw-input
+                        name="joke"
+                        label="On the cracker's slip"
+                        description="A joke, or a line of your own, apart from the message. Leave it empty for one of our jokes."
+                        maxlength="160"
+                      ></gw-input>
+                      <gw-input
+                        name="parcel"
+                        label="Pass the parcel"
+                        optional
+                        multiline
+                        rows="3"
+                        description="Wraps the envelope in a layer of paper for each line, up to five. The music plays as it's passed, and when it stops a tap tears off a layer to show its line."
+                      ></gw-input>
+                      <gw-input
+                        name="strips"
+                        label="Out of order"
+                        optional
+                        multiline
+                        rows="3"
+                        description="Cuts the card's tune into a strip for each line, three to six, laid out of order to put back by ear. Each line shows on its strip once they're in order. Needs a tune."
+                      ></gw-input>
+                      <gw-input
+                        name="on"
+                        type="date"
+                        label="The day it's for"
+                        optional
+                        description="Its envelope wears a foil postmark with the date. Leave it empty for any day."
+                      ></gw-input>
+                      <gw-input
+                        name="advent"
+                        label="An advent calendar"
+                        optional
+                        multiline
+                        rows="4"
+                        description="One line for each door, counting down to the day it's for: the last opens the day before. Up to 25."
+                      ></gw-input>
                     </div>
-                  </div>
-                </gw-expansion>
-                <gw-expansion
-                  class="card-panel"
-                  heading="Background and music"
-                  description="What's behind the card, and what plays as it opens"
-                >
-                  <div class="card-group">
-                    <div class="card-list" data-list="background">
-                      <div class="card-list-head">
-                        <h3>Background</h3>
-                        <gw-menu-button
-                          class="card-add card-add-background"
-                          data-list="background"
-                          label="Add a background"
-                          appearance="outlined"
-                          size="small"
-                          labels="auto"
-                          labels-below="22rem"
-                        ></gw-menu-button>
+                  </gw-expansion>
+                  <gw-expansion
+                    class="card-panel"
+                    heading="Front"
+                    description="Its title and pictures"
+                  >
+                    <div class="card-group">
+                      <gw-input
+                        name="title"
+                        label="Title"
+                        maxlength="80"
+                      ></gw-input>
+                      <div class="card-list" data-list="front">
+                        <div class="card-list-head">
+                          <h3>Pictures</h3>
+                          <gw-button
+                            class="card-add"
+                            data-list="front"
+                            appearance="outlined"
+                            size="small"
+                            labels="auto"
+                            labels-below="22rem"
+                            >Add a picture</gw-button
+                          >
+                        </div>
+                        <p class="card-list-none">
+                          None yet. The design decorates the front.
+                        </p>
+                        <div class="card-rows" role="list"></div>
                       </div>
-                      <p class="card-list-none">
-                        None yet. The card sits on a plain page.
+                      <p class="card-pictures-guide">
+                        Need a picture?
+                        <a
+                          href="https://cardstock.timmo.dev/pictures"
+                          target="_blank"
+                          rel="noopener"
+                          >Where to find pictures</a
+                        >
                       </p>
-                      <div class="card-rows" role="list"></div>
                     </div>
-                    <div class="card-list" data-list="music">
-                      <div class="card-list-head">
-                        <h3>Music</h3>
-                        <gw-menu-button
-                          class="card-add card-add-music"
-                          data-list="music"
-                          label="Add music"
-                          appearance="outlined"
-                          size="small"
-                          labels="auto"
-                          labels-below="22rem"
-                        ></gw-menu-button>
-                      </div>
-                      <p class="card-list-none">
-                        None yet. The card opens to its own sounds. Add a tune
-                        the card plays itself, make one up, or use a track.
-                      </p>
-                      <div class="card-rows" role="list"></div>
-                      <div class="card-music-settings" hidden>
-                        <gw-setting-row
-                          class="card-tune-setting"
-                          heading="Tune"
-                          description="One of ours, or make one up in a mood"
-                        >
-                          <gw-select
-                            class="card-tune"
-                            label="Tune"
-                            label-hidden
-                          ></gw-select>
-                        </gw-setting-row>
-                        <gw-setting-row
-                          class="card-tune-setting"
-                          heading="Played on"
-                        >
-                          <gw-select
-                            class="card-instrument"
-                            label="Played on"
-                            label-hidden
-                          ></gw-select>
-                        </gw-setting-row>
-                        <gw-setting-row
-                          class="card-tune-setting"
-                          heading="Who plays it"
-                          description="The card, or whoever opens it, by hand"
-                        >
-                          <gw-select
-                            class="card-play"
-                            label="Who plays it"
-                            label-hidden
-                          ></gw-select>
-                        </gw-setting-row>
-                        <gw-setting-row
-                          class="card-starts-setting"
-                          heading="Starts"
-                          description="Never while it's in the envelope"
-                        >
-                          <gw-segmented
-                            class="card-starts"
-                            label="Starts"
-                          ></gw-segmented>
-                        </gw-setting-row>
-                        <gw-setting-row
-                          class="card-tune-setting card-hand-setting"
-                          heading="Your playing"
-                          description="Tap it in your own time, and it plays the way you played it"
-                        >
-                          <gw-row>
-                            <gw-button
-                              class="card-hand-written"
-                              appearance="plain"
-                              size="small"
-                              hidden
-                              >As written</gw-button
-                            >
-                            <gw-button
-                              class="card-hand-play"
-                              appearance="outlined"
-                              size="small"
-                              >Play it in</gw-button
-                            >
-                          </gw-row>
-                        </gw-setting-row>
-                        <gw-setting-row
-                          class="card-tune-setting"
-                          heading="Your own tune"
-                          description="Write one on a keyboard, or import one in ABC"
-                        >
-                          <gw-row>
-                            <gw-button
-                              class="card-write-tune"
-                              appearance="outlined"
-                              size="small"
-                              >Write</gw-button
-                            >
-                            <gw-button
-                              class="card-import-abc"
-                              appearance="outlined"
-                              size="small"
-                              >Import</gw-button
-                            >
-                          </gw-row>
-                        </gw-setting-row>
+                  </gw-expansion>
+                  <gw-expansion
+                    class="card-panel"
+                    heading="Inside"
+                    description="Who it's to and from, the message and pictures"
+                  >
+                    <div class="card-group">
+                      <gw-input
+                        name="to"
+                        label="To"
+                        optional
+                        maxlength="60"
+                      ></gw-input>
+                      <gw-input
+                        name="message"
+                        label="Message"
+                        multiline
+                        rows="5"
+                        maxlength="600"
+                      ></gw-input>
+                      <gw-input
+                        name="from"
+                        label="From"
+                        maxlength="80"
+                      ></gw-input>
+                      <gw-setting-row
+                        class="card-ink-setting"
+                        heading="Signed by hand"
+                        description="Sign it, or draw something small, in place of your name"
+                      >
+                        <gw-row>
+                          <gw-button
+                            class="card-ink-remove"
+                            appearance="plain"
+                            size="small"
+                            hidden
+                            >Remove</gw-button
+                          >
+                          <gw-button
+                            class="card-ink-sign"
+                            appearance="outlined"
+                            size="small"
+                            >Sign it</gw-button
+                          >
+                        </gw-row>
+                      </gw-setting-row>
+                      <div class="card-list" data-list="inside">
+                        <div class="card-list-head">
+                          <h3>Pictures</h3>
+                          <gw-button
+                            class="card-add"
+                            data-list="inside"
+                            appearance="outlined"
+                            size="small"
+                            labels="auto"
+                            labels-below="22rem"
+                            >Add a picture</gw-button
+                          >
+                        </div>
+                        <p class="card-list-none">
+                          None yet. The message has the inside to itself.
+                        </p>
+                        <div class="card-rows" role="list"></div>
                       </div>
                     </div>
-                    <gw-setting-row
-                      heading="Links on the back"
-                      description="Lists the web addresses its pictures, video and music load from."
-                    >
-                      <gw-switch
-                        class="card-footnote"
-                        label="Links on the back"
-                        label-hidden
-                      ></gw-switch>
-                    </gw-setting-row>
-                  </div>
-                </gw-expansion>
-              </div>
-              <gw-row>
-                <gw-button type="submit">Save</gw-button>
-              </gw-row>
+                  </gw-expansion>
+                  <gw-expansion
+                    class="card-panel"
+                    heading="Background and music"
+                    description="What's behind the card, and what plays as it opens"
+                  >
+                    <div class="card-group">
+                      <div class="card-list" data-list="background">
+                        <div class="card-list-head">
+                          <h3>Background</h3>
+                          <gw-menu-button
+                            class="card-add card-add-background"
+                            data-list="background"
+                            label="Add a background"
+                            appearance="outlined"
+                            size="small"
+                            labels="auto"
+                            labels-below="22rem"
+                          ></gw-menu-button>
+                        </div>
+                        <p class="card-list-none">
+                          None yet. The card sits on a plain page.
+                        </p>
+                        <div class="card-rows" role="list"></div>
+                      </div>
+                      <div class="card-list" data-list="music">
+                        <div class="card-list-head">
+                          <h3>Music</h3>
+                          <gw-menu-button
+                            class="card-add card-add-music"
+                            data-list="music"
+                            label="Add music"
+                            appearance="outlined"
+                            size="small"
+                            labels="auto"
+                            labels-below="22rem"
+                          ></gw-menu-button>
+                        </div>
+                        <p class="card-list-none">
+                          None yet. The card opens to its own sounds. Add a tune
+                          the card plays itself, make one up, or use a track.
+                        </p>
+                        <div class="card-rows" role="list"></div>
+                        <div class="card-music-settings" hidden>
+                          <gw-setting-row
+                            class="card-tune-setting"
+                            heading="Tune"
+                            description="One of ours, or make one up in a mood"
+                          >
+                            <gw-select
+                              class="card-tune"
+                              label="Tune"
+                              label-hidden
+                            ></gw-select>
+                          </gw-setting-row>
+                          <gw-setting-row
+                            class="card-tune-setting"
+                            heading="Played on"
+                          >
+                            <gw-select
+                              class="card-instrument"
+                              label="Played on"
+                              label-hidden
+                            ></gw-select>
+                          </gw-setting-row>
+                          <gw-setting-row
+                            class="card-tune-setting"
+                            heading="Who plays it"
+                            description="The card, or whoever opens it, by hand"
+                          >
+                            <gw-select
+                              class="card-play"
+                              label="Who plays it"
+                              label-hidden
+                            ></gw-select>
+                          </gw-setting-row>
+                          <gw-setting-row
+                            class="card-starts-setting"
+                            heading="Starts"
+                            description="Never while it's in the envelope"
+                          >
+                            <gw-segmented
+                              class="card-starts"
+                              label="Starts"
+                            ></gw-segmented>
+                          </gw-setting-row>
+                          <gw-setting-row
+                            class="card-tune-setting card-hand-setting"
+                            heading="Your playing"
+                            description="Tap it in your own time, and it plays the way you played it"
+                          >
+                            <gw-row>
+                              <gw-button
+                                class="card-hand-written"
+                                appearance="plain"
+                                size="small"
+                                hidden
+                                >As written</gw-button
+                              >
+                              <gw-button
+                                class="card-hand-play"
+                                appearance="outlined"
+                                size="small"
+                                >Play it in</gw-button
+                              >
+                            </gw-row>
+                          </gw-setting-row>
+                          <gw-setting-row
+                            class="card-tune-setting"
+                            heading="Your own tune"
+                            description="Write one on a keyboard, or import one in ABC"
+                          >
+                            <gw-row>
+                              <gw-button
+                                class="card-write-tune"
+                                appearance="outlined"
+                                size="small"
+                                >Write</gw-button
+                              >
+                              <gw-button
+                                class="card-import-abc"
+                                appearance="outlined"
+                                size="small"
+                                >Import</gw-button
+                              >
+                            </gw-row>
+                          </gw-setting-row>
+                        </div>
+                      </div>
+                      <gw-setting-row
+                        heading="Links on the back"
+                        description="Lists the web addresses its pictures, video and music load from."
+                      >
+                        <gw-switch
+                          class="card-footnote"
+                          label="Links on the back"
+                          label-hidden
+                        ></gw-switch>
+                      </gw-setting-row>
+                    </div>
+                  </gw-expansion>
+                </div>
+                <gw-row>
+                  <gw-button type="submit">Save</gw-button>
+                </gw-row>
+              </gw-stack>
+            </form>
+          </div>
+          <gw-empty-state class="card-missing" hidden>
+            <gw-button slot="actions" href="cards">See your cards</gw-button>
+          </gw-empty-state>
+          <gw-dialog class="card-delete-dialog" heading="Delete this card?">
+            <p>
+              It goes from this device. Links you've sent still open it, as the
+              card is in each one.
+            </p>
+            <gw-button
+              slot="actions"
+              variant="neutral"
+              appearance="plain"
+              value=""
+              >Cancel</gw-button
+            >
+            <gw-button slot="actions" variant="danger" value="delete"
+              >Delete</gw-button
+            >
+          </gw-dialog>
+          <gw-dialog class="card-whole-dialog" heading="The card in a link">
+            <p>
+              The whole card is sealed in this link, so nothing is stored. Like
+              a shared Drive link, whoever has it can open the card, and it
+              can't be stopped or changed once it's sent. Its pictures, video
+              and music load from their web addresses.
+            </p>
+            <gw-copy class="card-whole-copy" label="The card's link"></gw-copy>
+          </gw-dialog>
+          <!-- The sender taps the tune in, and the card keeps their timing -->
+          <gw-dialog class="card-hand-dialog" heading="Play it yourself">
+            <gw-stack>
+              <p>
+                Tap the pad, or press Space, once for each note, in your own
+                time. The card plays it back just as you played it. Stop
+                whenever you like: the rest follows at your speed.
+              </p>
+              <gw-button
+                class="card-hand-pad"
+                appearance="outlined"
+                size="large"
+                >Tap for the next note</gw-button
+              >
+              <p class="card-hand-count" aria-live="polite"></p>
             </gw-stack>
-          </form>
-        </div>
-        <gw-empty-state class="card-missing" hidden>
-          <gw-button slot="actions" href="cards">See your cards</gw-button>
-        </gw-empty-state>
-        <gw-dialog class="card-delete-dialog" heading="Delete this card?">
-          <p>
-            It goes from this device. Links you've sent still open it, as the
-            card is in each one.
-          </p>
-          <gw-button
-            slot="actions"
-            variant="neutral"
-            appearance="plain"
-            value=""
-            >Cancel</gw-button
-          >
-          <gw-button slot="actions" variant="danger" value="delete"
-            >Delete</gw-button
-          >
-        </gw-dialog>
-        <gw-dialog class="card-whole-dialog" heading="The card in a link">
-          <p>
-            The whole card is sealed in this link, so nothing is stored. Like a
-            shared Drive link, whoever has it can open the card, and it can't be
-            stopped or changed once it's sent. Its pictures, video and music
-            load from their web addresses.
-          </p>
-          <gw-copy class="card-whole-copy" label="The card's link"></gw-copy>
-        </gw-dialog>
-        <!-- The sender taps the tune in, and the card keeps their timing -->
-        <gw-dialog class="card-hand-dialog" heading="Play it yourself">
-          <gw-stack>
-            <p>
-              Tap the pad, or press Space, once for each note, in your own time.
-              The card plays it back just as you played it. Stop whenever you
-              like: the rest follows at your speed.
-            </p>
-            <gw-button class="card-hand-pad" appearance="outlined" size="large"
-              >Tap for the next note</gw-button
+            <gw-button
+              slot="actions"
+              class="card-hand-again"
+              variant="neutral"
+              appearance="plain"
+              >Start again</gw-button
             >
-            <p class="card-hand-count" aria-live="polite"></p>
-          </gw-stack>
-          <gw-button
-            slot="actions"
-            class="card-hand-again"
-            variant="neutral"
-            appearance="plain"
-            >Start again</gw-button
-          >
-          <gw-button slot="actions" class="card-hand-keep" disabled
-            >Keep it</gw-button
-          >
-        </gw-dialog>
-        <!-- Writing a tune on a small keyboard, a note at a time -->
-        <gw-dialog class="card-write-dialog" heading="Write a tune">
-          <gw-stack>
-            <p>
-              Pick how long the next note lasts, then tap a key to add it. Each
-              key plays as you add it.
-            </p>
-            <gw-segmented class="write-length" label="How long"></gw-segmented>
-            <div class="write-keys" role="group" aria-label="Keys"></div>
-            <gw-row>
-              <gw-button class="write-rest" appearance="outlined" size="small"
-                >Add a rest</gw-button
-              >
-              <gw-button class="write-undo" appearance="plain" size="small"
-                >Undo</gw-button
-              >
-            </gw-row>
-            <gw-setting-row heading="Speed">
-              <gw-segmented class="write-speed" label="Speed"></gw-segmented>
-            </gw-setting-row>
-            <p class="write-notes" aria-live="polite"></p>
-          </gw-stack>
-          <gw-button
-            slot="actions"
-            class="write-clear"
-            variant="neutral"
-            appearance="plain"
-            >Clear</gw-button
-          >
-          <gw-button slot="actions" class="write-listen" appearance="outlined"
-            >Listen</gw-button
-          >
-          <gw-button slot="actions" class="write-use" disabled
-            >Use it</gw-button
-          >
-        </gw-dialog>
-        <!-- The sender signs, or draws something small, with a finger -->
-        <gw-dialog class="card-ink-dialog" heading="Sign it">
-          <gw-stack>
-            <p>
-              Sign with a finger, a pen or the mouse, or draw something small.
-              It goes where you sign off, in place of your typed name.
-            </p>
-            <canvas
-              class="card-ink-pad"
-              aria-label="Where you sign: draw with a finger, a pen or the mouse"
-              role="img"
-            ></canvas>
-            <gw-setting-row
-              heading="In foil"
-              description="Laid in foil, so it catches the light, rather than in the design's pen"
+            <gw-button slot="actions" class="card-hand-keep" disabled
+              >Keep it</gw-button
             >
-              <gw-switch
-                class="card-ink-foil"
-                label="In foil"
-                label-hidden
-              ></gw-switch>
-            </gw-setting-row>
-          </gw-stack>
-          <gw-button
-            slot="actions"
-            class="card-ink-clear"
-            variant="neutral"
-            appearance="plain"
-            >Clear</gw-button
-          >
-          <gw-button slot="actions" class="card-ink-keep" disabled
-            >Keep it</gw-button
-          >
-        </gw-dialog>
-        <!-- One field, so it opens beside the button that asked for it -->
-        <gw-popover class="card-web-popover" heading="From a web address">
-          <gw-stack>
-            <p class="card-web-help">
-              The public address of a picture, video or track. The card loads it
-              from there each time it opens, so it travels in its link.
-            </p>
-            <gw-input
-              name="web-url"
-              label="Address"
-              type="url"
-              placeholder="https://"
-              autofocus
-            ></gw-input>
-          </gw-stack>
-          <gw-button
-            slot="actions"
-            size="small"
-            class="card-web-use"
-            data-needs-changes
-            >Use it</gw-button
-          >
-        </gw-popover>
-        <!-- A tune in ABC notation, pasted or by the address of its file -->
-        <gw-popover class="card-abc-popover" heading="Import a tune">
-          <gw-stack>
-            <p class="card-web-help">
-              Paste a tune in ABC notation, or the address of an .abc file. Its
-              notes go in the card, so it travels in its link.
-              <a
-                href="https://cardstock.timmo.dev/tunes"
-                target="_blank"
-                rel="noopener"
-                >Where to find tunes</a
+          </gw-dialog>
+          <!-- Writing a tune on a small keyboard, a note at a time -->
+          <gw-dialog class="card-write-dialog" heading="Write a tune">
+            <gw-stack>
+              <p>
+                Pick how long the next note lasts, then tap a key to add it.
+                Each key plays as you add it.
+              </p>
+              <gw-segmented
+                class="write-length"
+                label="How long"
+              ></gw-segmented>
+              <div class="write-keys" role="group" aria-label="Keys"></div>
+              <gw-row>
+                <gw-button class="write-rest" appearance="outlined" size="small"
+                  >Add a rest</gw-button
+                >
+                <gw-button class="write-undo" appearance="plain" size="small"
+                  >Undo</gw-button
+                >
+              </gw-row>
+              <gw-setting-row heading="Speed">
+                <gw-segmented class="write-speed" label="Speed"></gw-segmented>
+              </gw-setting-row>
+              <p class="write-notes" aria-live="polite"></p>
+            </gw-stack>
+            <gw-button
+              slot="actions"
+              class="write-clear"
+              variant="neutral"
+              appearance="plain"
+              >Clear</gw-button
+            >
+            <gw-button slot="actions" class="write-listen" appearance="outlined"
+              >Listen</gw-button
+            >
+            <gw-button slot="actions" class="write-use" disabled
+              >Use it</gw-button
+            >
+          </gw-dialog>
+          <!-- The sender signs, or draws something small, with a finger -->
+          <gw-dialog class="card-ink-dialog" heading="Sign it">
+            <gw-stack>
+              <p>
+                Sign with a finger, a pen or the mouse, or draw something small.
+                It goes where you sign off, in place of your typed name.
+              </p>
+              <canvas
+                class="card-ink-pad"
+                aria-label="Where you sign: draw with a finger, a pen or the mouse"
+                role="img"
+              ></canvas>
+              <gw-setting-row
+                heading="In foil"
+                description="Laid in foil, so it catches the light, rather than in the design's pen"
               >
-            </p>
-            <gw-input
-              name="abc"
-              label="ABC or address"
-              multiline
-              rows="6"
-              placeholder="X:1&#10;T:My tune&#10;K:G&#10;GABc dedB|"
-              autofocus
-            ></gw-input>
-          </gw-stack>
-          <gw-button
-            slot="actions"
-            size="small"
-            class="card-abc-use"
-            data-needs-changes
-            >Import it</gw-button
-          >
-        </gw-popover>
+                <gw-switch
+                  class="card-ink-foil"
+                  label="In foil"
+                  label-hidden
+                ></gw-switch>
+              </gw-setting-row>
+            </gw-stack>
+            <gw-button
+              slot="actions"
+              class="card-ink-clear"
+              variant="neutral"
+              appearance="plain"
+              >Clear</gw-button
+            >
+            <gw-button slot="actions" class="card-ink-keep" disabled
+              >Keep it</gw-button
+            >
+          </gw-dialog>
+          <!-- One field, so it opens beside the button that asked for it -->
+          <gw-popover class="card-web-popover" heading="From a web address">
+            <gw-stack>
+              <p class="card-web-help">
+                The public address of a picture, video or track. The card loads
+                it from there each time it opens, so it travels in its link.
+              </p>
+              <gw-input
+                name="web-url"
+                label="Address"
+                type="url"
+                placeholder="https://"
+                autofocus
+              ></gw-input>
+            </gw-stack>
+            <gw-button
+              slot="actions"
+              size="small"
+              class="card-web-use"
+              data-needs-changes
+              >Use it</gw-button
+            >
+          </gw-popover>
+          <!-- A tune in ABC notation, pasted or by the address of its file -->
+          <gw-popover class="card-abc-popover" heading="Import a tune">
+            <gw-stack>
+              <p class="card-web-help">
+                Paste a tune in ABC notation, or the address of an .abc file.
+                Its notes go in the card, so it travels in its link.
+                <a
+                  href="https://cardstock.timmo.dev/tunes"
+                  target="_blank"
+                  rel="noopener"
+                  >Where to find tunes</a
+                >
+              </p>
+              <gw-input
+                name="abc"
+                label="ABC or address"
+                multiline
+                rows="6"
+                placeholder="X:1&#10;T:My tune&#10;K:G&#10;GABc dedB|"
+                autofocus
+              ></gw-input>
+            </gw-stack>
+            <gw-button
+              slot="actions"
+              size="small"
+              class="card-abc-use"
+              data-needs-changes
+              >Import it</gw-button
+            >
+          </gw-popover>
+        </template>
       </gw-stack>
       <!-- Saving a card for `cardstock export`, at /export#<the card's link> -->
       <gw-stack class="export" hidden>
-        <gw-page-header heading="Export"></gw-page-header>
-        <p class="export-status" aria-live="polite">
-          <gw-spinner label="Opening the card"></gw-spinner>
-          <span class="export-status-text">Opening the card…</span>
-        </p>
+        <template>
+          <gw-page-header heading="Export"></gw-page-header>
+          <p class="export-status" aria-live="polite">
+            <gw-spinner label="Opening the card"></gw-spinner>
+            <span class="export-status-text">Opening the card…</span>
+          </p>
+        </template>
       </gw-stack>
       <!-- Settings, at /settings -->
       <gw-stack class="settings" hidden>
-        <gw-page-header
-          heading="Settings"
-          description="How cards sound on this device."
-        ></gw-page-header>
-        <gw-section heading="Sound" level="2">
-          <gw-setting-row
-            class="settings-sound-row"
-            heading="Card sounds"
-            description="The paper, the envelope and any music when a card opens here."
-            loading
-          >
-            <gw-switch
-              class="settings-sound"
-              label="Card sounds"
-              label-hidden
-            ></gw-switch>
-          </gw-setting-row>
-        </gw-section>
+        <template>
+          <gw-page-header
+            heading="Settings"
+            description="How cards sound on this device."
+          ></gw-page-header>
+          <gw-section heading="Sound" level="2">
+            <gw-setting-row
+              class="settings-sound-row"
+              heading="Card sounds"
+              description="The paper, the envelope and any music when a card opens here."
+              loading
+            >
+              <gw-switch
+                class="settings-sound"
+                label="Card sounds"
+                label-hidden
+              ></gw-switch>
+            </gw-setting-row>
+          </gw-section>
+        </template>
       </gw-stack>
     </gw-page>
     <!-- The viewer, shown on /c/ pages only -->

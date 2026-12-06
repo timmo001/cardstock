@@ -1,7 +1,8 @@
 /**
  * A card's scene, ready to draw: its faces painted with its design, the
  * paper and envelope, the light, its effect's particles and a camera, on
- * three's WebGPURenderer, which falls back to WebGL 2 by itself. The live
+ * three's WebGPURenderer, which falls back to WebGL 2 by itself, and is
+ * told to use it on a GPU whose WebGPU drawing is known to be broken. The live
  * card and the exports both draw with it: the live card from its animation
  * loop, the exports one fixed step at a time. Everything is released when
  * the scope closes.
@@ -114,6 +115,40 @@ const smoothly = (amount: number) => {
   return clamped * clamped * (3 - 2 * clamped);
 };
 
+/**
+ * GPUs whose WebGPU drawing comes out garbled on Linux, as sheared blocks at
+ * most canvas sizes, while WebGL 2 draws them right: Intel's Xe3 (Panther
+ * Lake) under Mesa, as of Chrome 158. A bare three.js scene shows it too, so
+ * it's the driver's or the browser's; take an entry out once it's fixed.
+ */
+const garbledWebGpu = [{ vendor: "intel", architecture: "xe-3lpg" }] as const;
+
+let shunning: Promise<boolean> | undefined;
+
+/** Whether this device should draw with WebGL 2 though it has WebGPU, asked once. */
+const shunsWebGpu = Effect.promise(() => {
+  shunning ??= (async () => {
+    const linux =
+      navigator.userAgent.includes("Linux") &&
+      !navigator.userAgent.includes("Android");
+
+    if (!linux || navigator.gpu === undefined) return false;
+
+    const adapter = await navigator.gpu.requestAdapter().catch(() => null);
+    const info = adapter?.info;
+
+    return (
+      info !== undefined &&
+      garbledWebGpu.some(
+        (gpu) =>
+          info.vendor === gpu.vendor && info.architecture === gpu.architecture,
+      )
+    );
+  })();
+
+  return shunning;
+});
+
 /** The most pixels a drawing is rendered at, so a big screen stays smooth. */
 const pixelBudget = 9_000_000;
 
@@ -179,11 +214,13 @@ export const buildCardScene = Effect.fnUntraced(function* (
     paintGround(faces.insideLeft, faces.insideRight, look, bookKind);
   }
 
+  const forceWebGL = options.forceWebGL === true || (yield* shunsWebGpu);
+
   const renderer = new WebGPURenderer({
     canvas,
     antialias: true,
     alpha: true,
-    forceWebGL: options.forceWebGL ?? false,
+    forceWebGL,
   });
 
   yield* Effect.tryPromise({

@@ -16,7 +16,7 @@ export const paintFront = Effect.fnUntraced(function* (
   width: number,
   images?: ReadonlyMap<string, Picture>,
 ) {
-  yield* loadCardFonts;
+  yield* loadCardFonts(card);
 
   const faces = blankFaces(dimensionsOf(card), width);
 

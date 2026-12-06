@@ -18,6 +18,7 @@ import frauncesItalicExt from "@fontsource-variable/fraunces/files/fraunces-lati
 import fraunces from "@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2";
 import frauncesExt from "@fontsource-variable/fraunces/files/fraunces-latin-ext-full-normal.woff2";
 import { Effect } from "effect";
+import type { Card } from "../schema.ts";
 
 /** CSS families for designs to paint with. */
 export const cardFonts = {
@@ -48,7 +49,14 @@ const files = [
   ["Cardstock Caveat", caveatLatinExt, "normal", latinExt],
 ] as const;
 
-let loading: Promise<unknown> | undefined;
+const families = [
+  ["Cardstock Fraunces", ["normal", "italic"]],
+  ["Cardstock Bricolage", ["normal"]],
+  ["Cardstock Cormorant", ["normal", "italic"]],
+  ["Cardstock Caveat", ["normal"]],
+] as const;
+
+const registered = new WeakSet<FontFaceSet>();
 
 /**
  * The fonts canvases here paint with: the page's, or a worker's own, as a
@@ -64,21 +72,41 @@ const fontSet = (): FontFaceSet | undefined => {
     : undefined;
 };
 
-/** Loads the card's fonts once per page or worker; a font that fails falls back. */
-export const loadCardFonts = Effect.promise(() => {
-  loading ??= Promise.allSettled(
-    files.map(([family, url, style, unicodeRange]) => {
-      const face = new FontFace(family, `url(${url}) format("woff2")`, {
-        weight: "100 900",
-        style,
-        unicodeRange,
-      });
+/**
+ * Loads the fonts `card` paints with, in the page or worker; a font that
+ * fails falls back. Every face is added once, but only the files its text
+ * needs are fetched: the Latin set always, and the Latin Extended set only
+ * for text with letters such as ł or ő, as most cards have none and the
+ * extended files are 350 KB of the 800.
+ */
+export const loadCardFonts = (card: Card) =>
+  Effect.promise(() => {
+    const set = fontSet();
 
-      fontSet()?.add(face);
+    if (set === undefined) return Promise.resolve([]);
 
-      return face.load();
-    }),
-  );
+    if (!registered.has(set)) {
+      for (const [family, url, style, unicodeRange] of files) {
+        set.add(
+          new FontFace(family, `url(${url}) format("woff2")`, {
+            weight: "100 900",
+            style,
+            unicodeRange,
+          }),
+        );
+      }
 
-  return loading;
-});
+      registered.add(set);
+    }
+
+    // Every character on the card, as its JSON keeps them as they are. The
+    // designs' own words, such as a calendar's dates, are in plain Latin, so
+    // that loads whatever the card says
+    const text = [...new Set(`Aa1 ${JSON.stringify(card)}`)].join("");
+
+    return Promise.allSettled(
+      families.flatMap(([family, styles]) =>
+        styles.map((style) => set.load(`${style} 16px "${family}"`, text)),
+      ),
+    );
+  });

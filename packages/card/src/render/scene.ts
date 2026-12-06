@@ -292,7 +292,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const size = dimensionsOf(card);
   const backdrop = backdropOf(card, options.images);
 
-  yield* loadCardFonts;
+  yield* loadCardFonts(card);
 
   const faces = blankFaces(size);
   const colours = coloursOf(card);

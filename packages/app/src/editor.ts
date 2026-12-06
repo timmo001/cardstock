@@ -2162,6 +2162,12 @@ const startFrom = async (card: Card) => {
   if (Exit.isSuccess(loaded)) images = loaded.value;
 };
 
+/** Lets the page draw and answer input before the next part of the set-up. */
+const nextTurn = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+
 /** Opens one panel at a time: opening one closes the others. */
 const panels = [...(form?.querySelectorAll("gw-expansion.card-panel") ?? [])];
 
@@ -2279,6 +2285,9 @@ const program = async () => {
   }
 
   showLists();
+
+  // The fields are filled; the page draws before Save and the preview start
+  await nextTurn();
 
   /** Everything Save would send: the fields, and the files in each list. */
   const current = () => ({
@@ -3064,5 +3073,9 @@ for (const select of form?.querySelectorAll("gw-select") ?? []) {
 showPalettes();
 
 showArts();
+
+// Setting up the pickers and then the card are each a good deal of work for
+// the page's components, so the page draws between them
+await nextTurn();
 
 await program();

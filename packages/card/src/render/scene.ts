@@ -149,6 +149,17 @@ const shunsWebGpu = Effect.promise(() => {
   return shunning;
 });
 
+/**
+ * Lets go of `canvas`'s WebGL context at once, rather than whenever it's
+ * collected. A canvas drawn with WebGPU has none to give back.
+ */
+const releaseContext = (canvas: HTMLCanvasElement) => {
+  canvas
+    .getContext("webgl2")
+    ?.getExtension("WEBGL_lose_context")
+    ?.loseContext();
+};
+
 /** The most pixels a drawing is rendered at, so a big screen stays smooth. */
 const pixelBudget = 9_000_000;
 
@@ -222,6 +233,21 @@ export const buildCardScene = Effect.fnUntraced(function* (
     alpha: true,
     forceWebGL,
   });
+
+  // The renderer goes with the scope, even when the scene fails to build,
+  // and takes its WebGL context with it: three only lets go of a context on
+  // a canvas it made itself, so every repaint's would pile up until the
+  // browser drops the oldest
+  yield* Effect.addFinalizer(() =>
+    Effect.sync(() => {
+      void renderer
+        .dispose()
+        .catch(() => undefined)
+        .then(() => {
+          releaseContext(canvas);
+        });
+    }),
+  );
 
   yield* Effect.tryPromise({
     try: () => renderer.init(),
@@ -447,7 +473,6 @@ export const buildCardScene = Effect.fnUntraced(function* (
       parcel?.dispose();
       environment.dispose();
       stage.dispose();
-      void renderer.dispose();
     }),
   );
 

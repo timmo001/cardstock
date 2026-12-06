@@ -175,12 +175,17 @@ export const soundBoard = Effect.fnUntraced(function* (
       ? undefined
       : liveTune(context, master, options.tune);
 
-  const music =
-    played === undefined
-      ? yield* musicOf(context, options.tune, options.music)
-      : undefined;
+  /** The music once it's rendered or decoded; until then, none. */
+  let music: AudioBuffer | undefined;
 
   let musicStarted = false;
+
+  /**
+   * Whether the music's been asked for before it was ready, to start or to
+   * play for the parcel, so it does once it is.
+   */
+  let musicWanted = false;
+  let passWanted = false;
 
   // The music for pass the parcel, while it's playing, and how far in it's got
   let passing:
@@ -197,6 +202,74 @@ export const soundBoard = Effect.fnUntraced(function* (
     Effect.promise(() => context.close()).pipe(Effect.ignore),
   );
 
+  const startMusic = () => {
+    if (musicStarted) return;
+
+    if (music === undefined) {
+      musicWanted = true;
+
+      return;
+    }
+
+    musicStarted = true;
+    startMusicAt(context, master, music, context.currentTime);
+  };
+
+  const passMusic = (on: boolean) => {
+    if (music === undefined) {
+      passWanted = on;
+
+      return;
+    }
+
+    const now = context.currentTime;
+
+    if (!on) {
+      // Stops quickly, as music for the parcel does, and picks up from there
+      if (passing === undefined) return;
+
+      passing.fade.gain.setTargetAtTime(0, now, 0.04);
+      passing.source.stop(now + 0.2);
+      passedFor = (passedFor + now - passing.from) % music.duration;
+      passing = undefined;
+
+      return;
+    }
+
+    if (passing !== undefined) return;
+
+    const source = context.createBufferSource();
+    const fade = context.createGain();
+
+    source.buffer = music;
+    source.loop = true;
+    fade.gain.setValueAtTime(0, now);
+    fade.gain.linearRampToValueAtTime(musicFade.level, now + 0.15);
+    source.connect(fade);
+    fade.connect(master);
+    source.start(now, passedFor);
+    passing = { source, fade, from: now };
+  };
+
+  // Rendering a tune takes a few seconds, so the board's ready without it,
+  // and the card opens meanwhile; music asked for before then starts once
+  // it's there
+  if (played === undefined) {
+    yield* Effect.forkScoped(
+      musicOf(context, options.tune, options.music).pipe(
+        Effect.tap((made) =>
+          Effect.sync(() => {
+            music = made;
+
+            if (musicWanted) startMusic();
+
+            if (passWanted) passMusic(true);
+          }),
+        ),
+      ),
+    );
+  }
+
   return {
     wake: () => {
       if (context.state === "suspended") void context.resume();
@@ -212,43 +285,8 @@ export const soundBoard = Effect.fnUntraced(function* (
       source.connect(master);
       source.start(context.currentTime + delay);
     },
-    startMusic: () => {
-      if (musicStarted || music === undefined) return;
-
-      musicStarted = true;
-      startMusicAt(context, master, music, context.currentTime);
-    },
-    passMusic: (on) => {
-      if (music === undefined) return;
-
-      const now = context.currentTime;
-
-      if (!on) {
-        // Stops quickly, as music for the parcel does, and picks up from there
-        if (passing === undefined) return;
-
-        passing.fade.gain.setTargetAtTime(0, now, 0.04);
-        passing.source.stop(now + 0.2);
-        passedFor = (passedFor + now - passing.from) % music.duration;
-        passing = undefined;
-
-        return;
-      }
-
-      if (passing !== undefined) return;
-
-      const source = context.createBufferSource();
-      const fade = context.createGain();
-
-      source.buffer = music;
-      source.loop = true;
-      fade.gain.setValueAtTime(0, now);
-      fade.gain.linearRampToValueAtTime(musicFade.level, now + 0.15);
-      source.connect(fade);
-      fade.connect(master);
-      source.start(now, passedFor);
-      passing = { source, fade, from: now };
-    },
+    startMusic,
+    passMusic,
     playNext: () => {
       played?.next();
     },

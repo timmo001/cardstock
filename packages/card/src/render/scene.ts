@@ -217,10 +217,13 @@ const drawingRatio = (width: number, height: number) => {
   return Math.max(Math.min(wanted, fits), 1);
 };
 
+/** The room `wholeCard` leaves round the open card, across and down. */
+export const roomRound = 0.5;
+
 /** The open card, with room around it: 2.5 by 1.9 for the portrait card. */
 export const wholeCard = (size: Dimensions): Framing => ({
-  width: size.width * 2 + 0.5,
-  height: size.height + 0.5,
+  width: size.width * 2 + roomRound,
+  height: size.height + roomRound,
 });
 
 /** The closed card alone, filling the frame, for a still of its front. */

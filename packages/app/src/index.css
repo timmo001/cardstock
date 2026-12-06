@@ -121,6 +121,12 @@ body.viewing gw-page {
   justify-content: center;
 }
 
+/* Over the card, the row keeps a button's height while it's empty, so the
+   card, framed clear of the foot, doesn't jump as Back appears */
+.player-foot .player-actions {
+  min-block-size: 2rem;
+}
+
 .player-hint {
   margin: 0;
   color: var(--gw-color-text-secondary);

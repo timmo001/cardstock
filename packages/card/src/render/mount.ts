@@ -5,7 +5,12 @@
  * released when the mount's scope closes.
  */
 import { Effect } from "effect";
-import { buildCardScene, type SceneOptions } from "./scene.ts";
+import {
+  buildCardScene,
+  roomRound,
+  type SceneOptions,
+  wholeCard,
+} from "./scene.ts";
 import { beatsPerTurn } from "./toys.ts";
 import {
   type CardStage,
@@ -49,6 +54,13 @@ export interface MountOptions extends SceneOptions {
   readonly onFound?: (found: Hidden) => void;
   /** Called as the parcel's passed, the music stops, or a layer's torn off. */
   readonly onParcel?: (event: ParcelEvent) => void;
+  /**
+   * Something laid over the foot of the canvas, such as a viewer's hint and
+   * Back, that the card's framed to stay clear of. It matters on a short,
+   * wide screen, such as a phone on its side, where the card would
+   * otherwise fill the height and sit under it.
+   */
+  readonly clearOf?: Element | undefined;
 }
 
 /** A turn of pass the parcel, for the viewer to play the music and say what's next. */
@@ -96,15 +108,35 @@ export const mountCard = Effect.fnUntraced(function* (
   const { stage, timeline, opening } = scene;
 
   const fit = () => {
-    scene.fit(
-      Math.max(canvas.clientWidth, 1),
-      Math.max(canvas.clientHeight, 1),
-    );
+    const width = Math.max(canvas.clientWidth, 1);
+    const height = Math.max(canvas.clientHeight, 1);
+    const framing = wholeCard(scene.size);
+    const over = options.clearOf?.getBoundingClientRect();
+
+    const below =
+      over === undefined || over.height === 0
+        ? 0
+        : Math.max(canvas.getBoundingClientRect().bottom - over.top, 0);
+
+    // The card stays centred, so the room's kept above it too, and it never
+    // shrinks below half the height for it. Half the framing's own room round
+    // the card may go under the foot, so it only shrinks where the card, its
+    // envelope's edge and its shadow would
+    const usable = Math.max(height - 2 * below, height / 2);
+    const kept = framing.height - roomRound / 2;
+
+    scene.fit(width, height, {
+      width: framing.width,
+      height: Math.max(framing.height, (kept * height) / usable),
+    });
   };
 
   const resize = new ResizeObserver(fit);
 
   resize.observe(canvas);
+
+  if (options.clearOf !== undefined) resize.observe(options.clearOf);
+
   fit();
 
   // A preview scrolled out of view, as an editor's is on a phone, keeps time

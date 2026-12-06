@@ -346,13 +346,18 @@ export const playCard = Effect.fnUntraced(function* (
           toggle: true,
         });
 
+  // The hint and Back over the card's foot, unless they go somewhere of
+  // their own, as under an editor's preview
+  const overFoot =
+    options.foot === undefined
+      ? h("div", { class: "player-foot" }, hint, actions)
+      : undefined;
+
   const layer = h(
     "div",
     { class: "player", "data-backdrop": card.background !== undefined },
     prompt,
-    options.foot === undefined
-      ? h("div", { class: "player-foot" }, hint, actions)
-      : undefined,
+    overFoot,
     mute,
     calendar,
     game,
@@ -410,6 +415,7 @@ export const playCard = Effect.fnUntraced(function* (
   const view = yield* mountCard(canvas, card, {
     images: options.images,
     renderer: options.renderer,
+    clearOf: overFoot,
     wrapped: beforeDay,
     hold: (stage) => beforeDay && !openedEarly && stage === "sealed",
     onHeld: () => {

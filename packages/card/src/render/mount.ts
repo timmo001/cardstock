@@ -107,6 +107,16 @@ export const mountCard = Effect.fnUntraced(function* (
   resize.observe(canvas);
   fit();
 
+  // A preview scrolled out of view, as an editor's is on a phone, keeps time
+  // but stops drawing, so the GPU isn't busy with a card no one can see
+  let visible = true;
+
+  const sight = new IntersectionObserver((entries) => {
+    for (const entry of entries) visible = entry.isIntersecting;
+  });
+
+  sight.observe(canvas);
+
   // Every shader's built in the background before the first frame, rather
   // than all at once inside it, which would hold the page up
   yield* scene.ready;
@@ -605,6 +615,7 @@ export const mountCard = Effect.fnUntraced(function* (
   yield* Effect.addFinalizer(() =>
     Effect.sync(() => {
       resize.disconnect();
+      sight.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
@@ -661,7 +672,7 @@ export const mountCard = Effect.fnUntraced(function* (
         spin *= Math.exp(-step * 1.6);
       }
 
-      scene.draw(now / 1000, step);
+      scene.draw(now / 1000, step, visible);
     }),
   );
 

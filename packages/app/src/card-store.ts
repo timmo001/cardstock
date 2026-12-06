@@ -25,27 +25,61 @@ export const StoredCard = Schema.Struct({
 
 export interface StoredCard extends Schema.Schema.Type<typeof StoredCard> {}
 
-const StoredCards = Schema.fromJsonString(Schema.Array(StoredCard));
+const StoredEntries = Schema.fromJsonString(Schema.Array(Schema.Unknown));
 
-const decodeCards = Schema.decodeUnknownOption(StoredCards);
+const decodeEntries = Schema.decodeUnknownOption(StoredEntries);
 
-const encodeCards = Schema.encodeEffect(StoredCards);
+const encodeEntries = Schema.encodeEffect(StoredEntries);
 
-/** Every card on this device, the most recently changed first. */
-export const listCards = Effect.try(() =>
-  localStorage.getItem(storageKey),
-).pipe(
-  Effect.map((text) =>
-    text === null
-      ? []
-      : Option.getOrElse(decodeCards(text), (): readonly StoredCard[] => []),
-  ),
-  Effect.orElseSucceed((): readonly StoredCard[] => []),
-  Effect.map((cards) => cards.toSorted((a, b) => b.updatedAt - a.updatedAt)),
+const decodeStored = Schema.decodeUnknownOption(StoredCard);
+
+const encodeStored = Schema.encodeEffect(Schema.Array(StoredCard));
+
+interface Store {
+  readonly cards: readonly StoredCard[];
+  readonly unread: readonly unknown[];
+}
+
+/**
+ * What this device keeps: the cards this version reads, and any it can't,
+ * such as one saved by a version that changed since. Each card is read on
+ * its own, so one that can't be read doesn't hide the rest, and the ones it
+ * can't are written back as they were rather than lost on the next save.
+ */
+const readStore = Effect.try(() => localStorage.getItem(storageKey)).pipe(
+  Effect.map((text): Store => {
+    const entries =
+      text === null
+        ? []
+        : Option.getOrElse(decodeEntries(text), (): readonly unknown[] => []);
+
+    const read = entries.map((entry) => ({
+      entry,
+      stored: decodeStored(entry),
+    }));
+
+    return {
+      cards: read.flatMap(({ stored }) =>
+        Option.isSome(stored) ? [stored.value] : [],
+      ),
+      unread: read.flatMap(({ entry, stored }) =>
+        Option.isNone(stored) ? [entry] : [],
+      ),
+    };
+  }),
+  Effect.orElseSucceed((): Store => ({ cards: [], unread: [] })),
 );
 
-const writeCards = (cards: readonly StoredCard[]) =>
-  encodeCards(cards).pipe(
+/** Every card on this device, the most recently changed first. */
+export const listCards = readStore.pipe(
+  Effect.map(({ cards }) =>
+    cards.toSorted((a, b) => b.updatedAt - a.updatedAt),
+  ),
+);
+
+const writeCards = (cards: readonly StoredCard[], unread: readonly unknown[]) =>
+  encodeStored(cards).pipe(
+    Effect.flatMap((encoded) => encodeEntries([...encoded, ...unread])),
     Effect.flatMap((text) =>
       Effect.try(() => localStorage.setItem(storageKey, text)),
     ),
@@ -61,19 +95,25 @@ export const findCard = (id: CardId) =>
 
 /** Keeps a card on this device, replacing the one with the same id. */
 export const saveCard = Effect.fnUntraced(function* (id: CardId, card: Card) {
-  const cards = yield* listCards;
+  const { cards, unread } = yield* readStore;
 
-  yield* writeCards([
-    { id, updatedAt: Date.now(), card },
-    ...cards.filter((stored) => stored.id !== id),
-  ]);
+  yield* writeCards(
+    [
+      { id, updatedAt: Date.now(), card },
+      ...cards.filter((stored) => stored.id !== id),
+    ],
+    unread,
+  );
 });
 
 /** Drops a card from this device. Links already sent still open it. */
 export const deleteCard = (id: CardId) =>
-  listCards.pipe(
-    Effect.flatMap((cards) =>
-      writeCards(cards.filter((stored) => stored.id !== id)),
+  readStore.pipe(
+    Effect.flatMap(({ cards, unread }) =>
+      writeCards(
+        cards.filter((stored) => stored.id !== id),
+        unread,
+      ),
     ),
   );
 

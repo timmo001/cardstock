@@ -6,19 +6,10 @@
  * sounds and music too, rendered offline on the same cues the frames use, so
  * they land where a tap would play them. A GIF's colours and file are
  * worked out in a worker the page passes in, while the page draws the next
- * frame. Browser only: the CLI runs it in headless Chromium.
+ * frame. The MP4 encoder loads only when an MP4 is made. Browser only: the
+ * CLI runs it in headless Chromium.
  */
 import { Effect, Option, Schema } from "effect";
-import {
-  AudioBufferSource,
-  BufferTarget,
-  CanvasSource,
-  canEncodeVideo,
-  getFirstEncodableAudioCodec,
-  Mp4OutputFormat,
-  Output,
-  QUALITY_HIGH,
-} from "mediabunny";
 import type { Picture } from "./designs/define.ts";
 import { gifEncoding } from "./gif.ts";
 import { paintBackdrop } from "./render/backdrop.ts";
@@ -368,6 +359,22 @@ const still = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
 
 const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
   const { width, height, fps } = sizes.mp4;
+
+  // The video encoder is a quarter of a megabyte, so it's fetched when a
+  // video is saved rather than with the editor (see `mp4.ts`)
+  const {
+    AudioBufferSource,
+    BufferTarget,
+    CanvasSource,
+    canEncodeVideo,
+    getFirstEncodableAudioCodec,
+    Mp4OutputFormat,
+    Output,
+    QUALITY_HIGH,
+  } = yield* attempt(
+    "Couldn't load the video encoder",
+    () => import("./mp4.ts"),
+  );
 
   const supported = yield* attempt("Couldn't check for MP4", () =>
     canEncodeVideo("avc", { width, height }),

@@ -1,7 +1,8 @@
 /**
  * Videos on the paper: loading one into a playing element the renderer can
  * draw from, and holding them all on one moment, so an export draws the same
- * frame every time.
+ * frame every time. It's an entry of its own too, without three.js, for the
+ * pages that read a card's pictures without drawing it.
  */
 import type { MovingPicture } from "../designs/define.ts";
 

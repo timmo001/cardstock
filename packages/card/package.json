@@ -11,7 +11,8 @@
     "./gif-worker": "./src/gif-worker.ts",
     "./render": "./src/render/index.ts",
     "./sounds": "./src/sounds/index.ts",
-    "./tunes": "./src/tunes/index.ts"
+    "./tunes": "./src/tunes/index.ts",
+    "./video": "./src/render/video.ts"
   },
   "scripts": {
     "test": "bun test --pass-with-no-tests",

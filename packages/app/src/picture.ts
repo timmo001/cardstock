@@ -4,7 +4,10 @@
  * video. Shared by the viewer and the editor's preview, so a picture looks
  * the same in both.
  */
-import { loadVideo, type Picture } from "@timmo001/cardstock-card/render";
+// From its own entry, so My cards, which reads saved cards' pictures, never
+// loads the renderer and three.js with it
+import type { Picture } from "@timmo001/cardstock-card/render";
+import { loadVideo } from "@timmo001/cardstock-card/video";
 import { Effect, Schema } from "effect";
 import {
   FetchHttpClient,

@@ -14,8 +14,8 @@ import {
 } from "@timmo001/cardstock-card";
 import { coloursOf, designs } from "@timmo001/cardstock-card/render";
 import { renderTune } from "@timmo001/cardstock-card/tunes";
-import { h } from "@timmo001/groundwork-ui";
 import { Effect, Option } from "effect";
+import { h } from "./groundwork.ts";
 
 const svgSpace = "http://www.w3.org/2000/svg";
 

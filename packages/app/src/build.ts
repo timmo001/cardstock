@@ -75,13 +75,96 @@ await Bun.write(
   Bun.file(path.join(root, "src/og-envelope.png")),
 );
 
+/**
+ * The UI fonts' faces, with their files copied beside the page under a
+ * content hash. Imported from CSS, Bun's bundler inlines them as Base64,
+ * which put all eight, 140 KB, in the stylesheet that holds up the first
+ * paint; as files, the browser fetches only the ones its text needs.
+ */
+const fontFaces = async (packages: readonly string[]) => {
+  const faces: string[] = [];
+  const files: string[] = [];
+
+  for (const name of packages) {
+    const sheet = Bun.resolveSync(`${name}/index.css`, root);
+    const css = await Bun.file(sheet).text();
+
+    faces.push(
+      await replaceAsync(
+        css,
+        /url\(\.\/files\/([\w-]+)\.woff2\)/gu,
+        async (file) => {
+          const bytes = await Bun.file(
+            path.join(path.dirname(sheet), "files", `${file}.woff2`),
+          ).bytes();
+
+          const hash = new Bun.CryptoHasher("sha256")
+            .update(bytes)
+            .digest("base64url")
+            .slice(0, 8);
+
+          const built = `assets/${file}-${hash}.woff2`;
+
+          await Bun.write(path.join(outDir, built), bytes);
+          files.push(built);
+
+          return `url(${built})`;
+        },
+      ),
+    );
+  }
+
+  return { css: faces.join("\n"), files };
+};
+
+/** `String.replace` with an async replacer, run once per match. */
+const replaceAsync = async (
+  text: string,
+  pattern: RegExp,
+  replace: (group: string) => Promise<string>,
+) => {
+  const matches = [...text.matchAll(pattern)];
+
+  const replaced = await Promise.all(
+    matches.map((match) => replace(match[1] ?? "")),
+  );
+
+  return matches.reduceRight(
+    (result, match, at) =>
+      result.slice(0, match.index) +
+      replaced[at] +
+      result.slice(match.index + match[0].length),
+    text,
+  );
+};
+
+const fonts = await fontFaces([
+  "@fontsource-variable/figtree",
+  "@fontsource-variable/geist-mono",
+]);
+
+// Every page's text is in Figtree's Latin set, so it's fetched with the page
+// rather than once the page's laid out, and the text never swaps font
+const uiFont = fonts.files.find((file) =>
+  file.includes("figtree-latin-wght-normal"),
+);
+
 const html = await Bun.file(path.join(root, "src/index.html")).text();
 
 await Bun.write(
   path.join(outDir, "index.html"),
   html.replace(
     "<!-- cardstock:theme -->",
-    `<style id="cardstock-theme">${solved.css}</style>\n    <script>${themeBootScript(themeSettings)}</script>`,
+    [
+      uiFont === undefined
+        ? ""
+        : `<link rel="preload" href="${uiFont}" as="font" type="font/woff2" crossorigin />`,
+      `<style id="cardstock-fonts">${fonts.css}</style>`,
+      `<style id="cardstock-theme">${solved.css}</style>`,
+      `<script>${themeBootScript(themeSettings)}</script>`,
+    ]
+      .filter((line) => line !== "")
+      .join("\n    "),
   ),
 );
 

@@ -12,7 +12,7 @@ import {
   inkLimits,
   type InkPoint,
 } from "@timmo001/cardstock-card";
-import { GwButton, GwDialog, GwSwitch } from "@timmo001/groundwork-ui";
+import { GwButton, GwDialog, GwSwitch } from "./groundwork.ts";
 
 const dialog = document.querySelector(".card-ink-dialog");
 const pad = dialog?.querySelector(".card-ink-pad");

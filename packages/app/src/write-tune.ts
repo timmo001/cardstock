@@ -10,8 +10,8 @@ import {
   liveTune,
   renderTune,
 } from "@timmo001/cardstock-card/tunes";
-import { GwButton, GwDialog, GwSegmented, h } from "@timmo001/groundwork-ui";
 import { Effect, Option, Schema } from "effect";
+import { GwButton, GwDialog, GwSegmented, h } from "./groundwork.ts";
 
 const dialog = document.querySelector(".card-write-dialog");
 const keys = dialog?.querySelector(".write-keys");

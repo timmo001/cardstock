@@ -32,15 +32,6 @@ import {
   tones,
 } from "@timmo001/cardstock-card";
 import { paintFront } from "@timmo001/cardstock-card/flat";
-import {
-  animateLayout,
-  fadeIn,
-  type FilterOption,
-  GwFilter,
-  GwSheet,
-  getStorage,
-  h,
-} from "@timmo001/groundwork-ui";
 import { Effect, Exit, Option, Schema } from "effect";
 import {
   phArrowLeft,
@@ -66,6 +57,15 @@ import {
   phStorefront,
   phTrophy,
 } from "./icons.ts";
+import {
+  animateLayout,
+  fadeIn,
+  type FilterOption,
+  GwFilter,
+  GwSheet,
+  getStorage,
+  h,
+} from "./groundwork.ts";
 import { PaintReply, type PaintRequest } from "./paint-messages.ts";
 
 const page = document.querySelector("gw-stack.browse");

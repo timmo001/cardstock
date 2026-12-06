@@ -22,11 +22,11 @@ import {
   stagesOf,
 } from "@timmo001/cardstock-card/render";
 import { soundBoard } from "@timmo001/cardstock-card/sounds";
-import { fadeIn, getStorage } from "@timmo001/groundwork-ui";
 import { Effect, Exit, Option, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { cardMusic } from "./card-store.ts";
 import { leaveCopy } from "./copy.ts";
+import { fadeIn, getStorage } from "./groundwork.ts";
 import { phPencilSimple } from "./icons.ts";
 import { decodePicture, webBytes } from "./picture.ts";
 import { playCard } from "./player.ts";

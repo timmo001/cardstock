@@ -1,19 +1,17 @@
 /**
- * The page script, the app's shell: the fonts, the theme and the components,
- * the app bar's mode picker, and the PWA. The service worker keeps the shell
+ * The page script, the app's shell: the theme and the components, the app
+ * bar's mode picker, and the PWA. The UI fonts' faces go in the page's head
+ * at build time (see `build.ts`). The service worker keeps the shell
  * so the app starts offline. Each page's content waits in a template until
  * it's the page shown, so the others' components never start up, and comes
  * out a part at a time, so a big page never holds the page up for long.
  */
-import "@fontsource-variable/figtree";
-import "@fontsource-variable/geist-mono";
 import "@timmo001/groundwork-tokens/themes.css";
 import "./index.css";
-import "@timmo001/groundwork-ui";
 import { connectPwa } from "@timmo001/groundwork-pwa/view";
 import { pageTheme } from "@timmo001/groundwork-tokens/page";
-import { on, viewTransitionStyles } from "@timmo001/groundwork-ui";
 import config from "../pwa.config.ts";
+import { on, viewTransitionStyles } from "./groundwork.ts";
 import { phCards, phGear, phStorefront } from "./icons.ts";
 import { themeDocuments, themeModes, themeSettings, themes } from "./theme.ts";
 

@@ -3,10 +3,10 @@
  * changed first, each opening in the editor, and New card. The list lives in
  * this browser alone; a card goes out only as its link.
  */
-import { fadeIn, h } from "@timmo001/groundwork-ui";
 import { Effect } from "effect";
 import { listCards } from "./card-store.ts";
 import { when } from "./dates.ts";
+import { fadeIn, h } from "./groundwork.ts";
 import { phCards, phPlus } from "./icons.ts";
 
 const page = document.querySelector("gw-stack.cards");

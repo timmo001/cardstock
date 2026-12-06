@@ -7,8 +7,8 @@
  */
 import { notesToPlay, playedBy, type Tune } from "@timmo001/cardstock-card";
 import { type LiveTune, liveTune } from "@timmo001/cardstock-card/tunes";
-import { GwButton, GwDialog } from "@timmo001/groundwork-ui";
 import { Result } from "effect";
+import { GwButton, GwDialog } from "./groundwork.ts";
 
 const dialog = document.querySelector(".card-hand-dialog");
 const pad = dialog?.querySelector(".card-hand-pad");

@@ -86,21 +86,6 @@ import {
   stages,
 } from "@timmo001/cardstock-card/render";
 import { type SoundBoard, soundBoard } from "@timmo001/cardstock-card/sounds";
-import {
-  DirtyState,
-  fadeIn,
-  GwButton,
-  GwCopy,
-  GwDialog,
-  GwInput,
-  GwMenuButton,
-  GwPopover,
-  GwSegmented,
-  GwSelect,
-  GwSwitch,
-  h,
-  type MenuItem,
-} from "@timmo001/groundwork-ui";
 import { Effect, Exit, Match, Option, Result, Schema, Scope } from "effect";
 import {
   cardMusic,
@@ -131,6 +116,21 @@ import {
 import { takeCopy } from "./copy.ts";
 import { registerEditorTools } from "./editor-tools.ts";
 import { startGifWorker } from "./gif-encoder.ts";
+import {
+  DirtyState,
+  fadeIn,
+  GwButton,
+  GwCopy,
+  GwDialog,
+  GwInput,
+  GwMenuButton,
+  GwPopover,
+  GwSegmented,
+  GwSelect,
+  GwSwitch,
+  h,
+  type MenuItem,
+} from "./groundwork.ts";
 import { decodePicture, run, webBytes, webFile } from "./picture.ts";
 import { playItIn } from "./play-in.ts";
 import { playCard } from "./player.ts";

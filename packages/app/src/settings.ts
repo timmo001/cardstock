@@ -2,8 +2,8 @@
  * The Settings page at `/settings`, behind the app bar's gear: whether cards
  * play sound on this device. The mode stays in the app bar alone.
  */
-import { GwSettingRow, GwSwitch } from "@timmo001/groundwork-ui";
 import { Effect } from "effect";
+import { GwSettingRow, GwSwitch } from "./groundwork.ts";
 import { phGear } from "./icons.ts";
 import { readMuted, saveMuted } from "./sound.ts";
 

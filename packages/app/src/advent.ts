@@ -8,7 +8,7 @@
  */
 import { adventDoors, type Card, localDay } from "@timmo001/cardstock-card";
 import { coloursOf, designs } from "@timmo001/cardstock-card/render";
-import { h } from "@timmo001/groundwork-ui";
+import { h } from "./groundwork.ts";
 
 /** A day as people say it, such as 14 December. */
 const dayName = (day: string) =>

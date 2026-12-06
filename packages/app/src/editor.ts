@@ -130,6 +130,7 @@ import {
 } from "./icons.ts";
 import { takeCopy } from "./copy.ts";
 import { registerEditorTools } from "./editor-tools.ts";
+import { startGifWorker } from "./gif-encoder.ts";
 import { decodePicture, run, webBytes, webFile } from "./picture.ts";
 import { playItIn } from "./play-in.ts";
 import { playCard } from "./player.ts";
@@ -2945,7 +2946,11 @@ const saveForChat = async (kind: ExportKind) => {
   const music = kind === "mp4" ? await run(cardMusic(card.value)) : undefined;
 
   const made = await Effect.runPromiseExit(
-    exportCard(card.value, kind, { images, music }),
+    exportCard(card.value, kind, {
+      images,
+      music,
+      gifWorker: startGifWorker,
+    }),
   );
 
   if (exportMenu instanceof GwMenuButton) exportMenu.loading = false;

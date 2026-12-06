@@ -16,6 +16,7 @@ import {
 import { Effect, Exit, Option, Schema } from "effect";
 import * as Base64 from "effect/encoding/Base64";
 import { cardMusic, cardPictures } from "./card-store.ts";
+import { startGifWorker } from "./gif-encoder.ts";
 import { run } from "./picture.ts";
 
 const page = document.querySelector("gw-stack.export");
@@ -52,7 +53,7 @@ const prepare = async () => {
 
   const make = async (kind: ExportKind) => {
     const blob = await Effect.runPromise(
-      exportCard(card, kind, { images, music }),
+      exportCard(card, kind, { images, music, gifWorker: startGifWorker }),
     );
 
     return {

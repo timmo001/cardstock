@@ -19,10 +19,12 @@ const outDir = path.join(root, "dist");
 await rm(outDir, { recursive: true, force: true });
 
 const result = await Bun.build({
-  // Browse's fronts paint in a worker of their own, off the page's thread
+  // Browse's fronts paint, and saved GIFs encode, in workers of their own,
+  // off the page's thread
   entrypoints: [
     path.join(root, "src/index.ts"),
     path.join(root, "src/paint-worker.ts"),
+    path.join(root, "src/gif-worker.ts"),
   ],
   outdir: outDir,
   target: "browser",

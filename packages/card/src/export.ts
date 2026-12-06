@@ -4,11 +4,11 @@
  * and steps the timeline and the particles one frame at a time, so the file
  * comes out the same however fast the device is. An MP4 carries the card's
  * sounds and music too, rendered offline on the same cues the frames use, so
- * they land where a tap would play them. Browser only: the CLI runs it in
- * headless Chromium.
+ * they land where a tap would play them. A GIF's colours and file are
+ * worked out in a worker the page passes in, while the page draws the next
+ * frame. Browser only: the CLI runs it in headless Chromium.
  */
 import { Effect, Option, Schema } from "effect";
-import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import {
   AudioBufferSource,
   BufferTarget,
@@ -20,6 +20,7 @@ import {
   QUALITY_HIGH,
 } from "mediabunny";
 import type { Picture } from "./designs/define.ts";
+import { gifEncoding } from "./gif.ts";
 import { paintBackdrop } from "./render/backdrop.ts";
 import {
   buildCardScene,
@@ -61,6 +62,11 @@ export interface ExportOptions {
   readonly background?: string;
   /** Called as frames are made, from 0 to 1. */
   readonly onProgress?: (done: number) => void;
+  /**
+   * Starts the worker a GIF is encoded in, built from `gif-worker.ts`, so
+   * the page only draws its frames; without one it's encoded in place.
+   */
+  readonly gifWorker?: (() => Worker) | undefined;
 }
 
 interface Size {
@@ -445,28 +451,31 @@ const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
 const gif = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
   const { scene, size, paint, capture } = yield* record(card, "gif", options);
   const { width, height, fps } = size;
-  const encoder = GIFEncoder();
   const frames = reel(scene, fps, card.musicStarts);
+
+  // The colours and the file are worked out in a worker, where there is
+  // one, while the page draws the next frame
+  const encoding = yield* gifEncoding(options.gifWorker);
 
   for (let frame = 0; frame < frames.count; frame++) {
     yield* frames.draw(frame);
     capture();
 
     const { data } = paint.getImageData(0, 0, width, height);
-    const palette = quantize(data, 256);
 
-    encoder.writeFrame(applyPalette(data, palette), width, height, {
-      palette,
-      delay: 1000 / fps,
-    });
+    yield* attempt("Couldn't make the GIF", () =>
+      encoding.add(data, width, height, 1000 / fps),
+    );
     options.onProgress?.((frame + 1) / frames.count);
     // Lets the page draw between frames, such as the progress
     yield* Effect.sleep(0);
   }
 
-  encoder.finish();
+  const bytes = yield* attempt("Couldn't make the GIF", () =>
+    encoding.finish(),
+  );
 
-  return new Blob([encoder.bytes().slice()], { type: exportTypes.gif.type });
+  return new Blob([bytes], { type: exportTypes.gif.type });
 });
 
 const makers = { still, mp4, gif } as const;

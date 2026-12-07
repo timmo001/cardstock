@@ -16,7 +16,7 @@
     "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
     "@alchemy.run/github": "2.0.0-beta.88",
     "@effect/platform-bun": "4.2.0",
-    "@timmo001/docs-kit": "0.58.1",
+    "@timmo001/docs-kit": "0.59.0",
     "@types/bun": "1.4.4",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.0",

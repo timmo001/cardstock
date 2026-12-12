@@ -9,6 +9,8 @@ export default defineConfig(
       "Greeting cards an agent makes from a description, opened by link as a 3D paper card.",
     site: "cardstock.timmo.dev",
     github: { owner: "timmo001", repo: "cardstock" },
+    // The repository doesn't cut releases, so there's no changelog to read
+    releases: false,
     navigation: {
       sidebar: [
         "/",

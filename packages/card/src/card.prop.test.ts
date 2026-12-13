@@ -1,6 +1,7 @@
 /**
  * Tear property tests for the pure parts a card carries: cutting a tune into
- * strips, a tune played in by hand, ABC import, ink strokes and advent days.
+ * strips, a tune played in by hand, ABC import, ink strokes, links, Shuffle
+ * and advent days.
  * Each checks a rule that holds for every input, so a failure shrinks to the
  * smallest tune, text or stroke that breaks it.
  */
@@ -21,7 +22,9 @@ import {
   readAbc,
   readChords,
   readNotes,
+  shuffleCard,
   stripsOf,
+  tones,
   Tune,
   wholeCardUrl,
 } from "./index.ts";
@@ -211,6 +214,62 @@ propTest(
       );
 
       expect(Option.getOrUndefined(opened)).toEqual(card);
+    },
+  ),
+);
+
+const plainCard = Effect.runSync(
+  makeCard({
+    version: 1,
+    occasion: "Christmas",
+    design: "christmas",
+    effect: "snow",
+    front: { title: "Merry Christmas" },
+    inside: { message: "Have a lovely one", from: "Alex" },
+    media: [],
+  }),
+);
+
+const plainLink = await Effect.runPromise(wholeCardUrl(plainCard));
+
+propTest(
+  "a link changed anywhere opens as its own card or not at all",
+  property(
+    gen.int({ min: 0, max: 400 }),
+    gen.constantFrom("A", "_", "-", "z", "", ".", " ", "%", "#", "/"),
+    gen.constantFrom("replace", "insert", "cut"),
+    async (at, character, how) => {
+      const place = Math.min(at, plainLink.length);
+
+      const changed = {
+        replace: `${plainLink.slice(0, place)}${character}${plainLink.slice(place + 1)}`,
+        insert: `${plainLink.slice(0, place)}${character}${plainLink.slice(place)}`,
+        cut: plainLink.slice(0, place),
+      };
+
+      const link = changed[how];
+
+      const opened = await Effect.runPromise(openWholeCardUrl(link));
+
+      // Sealed, so a changed link never opens as some other card
+      if (Option.isSome(opened)) expect(opened.value).toEqual(plainCard);
+    },
+  ),
+);
+
+propTest(
+  "Shuffle makes a card for any occasion typed, in any tone",
+  property(
+    gen.string({ maxLength: 40 }),
+    gen.option(gen.constantFrom(...tones)),
+    async (occasion, tone) => {
+      const { card } = await Effect.runPromise(
+        shuffleCard(tone === null ? { occasion } : { occasion, tone }),
+      );
+
+      await Effect.runPromise(makeCard(card));
+
+      if (occasion.trim() !== "") expect(card.occasion).toBe(occasion.trim());
     },
   ),
 );

@@ -210,6 +210,17 @@ export const Hidden = Schema.Struct({
 
 export interface Hidden extends Schema.Schema.Type<typeof Hidden> {}
 
+/**
+ * One line of an advent calendar, a parcel or Out of Order: up to 80
+ * characters, with no line break, as the editor keeps each on a line of its
+ * own and would split one with a break in two.
+ */
+const Line = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(80),
+  Schema.isPattern(/^[^\n\r]*$/u),
+);
+
 export const Card = Schema.Struct({
   version: Schema.Literal(1),
   /** What it's for, in a word or two, such as `Christmas` or `Mum's 60th`. */
@@ -230,9 +241,7 @@ export const Card = Schema.Struct({
    * its line. Up to 25 doors.
    */
   advent: Schema.optionalKey(
-    Schema.Array(
-      Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
-    ).check(Schema.isMinLength(1), Schema.isMaxLength(25)),
+    Schema.Array(Line).check(Schema.isMinLength(1), Schema.isMaxLength(25)),
   ),
   /**
    * Pass the parcel: the envelope comes wrapped in a layer of paper for each
@@ -240,9 +249,7 @@ export const Card = Schema.Struct({
    * then a tap tears off a layer to show its line. A page has no envelope.
    */
   parcel: Schema.optionalKey(
-    Schema.Array(
-      Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
-    ).check(Schema.isMinLength(1), Schema.isMaxLength(5)),
+    Schema.Array(Line).check(Schema.isMinLength(1), Schema.isMaxLength(5)),
   ),
   /**
    * Out of Order: the card's tune cut into a strip for each line, three to
@@ -250,9 +257,7 @@ export const Card = Schema.Struct({
    * its line on its back, read in order once the tune's whole again.
    */
   strips: Schema.optionalKey(
-    Schema.Array(
-      Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
-    ).check(Schema.isMinLength(3), Schema.isMaxLength(6)),
+    Schema.Array(Line).check(Schema.isMinLength(3), Schema.isMaxLength(6)),
   ),
   /** The card's size: portrait, landscape, square or tall; `portrait` without it. */
   size: Schema.optionalKey(CardSize),

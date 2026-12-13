@@ -126,6 +126,23 @@ describe("card", () => {
     expect(card.effect).toBe("none");
   });
 
+  // The editor keeps each on a line of its own, so a break would split one
+  // door, layer or strip in two the first time the card's saved there
+  test("an advent door, parcel layer or strip is one line", async () => {
+    for (const lines of [
+      { on: "2026-12-25", advent: ["Open\nme"] },
+      { parcel: ["Tear\nme"] },
+      {
+        tune: tuneLibrary[0]?.tune,
+        strips: ["One", "Two\nlines", "Three"],
+      },
+    ]) {
+      const error = await run(Effect.flip(makeCard({ ...spec, ...lines })));
+
+      expect(error._tag).toBe("SchemaError");
+    }
+  });
+
   test("rejects a card naming a design that doesn't exist", async () => {
     const error = await run(
       Effect.flip(makeCard({ ...spec, design: "halloween" })),

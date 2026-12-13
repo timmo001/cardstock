@@ -10,6 +10,7 @@
   "scripts": {
     "build": "bun build --compile src/cli.ts --outfile dist/cardstock",
     "test": "bun test --pass-with-no-tests",
+    "test:tear": "tear test src/presets.tear.ts --runs 200",
     "lint": "oxlint .",
     "typecheck": "tsc"
   },
@@ -21,6 +22,7 @@
     "playwright-core": "1.65.1"
   },
   "devDependencies": {
+    "@anomaly/tear": "0.3.1",
     "@effect/tsgo": "0.69.0",
     "@oxlint/plugins": "1.93.0",
     "@timmo001/oxlint-rules": "0.7.1",

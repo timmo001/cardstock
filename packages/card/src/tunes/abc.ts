@@ -550,7 +550,8 @@ export const readAbc = (
       continue;
     }
 
-    if (event.beats <= 0) continue;
+    // A length of nothing, or one like `/0`, plays nothing
+    if (!Number.isFinite(event.beats) || event.beats <= 0) continue;
 
     const token = `${event.midi === undefined ? "-" : spell(event.midi)}${length(event.beats)}`;
     const seconds = ((beats + event.beats) * 60) / tempo;
@@ -569,6 +570,13 @@ export const readAbc = (
     if (current === undefined)
       chords.push({ symbol: undefined, beats: event.beats });
     else current.beats += event.beats;
+  }
+
+  // Every note had no length, or the first was too long for a card
+  if (notes.every((token) => token.startsWith("-"))) {
+    return Result.fail(
+      new AbcError({ reason: "That ABC has no notes a card can play" }),
+    );
   }
 
   const chordText = chords

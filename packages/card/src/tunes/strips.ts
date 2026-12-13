@@ -22,15 +22,18 @@ export const stripsOf = (tune: Tune, count: number): readonly Tune[] => {
     counted += note.beats;
   }
 
-  // The note nearest each even cut, never the same one twice
+  // The note nearest each even cut, never the same one twice, and leaving a
+  // note for each strip still to come
+  const pieces = Math.min(count, notes.length);
   const cuts = [0];
 
-  for (let strip = 1; strip < count; strip++) {
-    const wanted = (total * strip) / count;
+  for (let strip = 1; strip < pieces; strip++) {
+    const wanted = (total * strip) / pieces;
     const after = cuts.at(-1) ?? 0;
+    const last = notes.length - (pieces - strip);
     let best = -1;
 
-    for (let index = after + 1; index < notes.length; index++) {
+    for (let index = after + 1; index <= last; index++) {
       const distance = Math.abs((starts[index] ?? 0) - wanted);
 
       if (best === -1 || distance < Math.abs((starts[best] ?? 0) - wanted)) {

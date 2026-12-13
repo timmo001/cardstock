@@ -9,7 +9,7 @@
     "dev": "bun run src/build.ts && bun run src/serve.ts",
     "icons": "bun scripts/icons.ts",
     "test": "bun test --pass-with-no-tests",
-    "test:tear": "tear test --runs 200",
+    "test:tear": "tear test src/card-store.tear.ts --runs 200 && bun run build && TEAR_CALL_TIMEOUT_MS=120000 tear test src/editor.system.ts --runs 60",
     "lint": "oxlint .",
     "typecheck": "tsc"
   },
@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@anomaly/tear": "0.3.1",
+    "@anomaly/tear-browser": "0.3.1",
     "@effect/tsgo": "0.69.0",
     "@oxlint/plugins": "1.93.0",
     "@phosphor-icons/core": "2.1.1",

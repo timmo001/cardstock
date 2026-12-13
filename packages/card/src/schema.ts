@@ -54,6 +54,24 @@ export const Opening = Schema.Literals(openings);
 
 export type Opening = typeof Opening.Type;
 
+/**
+ * A day as `YYYY-MM-DD`, such as `2026-12-25`, and one the calendar has: not
+ * a 31st of February, which would land in March.
+ */
+export const CalendarDay = Schema.String.check(
+  Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u),
+  Schema.makeFilter((day) => {
+    const [year = 0, month = 0, date = 0] = day.split("-").map(Number);
+    const read = new Date(Date.UTC(year, month - 1, date));
+
+    return read.getUTCFullYear() === year &&
+      read.getUTCMonth() === month - 1 &&
+      read.getUTCDate() === date
+      ? undefined
+      : `${day} isn't a day on the calendar`;
+  }),
+);
+
 const HttpsUrl = Schema.String.check(Schema.isPattern(/^https:\/\/\S+$/u));
 
 /**
@@ -205,9 +223,7 @@ export const Card = Schema.Struct({
    * The day it's for, as `YYYY-MM-DD`, such as `2026-12-25`: its envelope
    * wears a foil postmark with the date. Without it, the card is for any day.
    */
-  on: Schema.optionalKey(
-    Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u)),
-  ),
+  on: Schema.optionalKey(CalendarDay),
   /**
    * An advent calendar counting down to `on`: a paper door for each line,
    * the last opening the day before it, each opening on its own day to show

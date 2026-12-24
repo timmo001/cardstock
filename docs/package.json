@@ -5,9 +5,9 @@
   "license": "Apache-2.0",
   "private": true,
   "scripts": {
-    "dev": "bun scripts/theme.ts && blume dev",
-    "build": "bun scripts/theme.ts && blume build --strict",
-    "check": "bun scripts/theme.ts && blume check --strict --isolated",
+    "dev": "bun ../packages/app/src/build-demo.ts && bun scripts/theme.ts && blume dev",
+    "build": "bun ../packages/app/src/build-demo.ts && bun scripts/theme.ts && blume build --strict",
+    "check": "bun ../packages/app/src/build-demo.ts && bun scripts/theme.ts && blume check --strict --isolated",
     "preview": "blume preview",
     "brand": "bun scripts/brand-images.ts",
     "theme": "bun scripts/theme.ts"

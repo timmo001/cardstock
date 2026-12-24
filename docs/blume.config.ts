@@ -14,6 +14,7 @@ export default defineConfig(
     navigation: {
       sidebar: [
         "/",
+        "/demo",
         "/making-a-card",
         "/pictures",
         "/tunes",

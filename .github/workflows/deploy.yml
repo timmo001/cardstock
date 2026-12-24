@@ -39,6 +39,8 @@ jobs:
         https://cards.timmo.dev 200
         https://cards.timmo.dev/api/health 200
         https://cardstock.timmo.dev 200
+        https://cardstock.timmo.dev/demo 200
+        https://cardstock.timmo.dev/embeds/demo/ 200
     secrets:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

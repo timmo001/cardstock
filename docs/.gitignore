@@ -4,6 +4,8 @@ dist/
 .astro/
 .blume/
 .blume-verify/
+# the app's demo, built before Blume runs
+public/embeds/
 
 # dependencies
 node_modules/

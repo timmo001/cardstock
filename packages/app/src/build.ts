@@ -9,8 +9,8 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 import { buildPwa } from "@timmo001/groundwork-pwa/build";
 import { themeBootScript } from "@timmo001/groundwork-tokens/page";
-import { parseTheme, runtimeTheme } from "@timmo001/groundwork-tokens/runtime";
 import config from "../pwa.config.ts";
+import { fontFaces, themeCss } from "./build-page.ts";
 import { themeSettings } from "./theme.ts";
 
 const root = path.join(import.meta.dir, "..");
@@ -44,30 +44,7 @@ if (!result.success) {
   process.exit(1);
 }
 
-// Cardstock's theme, solved into light and dark. It's the only theme, so a
-// contrast miss fails the build rather than ship
-const parsed = parseTheme(
-  await Bun.file(path.join(root, "src/theme/cardstock.json")).text(),
-);
-
-// A plain script, so the decode's failure is read as data, not with Effect
-if ("failure" in parsed) {
-  console.error(`cardstock.json doesn't decode: ${String(parsed.failure)}`);
-  process.exit(1);
-}
-
-const solved = runtimeTheme(parsed.success);
-const misses = solved.checks.filter((check) => !check.passes);
-
-if (misses.length > 0) {
-  for (const miss of misses) {
-    console.error(
-      `Cardstock theme, ${miss.mode}: ${miss.role} at ${miss.ratio.toFixed(2)}, under ${miss.target}`,
-    );
-  }
-
-  process.exit(1);
-}
+const theme = await themeCss();
 
 // The link preview every card shares, rendered from the preview page with `&og`
 await Bun.write(
@@ -75,73 +52,7 @@ await Bun.write(
   Bun.file(path.join(root, "src/og-envelope.png")),
 );
 
-/**
- * The UI fonts' faces, with their files copied beside the page under a
- * content hash. Imported from CSS, Bun's bundler inlines them as Base64,
- * which put all eight, 140 KB, in the stylesheet that holds up the first
- * paint; as files, the browser fetches only the ones its text needs.
- */
-const fontFaces = async (packages: readonly string[]) => {
-  const faces: string[] = [];
-  const files: string[] = [];
-
-  for (const name of packages) {
-    const sheet = Bun.resolveSync(`${name}/index.css`, root);
-    const css = await Bun.file(sheet).text();
-
-    faces.push(
-      await replaceAsync(
-        css,
-        /url\(\.\/files\/([\w-]+)\.woff2\)/gu,
-        async (file) => {
-          const bytes = await Bun.file(
-            path.join(path.dirname(sheet), "files", `${file}.woff2`),
-          ).bytes();
-
-          const hash = new Bun.CryptoHasher("sha256")
-            .update(bytes)
-            .digest("base64url")
-            .slice(0, 8);
-
-          const built = `assets/${file}-${hash}.woff2`;
-
-          await Bun.write(path.join(outDir, built), bytes);
-          files.push(built);
-
-          return `url(${built})`;
-        },
-      ),
-    );
-  }
-
-  return { css: faces.join("\n"), files };
-};
-
-/** `String.replace` with an async replacer, run once per match. */
-const replaceAsync = async (
-  text: string,
-  pattern: RegExp,
-  replace: (group: string) => Promise<string>,
-) => {
-  const matches = [...text.matchAll(pattern)];
-
-  const replaced = await Promise.all(
-    matches.map((match) => replace(match[1] ?? "")),
-  );
-
-  return matches.reduceRight(
-    (result, match, at) =>
-      result.slice(0, match.index) +
-      replaced[at] +
-      result.slice(match.index + match[0].length),
-    text,
-  );
-};
-
-const fonts = await fontFaces([
-  "@fontsource-variable/figtree",
-  "@fontsource-variable/geist-mono",
-]);
+const fonts = await fontFaces(outDir);
 
 // Every page's text is in Figtree's Latin set, so it's fetched with the page
 // rather than once the page's laid out, and the text never swaps font
@@ -160,7 +71,7 @@ await Bun.write(
         ? ""
         : `<link rel="preload" href="${uiFont}" as="font" type="font/woff2" crossorigin />`,
       `<style id="cardstock-fonts">${fonts.css}</style>`,
-      `<style id="cardstock-theme">${solved.css}</style>`,
+      `<style id="cardstock-theme">${theme}</style>`,
       `<script>${themeBootScript(themeSettings)}</script>`,
     ]
       .filter((line) => line !== "")

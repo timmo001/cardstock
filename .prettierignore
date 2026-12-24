@@ -11,5 +11,6 @@ AGENTS.md
 .astro/
 .blume/
 .blume-verify/
+docs/public/embeds/
 .wrangler/
 packages/server/worker-configuration.d.ts

@@ -16,6 +16,8 @@ on:
       - mise.lock
       - mise.toml
       - package.json
+      - packages/app/**
+      - packages/card/**
   workflow_dispatch: {}
 
 concurrency:

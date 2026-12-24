@@ -71,7 +71,12 @@ run = "pitchfork stop card"
 description = "Lint, type-check and test the web app"
 depends = ["install"]
 dir = "packages/app"
-run = ["bun run lint", "bun run typecheck", "bun run test"]
+run = [
+  "bun run lint",
+  "bun run typecheck",
+  "bun run test",
+  "bun run test:demo",
+]
 
 [tasks."server:check"]
 description = "Lint, type-check and test the server"

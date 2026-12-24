@@ -88,7 +88,9 @@ const program = Effect.gen(function* () {
 
   if (edit instanceof GwButton) yield* Effect.promise(() => turnOff(edit));
 
-  canvas.focus({ preventScroll: true });
+  // Opened by itself, Enter opens the card straight away, as in the app. Framed,
+  // it would take the cursor from the page round it, even from inside `inert`
+  if (window.parent === window) canvas.focus({ preventScroll: true });
 
   return yield* Effect.never;
 });

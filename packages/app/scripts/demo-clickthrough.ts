@@ -1,8 +1,8 @@
 /**
  * Clicks through the built demo in a headless Chrome: it opens the card by a
- * press and by the keyboard, and reloads to find it sealed again, failing on
- * a page error, a console error, a failed request or one that leaves the
- * demo's folder.
+ * press and by the keyboard, reloads to find it sealed again, and checks a
+ * cancelled press leaves it so, failing on a page error, a console error, a
+ * failed request or one that leaves the demo's folder.
  */
 import path from "node:path";
 import { BunRuntime, BunServices } from "@effect/platform-bun";
@@ -209,6 +209,23 @@ const clickThrough = Effect.gen(function* () {
 
   if ((yield* sealed) !== first) {
     problems.push("reloading didn't seal the card again");
+  }
+
+  // As when a swipe starting on the card becomes the docs page's scroll
+  for (const [type, touchPoints] of [
+    ["touchStart", [{ x: 640, y: 400 }]],
+    ["touchCancel", []],
+  ] as const) {
+    yield* Effect.promise(() =>
+      view.cdp("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: [...touchPoints],
+      }),
+    );
+  }
+
+  if ((yield* shownHint) !== first) {
+    problems.push("a cancelled press opened the card");
   }
 
   yield* evaluate(`document.querySelector(".viewer-card").focus()`);

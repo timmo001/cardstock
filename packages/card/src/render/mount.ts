@@ -598,6 +598,26 @@ export const mountCard = Effect.fnUntraced(function* (
     advance();
   };
 
+  /**
+   * A press the browser takes back, as when it becomes the page's scroll,
+   * never counts as a tap, and leaves the card as it was facing.
+   */
+  const onCancel = () => {
+    if (press !== undefined) {
+      aim.x = press.aimX;
+      aim.y = press.aimY;
+      press = undefined;
+    }
+
+    if (rubbing !== undefined) {
+      rubbing = undefined;
+      sayIfClear();
+    }
+
+    cranking = undefined;
+    crankFrom = undefined;
+  };
+
   /** Turns the card over, or a world round a sixth, `by` turns, where it turns. */
   const turn = (by: 1 | -1 = 1) => {
     const world = opening === "world";
@@ -641,7 +661,7 @@ export const mountCard = Effect.fnUntraced(function* (
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
-  canvas.addEventListener("pointercancel", onUp);
+  canvas.addEventListener("pointercancel", onCancel);
   canvas.addEventListener("keydown", onKey);
 
   yield* Effect.addFinalizer(() =>
@@ -651,7 +671,7 @@ export const mountCard = Effect.fnUntraced(function* (
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
-      canvas.removeEventListener("pointercancel", onUp);
+      canvas.removeEventListener("pointercancel", onCancel);
       canvas.removeEventListener("keydown", onKey);
     }),
   );

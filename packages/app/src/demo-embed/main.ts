@@ -54,6 +54,10 @@ const program = Effect.gen(function* () {
     return;
   }
 
+  // Framed in a docs page, a swipe up or down on the card scrolls that page,
+  // and a sideways drag still turns the card
+  canvas.style.touchAction = "pan-y";
+
   const shown = yield* Effect.gen(function* () {
     const card = yield* demoCard;
     const muted = yield* readMuted;

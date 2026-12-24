@@ -15,9 +15,9 @@
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
-    "@timmo001/groundwork-auth": "0.85.0",
+    "@timmo001/groundwork-auth": "0.112.1",
     "alchemy": "2.0.0-beta.88",
-    "effect": "4.2.0"
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "@anomaly/tear": "0.3.1",

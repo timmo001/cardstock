@@ -167,23 +167,48 @@ const garbledWebGpu = [{ vendor: "intel", architecture: "xe-3lpg" }] as const;
 
 let shunning: Promise<boolean> | undefined;
 
-/** Whether this device should draw with WebGL 2 though it has WebGPU, asked once. */
+/**
+ * Whether this device should draw with WebGL 2 though it has WebGPU, asked
+ * once: one of the GPUs above, or Linux with two GPUs, such as a laptop's Intel
+ * and NVIDIA. There Chromium makes a WebGPU canvas's memory on one and draws
+ * with the other, so the device is lost at the first frame and the canvas stays
+ * white, as of Chrome 159 (https://issues.chromium.org/issues/549860943).
+ * It's asked first as each loss counts against the page: after a few, Chromium
+ * blocks WebGL there too for a while.
+ */
 const shunsWebGpu = Effect.promise(() => {
   shunning ??= (async () => {
+    const { gpu } = navigator;
+
     const linux =
       navigator.userAgent.includes("Linux") &&
       !navigator.userAgent.includes("Android");
 
-    if (!linux || navigator.gpu === undefined) return false;
+    if (!linux || gpu === undefined) return false;
 
-    const adapter = await navigator.gpu.requestAdapter().catch(() => null);
-    const info = adapter?.info;
+    // With one GPU, both are the same one
+    const adapters = await Promise.all(
+      (["low-power", "high-performance"] as const).map((powerPreference) =>
+        gpu.requestAdapter({ powerPreference }).catch(() => null),
+      ),
+    );
+
+    const infos = adapters.flatMap((adapter) =>
+      adapter === null ? [] : [adapter.info],
+    );
+
+    const kinds = new Set(
+      infos.map((info) => `${info.vendor} ${info.architecture}`),
+    );
 
     return (
-      info !== undefined &&
-      garbledWebGpu.some(
-        (gpu) =>
-          info.vendor === gpu.vendor && info.architecture === gpu.architecture,
+      kinds.size > 1 ||
+      infos.some((info) =>
+        garbledWebGpu.some(
+          (garbled) =>
+            info.vendor === garbled.vendor &&
+            info.architecture === garbled.architecture,
+        ),
       )
     );
   })();

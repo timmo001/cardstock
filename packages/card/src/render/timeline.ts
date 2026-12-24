@@ -58,6 +58,8 @@ export interface TimelineTargets {
   readonly card: Movable;
   readonly hinge: Movable;
   readonly full: FullView;
+  /** How far the envelope's gone on its last drop, out of the frame, from 0 to 1. */
+  readonly fall?: FullView;
   /** How far a card that opens into a world has dived into it, from 0 to 1. */
   readonly dive?: FullView;
   /**
@@ -129,18 +131,32 @@ export const buildTimeline = (
 };
 
 /**
+ * How far the card rises and the envelope drops for a card of `size`, scaled
+ * from the portrait card's, so a tall card still clears its envelope and a
+ * wide one isn't flung.
+ */
+const liftFor = (size: Dimensions) =>
+  envelopeFor(size).height / envelopeFor(sizeDimensions.portrait).height;
+
+/**
+ * Where the timeline leaves the envelope of a card of `size`, below the card:
+ * at least as far down as the portrait card's, so a wide spread never shows
+ * it. A view that reaches further down takes it on from there, by `fall`.
+ */
+export const envelopeRest = (size: Dimensions) =>
+  -3 * Math.max(liftFor(size), 1);
+
+/**
  * The envelope's part: the flap opens, the card rises out as the envelope
  * drops away, and settles facing you, at `out`.
  */
 const envelopeOpens = (
   timeline: gsap.core.Timeline,
-  { envelope, flap, turn }: TimelineTargets,
+  { envelope, flap, turn, fall }: TimelineTargets,
   size: Dimensions,
 ) => {
-  // How far the card rises and the envelope drops, scaled from the portrait
-  // card's, so a tall card still clears its envelope and a wide one isn't flung
-  const lift =
-    envelopeFor(size).height / envelopeFor(sizeDimensions.portrait).height;
+  const lift = liftFor(size);
+  const falling = { duration: 0.8, ease: "power2.in" };
 
   timeline
     .addLabel("sealed")
@@ -163,19 +179,17 @@ const envelopeOpens = (
       { y: -1.14 * lift, duration: 1, ease: "power2.inOut" },
       "<",
     )
-    // It falls at least as far as the portrait card's, so a wide spread
-    // never shows it below the card
-    .to(envelope.position, {
-      y: -3 * Math.max(lift, 1),
-      duration: 0.8,
-      ease: "power2.in",
-    })
+    .addLabel("fall")
+    .to(envelope.position, { y: envelopeRest(size), ...falling }, "fall")
     .to(
       turn.position,
       { y: 0, z: 0.2, duration: 0.9, ease: "power2.inOut" },
-      "<",
+      "fall",
     )
     .addLabel("out");
+
+  if (fall !== undefined)
+    timeline.to(fall, { progress: 1, ...falling }, "fall");
 };
 
 /**

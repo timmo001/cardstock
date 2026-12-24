@@ -41,6 +41,7 @@ import { buildStage, envelopeFor, flapDepth, thickness } from "./stage.ts";
 import {
   buildTimeline,
   cracking,
+  envelopeRest,
   type FullView,
   openAngle,
 } from "./timeline.ts";
@@ -442,11 +443,21 @@ export const buildCardScene = Effect.fnUntraced(function* (
   const full: FullView = { progress: 0 };
   const dive: FullView = { progress: 0 };
   const crack: FullView = { progress: 0 };
+  const fall: FullView = { progress: 0 };
+
+  // Holds the envelope, to take it on past a view the timeline's drop doesn't
+  // clear; the flap stands above it once open
+  const beyond = new Group();
+  const { height: envelopeHeight, flap: flapHeight } = envelopeFor(size);
+  const envelopeTop = envelopeHeight / 2 + flapHeight;
+
+  beyond.add(stage.envelope);
+  stage.scene.add(beyond);
 
   const withCracker = hasCracker(card);
 
   const timeline = buildTimeline(
-    { ...stage, full, dive, crack },
+    { ...stage, full, dive, crack, fall },
     size,
     opening,
     withCracker,
@@ -688,6 +699,14 @@ export const buildCardScene = Effect.fnUntraced(function* (
       far,
     );
     camera.lookAt(lookX, 0, 0);
+
+    // The foot of the view behind the envelope: further down on a tall, narrow
+    // screen, where the camera stands back to fit the card's width
+    const foot = (far + 0.1) * Math.tan((camera.fov * Math.PI) / 360);
+
+    beyond.position.y =
+      -fall.progress *
+      Math.max(foot + envelopeTop + 0.15 + envelopeRest(size), 0);
 
     // The page behind the card steps back from a book lying on the table
     stage.backdrop.position.z = -0.22 - opened * 2;

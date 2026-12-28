@@ -25,19 +25,20 @@ const editingOff = "Editing is in the full app.";
 const turnOff = async (button: GwButton) => {
   button.setAttribute("icon", phPencilSimple);
   button.setAttribute("title", editingOff);
+  // `gw-button` passes this on to its own button, which is what takes focus
+  button.setAttribute("aria-disabled", "true");
   button.style.opacity = "0.6";
   button.addEventListener("click", () => {
     toast(editingOff, { key: "editing-off" });
   });
   button.removeAttribute("hidden");
 
-  // Focus lands on `gw-button`'s own button, so that's what has to say it
+  // It doesn't pass on a description, so that's set on its button directly
   await button.updateComplete;
 
-  const inner = button.shadowRoot?.querySelector("button");
-
-  inner?.setAttribute("aria-disabled", "true");
-  inner?.setAttribute("aria-description", editingOff);
+  button.shadowRoot
+    ?.querySelector("button")
+    ?.setAttribute("aria-description", editingOff);
 };
 
 const program = Effect.gen(function* () {

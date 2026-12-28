@@ -13,7 +13,7 @@
     "theme": "bun scripts/theme.ts"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "15.0.0",
+    "@astrojs/cloudflare": "14.4.11",
     "@fontsource-variable/figtree": "6.0.0",
     "@fontsource-variable/geist-mono": "6.0.0",
     "@timmo001/docs-kit": "0.114.0",

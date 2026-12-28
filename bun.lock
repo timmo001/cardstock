@@ -119,7 +119,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/cloudflare": "2.0.0-beta.88",
-        "@timmo001/groundwork-auth": "0.112.1",
+        "@timmo001/groundwork-auth": "0.114.0",
         "alchemy": "2.0.0-beta.88",
         "effect": "4.2.2",
       },
@@ -821,7 +821,7 @@
 
     "@timmo001/docs-kit": ["@timmo001/docs-kit@0.114.0", "", { "dependencies": { "@timmo001/groundwork-tokens": "0.114.0", "@timmo001/groundwork-ui": "0.114.0", "sharp": "0.35.6" }, "peerDependencies": { "blume": "^2.2.6" } }, "sha512-XEIB/ZMiyhXjpqo0nxPRrYG7gH1j0cYVLFOFPMW+rcR+5d0tnKH/e/O3d3Vrcg7cYcE63XBe9sg+pXyb5GJiTw=="],
 
-    "@timmo001/groundwork-auth": ["@timmo001/groundwork-auth@0.112.1", "", { "peerDependencies": { "effect": "^4.2.1" } }, "sha512-1FvM64JlK3xckc4Z9F00Brp+gxIqjHUB1T/G9HNLoQdoL7P5sqzJ5xWv3cNJek30pT3SgXIX5sLu9WruzhVhcw=="],
+    "@timmo001/groundwork-auth": ["@timmo001/groundwork-auth@0.114.0", "", { "peerDependencies": { "effect": "^4.2.1" } }, "sha512-EBDrx9oNPXOJ7LdSQ1o/dDlBr9eVcZXhsdGCENTJv9pqSFqH9t2aghVEypuBsX8HDiLgs+LmHEyVwDYPG/tSaw=="],
 
     "@timmo001/groundwork-pwa": ["@timmo001/groundwork-pwa@0.112.1", "", { "dependencies": { "@timmo001/groundwork-tokens": "0.112.1", "sharp": "0.35.6" }, "peerDependencies": { "effect": "^4.2.1", "vite": "^8.0.0" }, "optionalPeers": ["vite"] }, "sha512-TSUrWfzRmo/h0EMjfS3ZL7YPfE6hH0qpWKisbYq/5FRUzTNInXdvVWjUFna+4mjkL93FboKttVaQmyzOo4jYiw=="],
 

@@ -16,7 +16,7 @@
     "@astrojs/cloudflare": "14.4.11",
     "@fontsource-variable/figtree": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
-    "@timmo001/docs-kit": "0.112.1",
+    "@timmo001/docs-kit": "0.114.0",
     "@timmo001/groundwork-tokens": "0.112.1",
     "blume": "2.3.2",
     "sharp": "0.35.6"

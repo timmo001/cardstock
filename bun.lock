@@ -23,7 +23,7 @@
       "dependencies": {
         "@astrojs/cloudflare": "14.4.11",
         "@fontsource-variable/figtree": "6.0.0",
-        "@fontsource-variable/geist-mono": "6.0.0",
+        "@fontsource-variable/geist-mono": "6.0.1",
         "@timmo001/docs-kit": "0.114.0",
         "@timmo001/groundwork-tokens": "0.114.0",
         "blume": "2.3.2",
@@ -40,7 +40,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@fontsource-variable/figtree": "6.0.0",
-        "@fontsource-variable/geist-mono": "6.0.0",
+        "@fontsource-variable/geist-mono": "6.0.1",
         "@timmo001/cardstock-card": "workspace:*",
         "@timmo001/cardstock-server": "workspace:*",
         "@timmo001/groundwork-pwa": "0.114.0",
@@ -67,10 +67,10 @@
       "name": "@timmo001/cardstock-card",
       "version": "0.0.0",
       "dependencies": {
-        "@fontsource-variable/bricolage-grotesque": "6.0.0",
-        "@fontsource-variable/caveat": "6.0.0",
-        "@fontsource-variable/cormorant-garamond": "6.0.0",
-        "@fontsource-variable/fraunces": "6.0.0",
+        "@fontsource-variable/bricolage-grotesque": "6.0.1",
+        "@fontsource-variable/caveat": "6.0.1",
+        "@fontsource-variable/cormorant-garamond": "6.0.1",
+        "@fontsource-variable/fraunces": "6.0.1",
         "@timmo001/particles": "0.1.1",
         "effect": "4.2.2",
         "gifenc": "1.0.3",
@@ -423,17 +423,17 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
-    "@fontsource-variable/bricolage-grotesque": ["@fontsource-variable/bricolage-grotesque@6.0.0", "", {}, "sha512-9A6haun74vEn924iMR46VtYZMO1wtHG3RLl6UK4g1Wd+1PP2ZIYzDz8do2VvQ75+12tywg4o8qHcCMIh9G4NIg=="],
+    "@fontsource-variable/bricolage-grotesque": ["@fontsource-variable/bricolage-grotesque@6.0.1", "", {}, "sha512-329Nr6FZzTYvsL07LhjmZIGAgT+ep3sDwHl1OAIyYPZ8HN7SAWDSIJili++NNrrNRYxFGKhnTHHq5lbvlOvYRA=="],
 
-    "@fontsource-variable/caveat": ["@fontsource-variable/caveat@6.0.0", "", {}, "sha512-W4DkoHIs12+2Vr2AioWXn334ko2MZn5JAVHT4QBB54ib5vw+F4nAooT6uaJtYzTOdCAStM7Jwh2zzSdSUZAESw=="],
+    "@fontsource-variable/caveat": ["@fontsource-variable/caveat@6.0.1", "", {}, "sha512-QwFAezobA9u7BXYjWMWWfd70dfps/wLBGBNwKa78x7meT/b/vdyzOkFZ9zKz0E3WxNrGK7Zu5arvpwb8aGERvg=="],
 
-    "@fontsource-variable/cormorant-garamond": ["@fontsource-variable/cormorant-garamond@6.0.0", "", {}, "sha512-jifNsQ0XmbxFXe2EfXI1HeG0guLUHkfgphxnokdWElnI65j6udTHHWkrTeUYQTs/34jhfUNbczqc5Qfk9NBKSQ=="],
+    "@fontsource-variable/cormorant-garamond": ["@fontsource-variable/cormorant-garamond@6.0.1", "", {}, "sha512-yvuIaMSSOnKa4eK95zhgMBVs1Br3YqSKpD/zbIFDCOlp4IYH/9wmEFeYu7taj/ihi5Q4Q4CGlMmtUFQvV80VXA=="],
 
     "@fontsource-variable/figtree": ["@fontsource-variable/figtree@6.0.0", "", {}, "sha512-fJjZUuNjKa3b/zyJzZC6+47M28sVtfJbaQjHziDSazPwhd+YpV9M967ygkPwVSvm6KHoZWBLG1aOruprrYh2Iw=="],
 
-    "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@6.0.0", "", {}, "sha512-rjSW1m6lFOsvMnp1QvqaC6vjdaAMPCfmTO5SYgRiHQzI4pDytOBH5SrxdoU7nO+Pm/MUlVyLZv4geeRPJtZdqw=="],
+    "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@6.0.1", "", {}, "sha512-pJIQNJ5Wkg0HlNkhGlqeSHkOKeHlJPhYE9kDREBEk2+WXuKY4npe7rAE4WpollFdsx25KcuEdba3Fi+r8TCZVw=="],
 
-    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.0", "", {}, "sha512-xdi6aauEbw+BpLHJbgjR3Q1nV1cuCeXMmYW+UWIGYGjFFPd4/dRkLJsQrRS5i2Oz/8wpGs+He7+KM2KcvAWMQw=="],
+    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.1", "", {}, "sha512-Co7agl6kVwqt2vxr8w+FNJ00PeGAwctARJOR4zEVJfQwRxIl88ZZ65CmnUhDABkdnWKF3JLh1hLUYXQCiBc8JA=="],
 
     "@hono/node-server": ["@hono/node-server@2.2.0", "", { "peerDependencies": { "hono": "^4 || ^5.0.0-0" } }, "sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g=="],
 

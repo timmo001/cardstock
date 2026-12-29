@@ -28,7 +28,7 @@
     "@anomaly/tear": "0.4.0",
     "@anomaly/tear-browser": "0.4.0",
     "@effect/platform-bun": "4.2.2",
-    "@effect/tsgo": "0.80.0",
+    "@effect/tsgo": "0.81.0",
     "@oxlint/plugins": "1.99.0",
     "@phosphor-icons/core": "2.1.1",
     "@timmo001/oxlint-rules": "0.7.1",

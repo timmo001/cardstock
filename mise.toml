@@ -78,6 +78,23 @@ run = [
   "bun run test:demo",
 ]
 
+[tasks."app:tear"]
+description = "Run the web app's Tear model of the card list"
+depends = ["install"]
+dir = "packages/app"
+run = "bun run test:tear"
+
+# The browser host pins its own playwright-core, so its headless shell is
+# installed with that copy rather than the CLI's.
+[tasks."app:tear:browser"]
+description = "Build the web app and run its Tear model of the editor in Chromium"
+depends = ["install"]
+dir = "packages/app"
+run = [
+  '''bun "$(bun -e 'const host = Bun.resolveSync("@anomaly/tear-browser", process.cwd()); console.log(Bun.resolveSync("playwright-core/package.json", host).replace("package.json", "cli.js"))')" install chromium-headless-shell''',
+  "bun run test:tear:browser",
+]
+
 [tasks."server:check"]
 description = "Lint, type-check and test the server"
 depends = ["install"]
@@ -89,6 +106,12 @@ description = "Lint, type-check and test the CLI"
 depends = ["install"]
 dir = "packages/cli"
 run = ["bun run lint", "bun run typecheck", "bun run test"]
+
+[tasks."cli:tear"]
+description = "Run the CLI's Tear models"
+depends = ["install"]
+dir = "packages/cli"
+run = "bun run test:tear"
 
 [tasks."cli:build"]
 description = "Build the CLI's binary into packages/cli/dist"

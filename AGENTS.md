@@ -60,6 +60,9 @@ labelled Needs Decision, and work that depends on one waits for it.
 - CI runs each package's checks when its folder changes, plus the shared lint
   workflows. The hk pre-push hook runs the shared Markdown, YAML, Actions and
   shell lints and `mise run lint`; run them by hand with `hk check --all`.
+- The Tear model tests have their own tasks, `cli:tear`, `app:tear` and
+  `app:tear:browser`. CI runs them when the packages they cover change; none is
+  a required check.
 
 ## Rollout
 

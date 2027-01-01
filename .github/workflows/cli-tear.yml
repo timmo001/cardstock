@@ -1,0 +1,36 @@
+---
+# Runs the CLI's Tear models. Not a required check.
+name: CLI models
+
+on:
+  pull_request:
+    paths: &paths
+      - .github/workflows/cli-tear.yml
+      - bun.lock
+      - mise.lock
+      - mise.toml
+      - package.json
+      - packages/card/**
+      - packages/cli/**
+      - packages/server/**
+  push:
+    branches:
+      - main
+    paths: *paths
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tear:
+    uses: timmo001/workflows/.github/workflows/run-mise-task.yml@f6523bc2bea9b07400ddc83cf7dbfc278f054c36 # 20261229.0
+    with:
+      name: CLI models
+      task: cli:tear
+      install-args: bun node
+      timeout-minutes: 10

@@ -10,7 +10,8 @@
     "icons": "bun scripts/icons.ts",
     "test": "bun test --pass-with-no-tests",
     "test:demo": "bun scripts/demo-clickthrough.ts",
-    "test:tear": "tear test src/card-store.tear.ts --runs 200",
+    "test:tear": "bun run test:tear:models && bun run test:tear:browser",
+    "test:tear:models": "tear test src/card-store.tear.ts --runs 200",
     "test:tear:browser": "bun run build && TEAR_CALL_TIMEOUT_MS=120000 tear test src/editor.system.ts --runs 60",
     "lint": "oxlint .",
     "typecheck": "tsc"

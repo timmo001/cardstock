@@ -22,8 +22,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@astrojs/cloudflare": "14.4.11",
-        "@fontsource-variable/figtree": "6.0.0",
-        "@fontsource-variable/geist-mono": "6.0.1",
+        "@fontsource-variable/figtree": "6.0.1",
+        "@fontsource-variable/geist-mono": "6.0.2",
         "@timmo001/docs-kit": "0.119.0",
         "@timmo001/groundwork-tokens": "0.119.0",
         "blume": "2.3.2",
@@ -39,8 +39,8 @@
       "name": "@timmo001/cardstock-app",
       "version": "0.0.0",
       "dependencies": {
-        "@fontsource-variable/figtree": "6.0.0",
-        "@fontsource-variable/geist-mono": "6.0.1",
+        "@fontsource-variable/figtree": "6.0.1",
+        "@fontsource-variable/geist-mono": "6.0.2",
         "@timmo001/cardstock-card": "workspace:*",
         "@timmo001/cardstock-server": "workspace:*",
         "@timmo001/groundwork-pwa": "0.119.0",
@@ -67,10 +67,10 @@
       "name": "@timmo001/cardstock-card",
       "version": "0.0.0",
       "dependencies": {
-        "@fontsource-variable/bricolage-grotesque": "6.0.2",
-        "@fontsource-variable/caveat": "6.0.1",
-        "@fontsource-variable/cormorant-garamond": "6.0.1",
-        "@fontsource-variable/fraunces": "6.0.2",
+        "@fontsource-variable/bricolage-grotesque": "6.0.3",
+        "@fontsource-variable/caveat": "6.0.2",
+        "@fontsource-variable/cormorant-garamond": "6.0.2",
+        "@fontsource-variable/fraunces": "6.0.3",
         "@timmo001/particles": "0.1.1",
         "effect": "4.2.3",
         "gifenc": "1.0.3",
@@ -423,17 +423,17 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
-    "@fontsource-variable/bricolage-grotesque": ["@fontsource-variable/bricolage-grotesque@6.0.2", "", {}, "sha512-anH/jB2zlIkEzkBE07wU9T3EwfdQudh3GYjXM2DByU2auQXc/zYytE9rl4rl8hiA/tp060EgmiDY1SodbKJQDg=="],
+    "@fontsource-variable/bricolage-grotesque": ["@fontsource-variable/bricolage-grotesque@6.0.3", "", {}, "sha512-vaPBb1TRsju5c9G6yrDN/ALR3qn3TTZYCl7SqBS0Z8kxi4Fok8N8UQWs6kPwExitAiYR+T6Mjz7RzxmQ2nUntg=="],
 
-    "@fontsource-variable/caveat": ["@fontsource-variable/caveat@6.0.1", "", {}, "sha512-QwFAezobA9u7BXYjWMWWfd70dfps/wLBGBNwKa78x7meT/b/vdyzOkFZ9zKz0E3WxNrGK7Zu5arvpwb8aGERvg=="],
+    "@fontsource-variable/caveat": ["@fontsource-variable/caveat@6.0.2", "", {}, "sha512-x+tafpDVT/IM7+oDS743oIACXtJC32VsXvqqWtdnz3q7vESglYJaxl/sPsEX+x45iUwOqXsilk0R+DUO4X5/pA=="],
 
-    "@fontsource-variable/cormorant-garamond": ["@fontsource-variable/cormorant-garamond@6.0.1", "", {}, "sha512-yvuIaMSSOnKa4eK95zhgMBVs1Br3YqSKpD/zbIFDCOlp4IYH/9wmEFeYu7taj/ihi5Q4Q4CGlMmtUFQvV80VXA=="],
+    "@fontsource-variable/cormorant-garamond": ["@fontsource-variable/cormorant-garamond@6.0.2", "", {}, "sha512-tSnr65jjoqNBD+QL7pfouw439yol1bFlR/VZeXwjOnpvXadcMbUFXpfa6VfZKyrfxSbf1uc1fCwnuFsZ+kUbqw=="],
 
-    "@fontsource-variable/figtree": ["@fontsource-variable/figtree@6.0.0", "", {}, "sha512-fJjZUuNjKa3b/zyJzZC6+47M28sVtfJbaQjHziDSazPwhd+YpV9M967ygkPwVSvm6KHoZWBLG1aOruprrYh2Iw=="],
+    "@fontsource-variable/figtree": ["@fontsource-variable/figtree@6.0.1", "", {}, "sha512-F85BdAajd8zdEcFGm+98Po8N64bls9ME7SfFD+YJzi983zN0Kzps5r8oiQTqpq5hmOHMVIet4wKMUwpPVtzUiw=="],
 
-    "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@6.0.2", "", {}, "sha512-XPrCYBSld7FrpOBTETVF52TcdmHpbs0b69ICQTBhzjuGeNMEVECN1BKXeilAOpjdsMXPYdIxzzFq9/4ohxyI4w=="],
+    "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@6.0.3", "", {}, "sha512-7FDBqTuk3bvI0sSIMpTalWKRHuJQNdjKIdb7Sxq4lbS6CFOnNm85P/Mr+7ly+GRq3EpNZmXo2+uyf+wcf/SNew=="],
 
-    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.1", "", {}, "sha512-Co7agl6kVwqt2vxr8w+FNJ00PeGAwctARJOR4zEVJfQwRxIl88ZZ65CmnUhDABkdnWKF3JLh1hLUYXQCiBc8JA=="],
+    "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.2", "", {}, "sha512-RP9ishAvx0A6oybL9Xw+r/BmeQH7uxGfstap9KNO9UkXc4Ces+yRRoO8vW+GgFl3juKSOE0rqUGarwi07ymJPw=="],
 
     "@hono/node-server": ["@hono/node-server@2.2.0", "", { "peerDependencies": { "hono": "^4 || ^5.0.0-0" } }, "sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g=="],
 

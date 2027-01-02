@@ -1,5 +1,5 @@
 /**
- * The things inside a card that play its tune: die-cut paper baubles on
+ * The things inside a card that play its music: die-cut paper baubles on
  * foil thread, each tap the next note, or a paper music box with a foil
  * handle to turn. They're made of the card's own paper, printed in its
  * design's colours with foil that catches the light, and hang off the
@@ -51,7 +51,7 @@ export interface Toys {
   readonly dispose: () => void;
 }
 
-/** Beats the tune moves on for each whole turn of the handle. */
+/** Beats the music moves on for each whole turn of the handle. */
 export const beatsPerTurn = 4;
 
 /** How a struck bauble swings: out, back and settling within a second or two. */

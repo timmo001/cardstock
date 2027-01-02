@@ -199,10 +199,10 @@ export const mediaAdd = Effect.fn("mediaAdd")(function* (options: {
     return yield* fail(`That's ${kindNames[kind]}, so it can't be the ${as}`);
   }
 
-  // Dropping the tune would drop what plays it too, so it's for the agent to do
-  if (as === "music" && card.tune !== undefined) {
+  // Dropping the track is for the agent to do, as it's the card's choice
+  if (as === "music" && card.track !== undefined) {
     return yield* fail(
-      "This card plays a tune, and a card plays its music or a tune, not both: take its tune out first",
+      "This card plays a built-in track, and a card plays its music or a track, not both: take its track out first",
     );
   }
 

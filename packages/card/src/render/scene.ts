@@ -48,7 +48,7 @@ import {
 import { buildPopUp } from "./pop-up.ts";
 import { buildPopUpBook, paintGround } from "./pop-up-book.ts";
 import type { DesignIdValue, PopUpIdValue } from "../registry.ts";
-import { beatsPerTurn, buildToys, type ToyHit } from "./toys.ts";
+import { buildToys, type ToyHit } from "./toys.ts";
 import { holdVideo } from "./video.ts";
 import { loadWorld } from "./world.ts";
 import { buildCracker } from "./cracker.ts";
@@ -56,13 +56,16 @@ import { frostPane } from "./frost.ts";
 import { buildLight } from "./light.ts";
 import { buildParcel } from "./parcel.ts";
 import { jokeOf } from "../jokes.ts";
-import { readNotes } from "../tunes/notes.ts";
 
 /**
  * How long after a world's card starts to open it's dived all the way in, in
  * seconds: the cover's turn and the dive, as the timeline has them.
  */
 const worldArrives = 4.4;
+
+/** In a saved video, how long a turn of the handle takes, and between taps. */
+const turnSeconds = 2;
+const tapSeconds = 0.65;
 
 /**
  * What a press on the drawing found that plays or comes to life: a toy, or
@@ -396,9 +399,10 @@ export const buildCardScene = Effect.fnUntraced(function* (
   stage.scene.environment = environment.texture;
   stage.scene.environmentIntensity = 0.75;
 
-  // The baubles or music box a tune is played on, on the cover's inside
+  // The baubles or music box the music is played on, on the cover's inside
   const toys =
-    card.play === undefined || card.tune === undefined
+    card.play === undefined ||
+    (card.track === undefined && card.music === undefined)
       ? undefined
       : buildToys(card.play, colours, design.paper, size);
 
@@ -443,8 +447,6 @@ export const buildCardScene = Effect.fnUntraced(function* (
 
   if (popUp !== undefined) fold.add(popUp.group);
 
-  const notes = card.tune === undefined ? [] : readNotes(card.tune.notes);
-  const beat = card.tune === undefined ? 0.5 : 60 / card.tune.tempo;
   const ray = new Raycaster();
 
   const effect = effects[card.effect];
@@ -913,9 +915,9 @@ export const buildCardScene = Effect.fnUntraced(function* (
   };
 
   /**
-   * Plays the toys as if someone played the tune at its tempo, `playing`
-   * seconds in, for a saved video drawn at `seconds`: each note swings the
-   * next bauble, and the handle turns steadily.
+   * Plays the toys as if someone were playing the music, `playing` seconds
+   * in, for a saved video drawn at `seconds`: the baubles swing one after the
+   * next, and the handle turns steadily.
    */
   const autoplay = (playing: number, seconds: number) => {
     // A saved video shows the card, not the game of unwrapping it
@@ -945,25 +947,16 @@ export const buildCardScene = Effect.fnUntraced(function* (
     if (toys === undefined || playing < 0) return;
 
     if (toys.play === "crank") {
-      toys.turnTo(
-        ((playing / beat / beatsPerTurn) * Math.PI * 2) % (Math.PI * 64),
-      );
+      toys.turnTo(((playing / turnSeconds) * Math.PI * 2) % (Math.PI * 64));
 
       return;
     }
 
-    let at = 0;
-    let struck = 0;
+    const taps = Math.floor(playing / tapSeconds);
 
-    for (const note of notes) {
-      if (at > playing) break;
-
-      if (note.midi !== undefined) {
-        toys.strike(struck % toys.count, seconds - (playing - at));
-        struck += 1;
-      }
-
-      at += note.beats * beat;
+    // Each bauble's latest tap sets where its swing has got to
+    for (let tap = Math.max(0, taps - toys.count + 1); tap <= taps; tap += 1) {
+      toys.strike(tap % toys.count, seconds - (playing - tap * tapSeconds));
     }
   };
 
@@ -997,7 +990,7 @@ export const buildCardScene = Effect.fnUntraced(function* (
     holdVideos,
     /** The picture or video behind the card, if it has one. */
     backdrop,
-    /** The baubles or music box the tune is played on, if it's played by hand. */
+    /** The baubles or music box the music is played on, if it's played by hand. */
     toys,
     /** What a tap on the pop-up brings to life, if it has one. */
     popUpLife: popUp?.life,

@@ -121,30 +121,28 @@ export const effectIds = [
 
 export type EffectIdValue = (typeof effectIds)[number];
 
-/**
- * What a card's tune is played on, each built from plain Web Audio with no
- * samples: struck and plucked ones that ring and fade, and the choir and
- * chiptune, which hold each note for as long as it lasts.
- */
-export const instrumentIds = [
-  "music-box",
-  "celesta",
-  "handbells",
-  "glockenspiel",
-  "marimba",
-  "kalimba",
-  "toy-piano",
-  "harp",
-  "choir",
-  "chiptune",
+/** The built-in music, each a looping track in `sounds/tracks/`. */
+export const trackIds = [
+  "birthday-music-box",
+  "birthday-celesta-harp",
+  "twinkle-music-box",
+  "jingle-bells-chimes",
+  "silent-night-harp",
+  "winter-carol-choir",
+  "auld-lang-syne-piano",
+  "canon-harp-celesta",
+  "lullaby-music-box",
+  "warm-felt-piano",
+  "sunny-kalimba-marimba",
+  "acoustic-hearth-guitar",
 ] as const;
 
-export type InstrumentIdValue = (typeof instrumentIds)[number];
+export type TrackIdValue = (typeof trackIds)[number];
 
 /**
- * How someone plays a card's tune themselves, on its inside cover: by
- * tapping baubles, each the next note, or by turning a music box's handle,
- * the tune going at the speed it turns.
+ * How someone plays a card's music themselves, on its inside cover: by
+ * tapping baubles, each the next few notes, or by turning a music box's
+ * handle, the music going only as it turns.
  */
 export const playIds = ["baubles", "crank"] as const;
 

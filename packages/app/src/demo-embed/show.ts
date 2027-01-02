@@ -50,7 +50,7 @@ const moving = {
 /** What can be done with the card once it's open. */
 const canDo = (card: Card) => {
   const cake = card.popUp === "cake" ? "tap the cake, " : "";
-  const crank = card.play === "crank" ? "turn the handle for a tune, " : "";
+  const crank = card.play === "crank" ? "turn the handle for music, " : "";
   const things = `${cake}${crank}${cake || crank ? "or " : ""}drag to turn it over.`;
 
   return `${things.charAt(0).toUpperCase()}${things.slice(1)}`;
@@ -130,7 +130,7 @@ const play = Effect.fnUntraced(function* (
 
   // Sound is a bonus: a browser without Web Audio still gets the card
   const sounds = yield* soundBoard({
-    tune: card.tune,
+    track: card.track,
     play: card.play,
     muted,
   }).pipe(

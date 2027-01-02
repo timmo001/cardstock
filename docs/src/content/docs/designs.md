@@ -104,95 +104,43 @@ tree with its star, a lamp post and a snowman. A tap on the glass shakes it,
 and the snow whirls up and settles again. A tap on anything inside brings it
 to life, as it does in the paper scenes.
 
-## Tunes
+## Music
 
-A card can play a tune the app makes itself, in place of a track from the
-web. Nothing is recorded: the instruments are built from the browser's Web
-Audio, and the tune's notes travel in the card's link, so it plays the same
-in the viewer, the editor and a saved MP4.
+A card can play one of the built-in tracks, with `track` in the spec, or
+**Add music** in the editor, instead of music of your own from the web. Each
+is a short loop that ships with Cardstock, and a card downloads only its own.
 
-The app knows these by heart, each with chords under the melody:
+| `track`                  | Plays                         | Suits                |
+| ------------------------ | ----------------------------- | -------------------- |
+| `birthday-music-box`     | Happy Birthday                | Birthdays            |
+| `birthday-celesta-harp`  | Happy Birthday                | Birthdays            |
+| `twinkle-music-box`      | Twinkle Twinkle               | Birthdays and babies |
+| `jingle-bells-chimes`    | Jingle Bells                  | Christmas            |
+| `silent-night-harp`      | Silent Night                  | Christmas            |
+| `winter-carol-choir`     | We Wish You a Merry Christmas | Christmas            |
+| `auld-lang-syne-piano`   | Auld Lang Syne                | Any card             |
+| `canon-harp-celesta`     | Canon in D                    | Anniversaries        |
+| `lullaby-music-box`      | Brahms' Lullaby               | Any card             |
+| `warm-felt-piano`        | A warm piano piece            | Any card             |
+| `sunny-kalimba-marimba`  | A cheerful rhythm             | Any card             |
+| `acoustic-hearth-guitar` | A fingerpicked waltz          | Any card             |
 
-| Tune                             | Suits                             |
-| -------------------------------- | --------------------------------- |
-| Jingle Bells                     | Christmas                         |
-| We Wish You a Merry Christmas    | Christmas                         |
-| Deck the Halls                   | Christmas                         |
-| Silent Night                     | Christmas                         |
-| Joy to the World                 | Christmas                         |
-| Carol of the Bells               | Christmas                         |
-| Auld Lang Syne                   | New Year, leaving, retirement     |
-| Happy Birthday                   | Birthdays                         |
-| Twinkle Twinkle Little Star      | New babies, birthdays             |
-| Brahms' Lullaby                  | New babies                        |
-| Ode to Joy                       | Congratulations, thanks, new jobs |
-| Canon in D                       | Weddings, engagements             |
-| Greensleeves                     | Valentine's Day, anniversaries    |
-| Für Elise                        | Anything                          |
-| In the Hall of the Mountain King | Halloween                         |
+In the editor, **Play** beside the track lets you listen before you choose.
 
-**Make one up** writes a new tune in a mood: calm, bright, festive, dreamy,
-playful or spooky. It's yours: the card keeps its notes, not how it was made.
+### Playing it yourself
 
-**Write a tune** opens a two-octave keyboard to write your own, a note at a
-time: pick how long the next note lasts (short, a beat or long), tap a key
-to add it and hear it, add rests, undo, and pick a speed. **Listen** plays it
-through, and **Use it** makes it the card's tune. **Write**, beside Import
-under the music, carries on from it.
+Music can wait for whoever opens the card to play it, with `play` in the
+spec, or **Who plays it** in the editor:
 
-**Import a tune in ABC** brings in any tune written in ABC notation, from
-the sites in [Where to find tunes](/tunes) or your own.
-
-Each plays on a music box, celesta, handbells, glockenspiel, marimba,
-kalimba, toy piano, harp, choir or chiptune.
-
-### Playing it by hand
-
-A tune can wait for whoever opens the card to play it, with `play` in the
-spec, or **Plays** in the tune's menu in the editor:
-
-| `play`    | What they do                                                                                               |
+| `play`    | On the inside cover                                                                                        |
 | --------- | ---------------------------------------------------------------------------------------------------------- |
-| `baubles` | Baubles hang inside the card; each tap swings one and plays the tune's next note, so anyone plays it right |
-| `crank`   | A music box sits inside the card; the tune plays as fast as they turn its handle, and coasts when let go   |
+| `baubles` | Baubles hang inside the card; each tap swings one and plays the next few notes                             |
+| `crank`   | A music box sits inside the card; the music plays as they turn its handle, and slows to a stop when let go |
 
-Without it, the tune plays by itself once the card opens, or with
-`"musicStarts": "out"` (**Starts** in the music's menu) as soon as the card
-is out of its envelope, over its front. It's always silent in the envelope. They hang on the
-inside cover of a card, and on the full view of a letter or a full-screen
-card. A saved MP4 plays the tune at its tempo, with the baubles swinging or
-the handle turning in time.
-
-In a spec, a tune is its instrument, tempo in beats a minute, the melody and
-optional chords:
-
-```json
-{
-  "instrument": "music-box",
-  "tempo": 132,
-  "notes": "E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4",
-  "chords": "C:4 C:4 C:4 C:4"
-}
-```
-
-Each note is a pitch and octave, such as `E5`, `F#4` or `Bb3`, or `-` for a
-rest, with its length in beats after a colon, and one beat without it. A
-chord is a root and kind, such as `C`, `Am`, `G7`, `Fmaj7`, `Bdim` or
-`Dsus4`, with its length the same way. Under the melody, a struck
-instrument breaks each chord up, one note a beat, and the choir and chiptune
-hold it.
-
-### Played in by hand
-
-In the editor, **Your playing** under the music opens a pad to play the tune
-in yourself: each tap, or press of Space, plays its next note, in your own
-time. Keep it, and the card plays it back the way you played it, with the
-chords moved to stay under the melody. Stop early and the rest follows at
-your speed. **As written** puts it back.
-
-Your timing is written into the lengths of the notes, so the card needs
-nothing new to play it, and the tune is marked `"hand": true`. It can't be
-written by hand in a spec: it comes from someone playing it.
+Without it, the music plays by itself once the card opens, or with
+`"musicStarts": "out"` (**Starts** in the editor) as soon as the card is out
+of the envelope. It's always silent while the card is in the envelope. A
+saved MP4 plays it through, with the baubles swinging or the handle turning.
 
 ## Adding one
 

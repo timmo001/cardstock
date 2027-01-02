@@ -42,29 +42,21 @@ import {
   type ArtIdValue,
   paletteIds,
   type PaletteIdValue,
-  type InstrumentIdValue,
-  instrumentIds,
   type Hidden,
   type HiddenIdValue,
   hiddenIds,
   type Ink,
-  libraryTuneOf,
   type LightIdValue,
   lightIds,
-  makeTune,
-  type Mood,
-  moods,
   type PlayIdValue,
   playIds,
-  playedOn,
   type PopUpIdValue,
   popUpIds,
-  readAbc,
   type SceneIdValue,
   sceneIds,
-  type Tune,
-  tuneFor,
-  tuneLibrary,
+  type TrackIdValue,
+  trackIds,
+  trackFor,
 } from "@timmo001/cardstock-card";
 import {
   exportCard,
@@ -85,7 +77,12 @@ import {
   showBackdrop,
   stages,
 } from "@timmo001/cardstock-card/render";
-import { type SoundBoard, soundBoard } from "@timmo001/cardstock-card/sounds";
+import { trackById, tracks } from "@timmo001/cardstock-card/music";
+import {
+  previewTrack,
+  type SoundBoard,
+  soundBoard,
+} from "@timmo001/cardstock-card/sounds";
 import { Effect, Exit, Match, Option, Result, Schema, Scope } from "effect";
 import {
   cardMusic,
@@ -107,7 +104,6 @@ import {
   phKey,
   phLinkSimple,
   phMusicNotes,
-  phPencilSimple,
   phPlus,
   phShuffle,
   phSparkle,
@@ -132,10 +128,8 @@ import {
   type MenuItem,
 } from "./groundwork.ts";
 import { decodePicture, run, webBytes, webFile } from "./picture.ts";
-import { playItIn } from "./play-in.ts";
 import { playCard } from "./player.ts";
 import { signIt } from "./sign.ts";
-import { writeTune } from "./write-tune.ts";
 import { readMuted } from "./sound.ts";
 
 const page = document.querySelector("gw-stack.card");
@@ -164,9 +158,6 @@ const webUse = webPopover?.querySelector(".card-web-use");
 const webUrl = webPopover?.querySelector("gw-input[name='web-url']");
 const backgroundAdd = page?.querySelector(".card-add-background");
 const musicAdd = page?.querySelector(".card-add-music");
-const abcPopover = page?.querySelector(".card-abc-popover");
-const abcUse = abcPopover?.querySelector(".card-abc-use");
-const abcInput = abcPopover?.querySelector("gw-input[name='abc']");
 
 /** Whether the back lists the web addresses the card's files load from. */
 const footnoteSwitch = () => {
@@ -214,10 +205,10 @@ const pictures = { front: Array.of<Item>(), inside: Array.of<Item>() };
 let background: Media | undefined;
 let music: Media | undefined;
 
-/** A tune the card plays itself, in place of a track: one or the other. */
-let tune: Tune | undefined;
+/** A built-in track, in place of the sender's own music: one or the other. */
+let track: TrackIdValue | undefined;
 
-/** How the tune is played by hand, if it is: on baubles or a music box. */
+/** How the music is played by hand, if it is: on baubles or a music box. */
 let play: PlayIdValue | undefined;
 
 /** Whether the music starts once the card's out of its envelope, not as it opens. */
@@ -368,29 +359,7 @@ const pageNames = {
   right: "Right page",
 } as const;
 
-const instrumentNames = {
-  "music-box": "Music box",
-  celesta: "Celesta",
-  handbells: "Handbells",
-  glockenspiel: "Glockenspiel",
-  marimba: "Marimba",
-  kalimba: "Kalimba",
-  "toy-piano": "Toy piano",
-  harp: "Harp",
-  choir: "Choir",
-  chiptune: "Chiptune",
-} satisfies { readonly [Id in InstrumentIdValue]: string };
-
-const moodNames = {
-  calm: "Calm",
-  bright: "Bright",
-  festive: "Festive",
-  dreamy: "Dreamy",
-  playful: "Playful",
-  spooky: "Spooky",
-} satisfies { readonly [M in Mood]: string };
-
-/** The occasion a design is for, to pick a tune that suits it. */
+/** The occasion a design is for, to pick a track that suits it. */
 const designOccasions = {
   christmas: "Christmas",
   birthday: "Birthday",
@@ -491,8 +460,6 @@ interface Fields {
   readonly advent: string;
   /** Pass the parcel's layers, a line each, or empty for none. */
   readonly parcel: string;
-  /** Out of Order's strips, a line each, or empty for none. */
-  readonly strips: string;
 }
 
 const fieldNames = [
@@ -513,7 +480,6 @@ const fieldNames = [
   "light",
   "advent",
   "parcel",
-  "strips",
 ] as const satisfies ReadonlyArray<keyof Fields>;
 
 const field = (name: keyof Fields) => {
@@ -549,7 +515,6 @@ const readFields = (): Fields => {
     light: value("light"),
     advent: value("advent"),
     parcel: value("parcel"),
-    strips: value("strips"),
     footnote: footnoteSwitch()?.checked === true ? "on" : "",
   };
 };
@@ -613,7 +578,6 @@ const fieldsOf = (card: Card): Fields => ({
   light: card.light ?? "",
   advent: (card.advent ?? []).join("\n"),
   parcel: (card.parcel ?? []).join("\n"),
-  strips: (card.strips ?? []).join("\n"),
 });
 
 const toCard = Schema.decodeUnknownOption(Card);
@@ -735,32 +699,23 @@ const cardOf = (fields: Fields, occasion?: string) => {
           ),
         };
 
-  const played =
+  const sounding =
     music !== undefined
       ? { ...pictured, music: music.id }
-      : tune === undefined
+      : track === undefined
         ? pictured
-        : play === undefined
-          ? { ...pictured, tune }
-          : { ...pictured, tune, play };
+        : { ...pictured, track };
 
-  // Out of Order cuts the tune into strips, so only with a tune, three to six
-  const strips = fields.strips
-    .split("\n")
-    .map((line) => line.trim().slice(0, 80))
-    .filter((line) => line !== "")
-    .slice(0, 6);
-
-  const tuned =
-    tune === undefined || music !== undefined || strips.length < 3
-      ? played
-      : { ...played, strips };
+  const played =
+    play === undefined || sounding === pictured
+      ? sounding
+      : { ...sounding, play };
 
   // Music that starts as the card opens is how a card without the choice plays
   const scored =
-    startsOut && tuned !== pictured && play === undefined
-      ? { ...tuned, musicStarts: "out" }
-      : tuned;
+    startsOut && played !== pictured && play === undefined
+      ? { ...played, musicStarts: "out" }
+      : played;
 
   // Off is how a card without a footnote shows
   const footed =
@@ -842,10 +797,10 @@ let board:
     }
   | undefined;
 
-/** What the preview's board plays: its track, or its tune and how it's played. */
+/** What the preview's board plays: the music or track, and how. */
 interface Playing {
   readonly music: Media | undefined;
-  readonly tune: Tune | undefined;
+  readonly track: TrackIdValue | undefined;
   readonly play: PlayIdValue | undefined;
 }
 
@@ -857,18 +812,16 @@ interface Playing {
 let making: Promise<SoundBoard | undefined> = Promise.resolve(undefined);
 
 const soundsFor = () => {
-  // A new board for each track or tune, so the words can change while it plays
-  const track =
-    music !== undefined
-      ? music.id
-      : tune === undefined
-        ? ""
-        : JSON.stringify({ tune, play });
+  // A new board for each track, so the words can change while it plays
+  const playing =
+    music !== undefined || track !== undefined
+      ? JSON.stringify({ music: music?.id, track, play })
+      : "";
 
-  const wanted: Playing = { music, tune, play };
+  const wanted: Playing = { music, track, play };
 
   making = making.then(() =>
-    board?.track === track ? board.sounds : makeBoard(track, wanted),
+    board?.track === playing ? board.sounds : makeBoard(playing, wanted),
   );
 
   return making;
@@ -895,7 +848,7 @@ const makeBoard = async (track: string, wanted: Playing) => {
     Scope.provide(scope)(
       soundBoard({
         music: bytes,
-        tune: wanted.tune,
+        track: wanted.track,
         play: wanted.play,
         muted,
       }),
@@ -913,7 +866,7 @@ const makeBoard = async (track: string, wanted: Playing) => {
   }
 
   // A new board starts silent until a tap on the preview; once the page has
-  // been used, a new tune or track plays as soon as it's picked
+  // been used, a new track plays as soon as it's picked
   if (navigator.userActivation?.hasBeenActive === true) board.sounds?.wake();
 
   return board.sounds;
@@ -1143,8 +1096,6 @@ const kindNames = {
   video: "video",
   audio: "track",
 } satisfies { readonly [Kind in Media["kind"]]: string };
-
-const isText = Schema.is(Schema.String);
 
 /** What a row says about its file, crediting an Unsplash photo as the back does. */
 const describeMedia = (media: Media) => {
@@ -1444,12 +1395,30 @@ const pictureRow = (list: PictureList, item: Item, index: number) => {
   });
 };
 
+const playNames = {
+  baubles: "Tap the baubles",
+  crank: "Turn a music box",
+} satisfies { readonly [Play in PlayIdValue]: string };
+
+/** How the music's row says it's played by hand. */
+const playWhere = {
+  baubles: "played by tapping the baubles",
+  crank: "played by turning its handle",
+} satisfies { readonly [Play in PlayIdValue]: string };
+
+const playDescriptions = {
+  baubles: "Baubles inside the card, each tap the next few notes",
+  crank: "A music box inside the card, playing as its handle turns",
+} satisfies { readonly [Play in PlayIdValue]: string };
+
 /** The background's or the music's row, which holds one file at most. */
 const singleRow = (list: "background" | "music", media: Media) =>
   rowOf(
     media,
     list === "music"
-      ? "Plays once the card is open"
+      ? play === undefined
+        ? "Plays once the card is open"
+        : `Yours, ${playWhere[play]}`
       : laidItems().some((item) => item.media.id === media.id)
         ? "Behind the card, as on the card"
         : "Filling the page behind the card",
@@ -1460,8 +1429,10 @@ const singleRow = (list: "background" | "music", media: Media) =>
       },
       remove: list === "music" ? "Remove the track" : "Remove the background",
       onRemove: () => {
-        if (list === "music") music = undefined;
-        else background = undefined;
+        if (list === "music") {
+          music = undefined;
+          play = undefined;
+        } else background = undefined;
 
         showLists();
         changed();
@@ -1469,140 +1440,93 @@ const singleRow = (list: "background" | "music", media: Media) =>
     },
   );
 
-/** A tune's name: the library's, or "Your own tune" for one made up or written. */
-const tuneName = (playing: Tune) =>
-  libraryTuneOf(playing)?.name ?? playing.name ?? "Your own tune";
-
-/** The tunes, the instruments and the moods to make one up in, as menu items. */
-const tuneItems = (playing: Tune | undefined): readonly MenuItem[] => [
-  ...tuneLibrary.map((each): MenuItem => ({
-    value: `tune:${each.id}`,
-    label: each.name,
-    checked: playing?.notes === each.tune.notes,
-    group: "Tune",
-  })),
-  ...moods.map((mood): MenuItem => ({
-    value: `make:${mood}`,
-    label: moodNames[mood],
-    icon: phSparkle,
-    group: "Make one up",
-  })),
-];
-
-const playNames = {
-  baubles: "Tap the baubles",
-  crank: "Turn a music box",
-} satisfies { readonly [Play in PlayIdValue]: string };
-
-/** How the tune's row says it's played by hand. */
-const playWhere = {
-  baubles: "played by tapping the baubles",
-  crank: "played by turning its handle",
-} satisfies { readonly [Play in PlayIdValue]: string };
-
-const playDescriptions = {
-  baubles: "Baubles inside the card, each tap the next note",
-  crank: "A music box inside the card, as fast as its handle turns",
-} satisfies { readonly [Play in PlayIdValue]: string };
-
-// The music's settings, under its row: the tune and the mood to make one up
-// in, what it's played on, who plays it, and when it starts
+// The music's settings, under its row: the track, who plays it, and when it
+// starts
 const musicSettings = page?.querySelector(".card-music-settings");
-const tunePicker = musicSettings?.querySelector(".card-tune");
-const instrumentPicker = musicSettings?.querySelector(".card-instrument");
+const trackPicker = musicSettings?.querySelector(".card-track");
+const previewButton = musicSettings?.querySelector(".card-listen");
 const playPicker = musicSettings?.querySelector(".card-play");
 const startsPicker = musicSettings?.querySelector(".card-starts");
-const importAbcButton = musicSettings?.querySelector(".card-import-abc");
-const handSetting = musicSettings?.querySelector(".card-hand-setting");
-const handPlayButton = musicSettings?.querySelector(".card-hand-play");
-const handWrittenButton = musicSettings?.querySelector(".card-hand-written");
 
-/** The tune as written, before it was last played in by hand. */
-let written: Tune | undefined;
+const capitalised = (words: string) =>
+  `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
-/**
- * A tune as written: itself, or, for one played in by hand, what it was
- * played from, here or in the library, on the instrument it's on now.
- * `undefined` when that's not known, such as a card made elsewhere.
- */
-const writtenOf = (playing: Tune) => {
-  if (playing.hand !== true) return playing;
+/** The picker's preview while it plays, and what stops it. */
+let listening:
+  | {
+      readonly track: TrackIdValue;
+      readonly scope: Scope.Closeable;
+      /** Whether the card's preview was muted before it was hushed for this. */
+      readonly muted: boolean | undefined;
+    }
+  | undefined;
 
-  const from =
-    written ?? tuneLibrary.find((each) => each.name === playing.name)?.tune;
-
-  return from === undefined ? undefined : playedOn(from, playing.instrument);
+const showPreview = () => {
+  if (previewButton instanceof GwButton) {
+    previewButton.textContent = listening === undefined ? "Play" : "Stop";
+  }
 };
 
-/** The tune picker's value for a tune not in the library. */
-const ownTune = "own";
+const stopPreview = () => {
+  const playing = listening;
 
-/** Shows the music's settings for what's playing: all of them for a tune, when it starts for a track. */
+  if (playing === undefined) return;
+
+  listening = undefined;
+  showPreview();
+
+  if (playing.muted !== undefined) board?.sounds?.setMuted(playing.muted);
+
+  Effect.runFork(Scope.close(playing.scope, Exit.void));
+};
+
+/** Plays the chosen track, with the card's own preview hushed meanwhile. */
+const startPreview = (id: TrackIdValue) => {
+  stopPreview();
+
+  const scope = Effect.runSync(Scope.make());
+
+  listening = { track: id, scope, muted: board?.sounds?.muted() };
+  board?.sounds?.setMuted(true);
+  showPreview();
+
+  void Effect.runPromise(Scope.provide(scope)(previewTrack(id))).then(
+    (heard) => {
+      if (!heard && listening?.scope === scope) stopPreview();
+    },
+  );
+};
+
+/** Shows the music's settings for what's playing. */
 const showMusicSettings = () => {
+  if (listening !== undefined && listening.track !== track) stopPreview();
+
   if (!(musicSettings instanceof HTMLElement)) return;
 
   musicSettings.toggleAttribute(
     "hidden",
-    tune === undefined && music === undefined,
+    track === undefined && music === undefined,
   );
 
-  for (const row of musicSettings.querySelectorAll(".card-tune-setting")) {
-    row.toggleAttribute("hidden", tune === undefined);
-  }
+  musicSettings
+    .querySelector(".card-track-setting")
+    ?.toggleAttribute("hidden", track === undefined);
 
-  // A tune played by hand starts as it's played
+  // Music played by hand starts as it's played
   musicSettings
     .querySelector(".card-starts-setting")
-    ?.toggleAttribute("hidden", tune !== undefined && play !== undefined);
+    ?.toggleAttribute("hidden", play !== undefined);
 
-  if (tunePicker instanceof GwSelect) {
-    const known = tune === undefined ? undefined : libraryTuneOf(tune);
-
-    tunePicker.options = [
-      ...(tune !== undefined && known === undefined
-        ? [{ value: ownTune, label: tuneName(tune), group: "Playing" }]
-        : []),
-      ...tuneLibrary.map((each) => ({
-        value: `tune:${each.id}`,
-        label: each.name,
-        group: "Tunes",
-      })),
-      ...moods.map((mood) => ({
-        value: `make:${mood}`,
-        label: moodNames[mood],
-        icon: phSparkle,
-        description: "Makes up a new tune",
-        group: "Make one up",
-      })),
-    ];
-    tunePicker.value = known === undefined ? ownTune : `tune:${known.id}`;
-  }
-
-  // Once it's played in, it can be played again, or put back as written
-  const byHand = tune?.hand === true;
-
-  handSetting?.setAttribute(
-    "description",
-    byHand
-      ? "Played in by you. Play it again, or put it back as it's written"
-      : "Tap it in your own time, and it plays the way you played it",
-  );
-  handWrittenButton?.toggleAttribute(
-    "hidden",
-    !byHand || tune === undefined || writtenOf(tune) === undefined,
-  );
-
-  if (handPlayButton instanceof GwButton) {
-    handPlayButton.textContent = byHand ? "Play it again" : "Play it in";
-  }
-
-  if (instrumentPicker instanceof GwSelect) {
-    instrumentPicker.options = instrumentIds.map((id) => ({
-      value: id,
-      label: instrumentNames[id],
+  if (trackPicker instanceof GwSelect) {
+    trackPicker.options = tracks.map((each) => ({
+      value: each.id,
+      label: each.name,
+      description: `${capitalised(each.instruments)}, ${each.mood}`,
     }));
-    instrumentPicker.value = tune?.instrument ?? "";
+    trackPicker.value = track ?? "";
   }
+
+  showPreview();
 
   if (playPicker instanceof GwSelect) {
     playPicker.options = [
@@ -1629,161 +1553,54 @@ const showMusicSettings = () => {
   }
 };
 
-/** A tune that suits the card: its occasion's, its design's, or the first. */
-const suitingTune = () => {
+/** A track that suits the card: its occasion's, its design's, or a warm one. */
+const suitingTrack = (): TrackIdValue => {
   const fields = readFields();
 
   const design = isDesignId(fields.design)
     ? designOccasions[fields.design]
     : "";
 
-  return (tuneFor(fields.occasion) ?? tuneFor(design) ?? tuneLibrary[0])?.tune;
+  return trackFor(fields.occasion) ?? trackFor(design) ?? "warm-felt-piano";
 };
 
-/**
- * Plays a tune, from a menu's value: one from the library, one made up in
- * a mood, or the same tune on another instrument. A tune takes the place of
- * a track. `false` when the value isn't one of these.
- */
-const chooseTune = (value: string) => {
-  const [kind = "", id = ""] = value.split(":");
-  const picked = tuneLibrary.find((each) => each.id === id);
-  const mood = moods.find((each) => each === id);
-  const instrument = instrumentIds.find((each) => each === id);
-
-  if (kind === "mode") {
-    play = playIds.find((each) => each === id);
-    showLists();
-    changed();
-
-    return true;
-  }
-
-  const next = Match.value(kind).pipe(
-    Match.when("tune", () => picked?.tune),
-    Match.when("make", () =>
-      mood === undefined
-        ? undefined
-        : makeTune({ mood, seed: String(Math.random()) }),
-    ),
-    Match.when("instrument", () =>
-      tune === undefined || instrument === undefined
-        ? undefined
-        : playedOn(tune, instrument),
-    ),
-    Match.when("suit", () => suitingTune()),
-    Match.orElse(() => undefined),
-  );
-
-  if (next === undefined) return false;
-
-  tune = next;
+/** Plays a built-in track, in place of any music of the sender's own. */
+const chooseTrack = (id: TrackIdValue) => {
+  track = id;
   music = undefined;
   showLists();
   changed();
-
-  return true;
 };
 
-const writeButton = musicSettings?.querySelector(".card-write-tune");
-
-/**
- * Opens the keyboard to write a tune, carrying on from one written there
- * before, and plays what's written in place of the music.
- */
-const openWriter = () => {
-  void writeTune(tune).then((made) => {
-    if (made === undefined) return;
-
-    tune = made;
-    music = undefined;
-    written = undefined;
-    showLists();
-    changed();
-  });
-};
-
-/** The item that imports a tune written in ABC. */
-const importItem: MenuItem = {
-  value: "abc",
-  label: "Import a tune in ABC",
-  description: "Pasted, or by its file's address",
-  icon: phDownloadSimple,
-  separator: true,
-};
-
-/** Opens the popover that takes a tune in ABC, beside what asked for it. */
-const askAbc = (anchor: Element | null | undefined) => {
-  if (!(abcPopover instanceof GwPopover)) return;
-
-  if (abcInput instanceof GwInput) abcInput.error = "";
-
-  abcPopover.show(anchor ?? undefined);
-};
-
-/**
- * Plays a tune written in ABC, pasted or loaded from the address of its
- * file, in place of the music. Answers with what went wrong, if anything.
- */
-const importAbc = async (text: string) => {
-  const given = text.trim();
-  const address = /^https:\/\/\S+$/u.test(given) ? given : undefined;
-
-  const written =
-    address === undefined
-      ? given
-      : await run(
-          webFile(address).pipe(
-            Effect.map((file) => new TextDecoder().decode(file.bytes)),
-            Effect.orElseSucceed(() => undefined),
-          ),
-        );
-
-  if (written === undefined) {
-    return "That address didn't load. Check it opens in a new tab, and that it's the .abc file itself.";
-  }
-
-  const read = readAbc(written, tune?.instrument ?? "music-box");
-
-  if (Result.isFailure(read)) {
-    return `${read.failure.reason}. Check it's a tune in ABC notation, starting with lines such as X:, T: and K:.`;
-  }
-
-  tune = read.success.tune;
-  music = undefined;
+/** Sets who plays the music: `itself` for the card. */
+const choosePlay = (value: string) => {
+  play = playIds.find((each) => each === value);
   showLists();
   changed();
-  showProblem(
-    read.success.shortened
-      ? "That tune was long, so the card plays its first part."
-      : undefined,
-  );
-
-  return undefined;
 };
 
-/** The tune's row: its name and what it's played on; a press picks another. */
-const tuneRow = (playing: Tune) => {
+/** The track's row: its name and what plays it; a press picks another. */
+const trackRow = (id: TrackIdValue) => {
   const thumb = h("span", { class: "card-thumb", "aria-hidden": "true" });
 
   thumb.append(iconOf(phMusicNotes));
 
+  const found = trackById(id);
+
   return rowFor(
-    tuneName(playing),
+    found?.name ?? id,
     thumb,
-    `${playing.hand === true ? "Played in by you on" : "On"} the ${instrumentNames[
-      playing.instrument
-    ].toLowerCase()}, ${
+    `${capitalised(found?.instruments ?? "")}, ${
       play === undefined ? "once the card is open" : playWhere[play]
     }`,
     {
-      swap: "Pick another tune",
+      swap: "Pick another track",
       onSwap: () => {
-        if (tunePicker instanceof GwSelect) tunePicker.show();
+        if (trackPicker instanceof GwSelect) trackPicker.show();
       },
-      remove: "Remove the tune",
+      remove: "Remove the track",
       onRemove: () => {
-        tune = undefined;
+        track = undefined;
         play = undefined;
         showLists();
         changed();
@@ -1928,8 +1745,8 @@ const showLists = () => {
       ? pictures[list]
           .map((item, index) => pictureRow(list, item, index))
           .toReversed()
-      : list === "music" && tune !== undefined
-        ? [tuneRow(tune)]
+      : list === "music" && track !== undefined
+        ? [trackRow(track)]
         : single === undefined
           ? []
           : [singleRow(list, single)];
@@ -1963,34 +1780,18 @@ const showLists = () => {
   }
 
   if (musicAdd instanceof GwMenuButton) {
-    const suits = suitingTune();
-    const named = suits === undefined ? undefined : libraryTuneOf(suits)?.name;
-
-    const suiting: MenuItem =
-      named === undefined
-        ? {
-            value: "suit:",
-            label: "A tune that suits the card",
-            icon: phMusicNotes,
-          }
-        : {
-            value: "suit:",
-            label: "A tune that suits the card",
-            description: named,
-            icon: phMusicNotes,
-          };
-
     musicAdd.items = [
-      suiting,
-      ...tuneItems(undefined),
       {
-        value: "write",
-        label: "Write a tune",
-        description: "On a keyboard, a note at a time",
-        icon: phPencilSimple,
-        separator: true,
+        value: "suit",
+        label: "A track that suits the card",
+        description: trackById(suitingTrack())?.name ?? "",
+        icon: phMusicNotes,
       },
-      importItem,
+      ...tracks.map((each): MenuItem => ({
+        value: each.id,
+        label: each.name,
+        group: "Built-in tracks",
+      })),
       {
         value: "web",
         label: "A track from a web address",
@@ -2070,8 +1871,7 @@ const readWeb = async (target: Asking, address: string) => {
 
   if (target.list === "music") {
     music = { id, kind: "audio", type, source };
-    tune = undefined;
-    play = undefined;
+    track = undefined;
 
     return undefined;
   }
@@ -2146,7 +1946,7 @@ const fillLists = (card: Card) => {
 
   background = named(card.background);
   music = named(card.music);
-  tune = card.tune;
+  track = card.track;
   play = card.play;
   startsOut = card.musicStarts === "out";
   ink = card.ink;
@@ -2253,7 +2053,6 @@ const program = async () => {
     light: "",
     advent: "",
     parcel: "",
-    strips: "",
   };
 
   // A card started from Browse begins with its template's words, or Shuffle's,
@@ -2276,10 +2075,10 @@ const program = async () => {
 
   writeFields(start);
 
-  // A ready-made card brings its tune; a saved card or a copy already has
+  // A ready-made card brings its track; a saved card or a copy already has
   // its own from its lists
   if (saved === undefined && copy === undefined) {
-    tune = template?.card.tune;
+    track = template?.card.track;
     play = template?.card.play;
     startsOut = template?.card.musicStarts === "out";
   }
@@ -2296,8 +2095,9 @@ const program = async () => {
       laidItems().map((item) => [item.media.id, item.on, item.fit]),
     ),
     backgroundPicture: background?.id ?? "",
-    track: music?.id ?? "",
-    tune: tune === undefined ? "" : JSON.stringify({ tune, play }),
+    music: music?.id ?? "",
+    track: track ?? "",
+    play: play ?? "",
     starts: startsOut ? "out" : "",
     ink: ink === undefined ? "" : JSON.stringify(ink),
     hidden: JSON.stringify(hidden),
@@ -2313,8 +2113,9 @@ const program = async () => {
           ...blank,
           pictures: "[]",
           backgroundPicture: "",
+          music: "",
           track: "",
-          tune: "",
+          play: "",
           starts: "",
           ink: "",
           hidden: "[]",
@@ -2410,38 +2211,38 @@ const program = async () => {
       return;
     }
 
-    if (value === "abc") {
-      askAbc(musicAdd);
+    if (value === "suit") {
+      chooseTrack(suitingTrack());
 
       return;
     }
 
-    if (value === "write") {
-      openWriter();
+    const picked = trackIds.find((each) => each === value);
 
-      return;
-    }
-
-    if (isText(value)) chooseTune(value);
+    if (picked !== undefined) chooseTrack(picked);
   });
-
-  writeButton?.addEventListener("click", openWriter);
 
   // The music's settings change what's playing as they're picked
-  tunePicker?.addEventListener("change", () => {
-    if (tunePicker instanceof GwSelect && tunePicker.value !== ownTune) {
-      chooseTune(tunePicker.value);
-    }
+  trackPicker?.addEventListener("change", () => {
+    if (!(trackPicker instanceof GwSelect)) return;
+
+    const picked = trackIds.find((each) => each === trackPicker.value);
+
+    if (picked !== undefined) chooseTrack(picked);
   });
 
-  instrumentPicker?.addEventListener("change", () => {
-    if (instrumentPicker instanceof GwSelect) {
-      chooseTune(`instrument:${instrumentPicker.value}`);
-    }
+  previewButton?.addEventListener("click", () => {
+    if (listening !== undefined) stopPreview();
+    else if (track !== undefined) startPreview(track);
+  });
+
+  // A preview left playing would follow someone into another app
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopPreview();
   });
 
   playPicker?.addEventListener("change", () => {
-    if (playPicker instanceof GwSelect) chooseTune(`mode:${playPicker.value}`);
+    if (playPicker instanceof GwSelect) choosePlay(playPicker.value);
   });
 
   startsPicker?.addEventListener("change", () => {
@@ -2449,10 +2250,6 @@ const program = async () => {
 
     startsOut = startsPicker.value === "out";
     changed();
-  });
-
-  importAbcButton?.addEventListener("click", () => {
-    askAbc(importAbcButton);
   });
 
   inkSign?.addEventListener("click", () => {
@@ -2469,59 +2266,6 @@ const program = async () => {
     ink = undefined;
     showLists();
     changed();
-  });
-
-  // Played in from the tune as written, so a second go starts afresh
-  handPlayButton?.addEventListener("click", () => {
-    if (tune === undefined) return;
-
-    const from = writtenOf(tune) ?? tune;
-
-    void playItIn(from).then((played) => {
-      if (played === undefined) return;
-
-      written = from;
-      tune = played;
-      showLists();
-      changed();
-    });
-  });
-
-  handWrittenButton?.addEventListener("click", () => {
-    const from = tune === undefined ? undefined : writtenOf(tune);
-
-    if (from === undefined) return;
-
-    tune = from;
-    written = undefined;
-    showLists();
-    changed();
-  });
-
-  abcUse?.addEventListener("click", () => {
-    if (!(abcInput instanceof GwInput) || !(abcPopover instanceof GwPopover)) {
-      return;
-    }
-
-    const using = importAbc(abcInput.value).then((trouble) => {
-      if (trouble !== undefined) {
-        abcInput.error = trouble;
-        abcInput.focus();
-
-        return;
-      }
-
-      abcInput.value = "";
-      abcPopover.close("used");
-    });
-
-    // Importing twice would add it twice, so the button takes no more presses
-    if (abcUse instanceof GwButton) {
-      abcUse.loading = true;
-      void using.finally(() => {
-        abcUse.loading = false;
-      });
-    }
   });
 
   webUse?.addEventListener("click", () => {
@@ -2804,7 +2548,7 @@ const program = async () => {
       pictures.inside.length = 0;
       background = undefined;
       music = undefined;
-      tune = from.tune;
+      track = from.track;
       play = from.play;
       startsOut = from.musicStarts === "out";
       images = new Map();
@@ -2889,24 +2633,10 @@ const program = async () => {
 
       return trouble;
     },
-    tune: async (input) => {
-      const { abc, tune: id, mood, instrument } = input;
+    track: async (input) => {
+      chooseTrack(input.track);
 
-      if (abc !== undefined) {
-        const trouble = await importAbc(abc);
-
-        if (trouble !== undefined) return trouble;
-      } else if (id !== undefined && !chooseTune(`tune:${id}`)) {
-        return `There's no tune called ${id}. Tunes: ${tuneLibrary.map((each) => each.id).join(", ")}.`;
-      }
-
-      if (abc === undefined && id === undefined) {
-        chooseTune(`make:${mood ?? "bright"}`);
-      }
-
-      if (instrument !== undefined) chooseTune(`instrument:${instrument}`);
-
-      if (input.play !== undefined) chooseTune(`mode:${input.play}`);
+      if (input.play !== undefined) choosePlay(input.play);
 
       return undefined;
     },

@@ -5,12 +5,7 @@
   "palette": "midnight",
   "effect": "confetti",
   "play": "crank",
-  "tune": {
-    "instrument": "music-box",
-    "tempo": 100,
-    "notes": "C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2 G5 G5 F5 F5 E5 E5 D5:2 G5 G5 F5 F5 E5 E5 D5:2 C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2 -:4",
-    "chords": "C:4 F:2 C:2 F:2 C:2 G7:2 C:2 C:2 F:2 C:2 G:2 C:2 F:2 C:2 G:2 C:4 F:2 C:2 F:2 C:2 G7:2 C:2 -:4"
-  },
+  "track": "birthday-music-box",
   "front": {
     "title": "Happy birthday, Sam"
   },

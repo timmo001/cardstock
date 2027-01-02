@@ -24,7 +24,6 @@ const shown = new Set([
   "audio/mp4",
   "audio/wav",
   "audio/flac",
-  "text/vnd.abc",
 ]);
 
 const given = gen.constantFrom(
@@ -55,7 +54,6 @@ propTest(
       "/photo",
       "/a.PNG",
       "/x.svg",
-      "/tune.abc",
       "/a.png/",
       "/a.png?x=.html",
       "/a.html#.png",

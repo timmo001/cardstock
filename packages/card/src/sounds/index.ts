@@ -1,71 +1,48 @@
 /**
  * The card's sounds, through Web Audio: the envelope's flap, the card sliding
- * out and the cover turning, as short CC0 samples (see README.md), and the
- * card's own music, a track or a tune the app plays, which loops once the
- * card is open. Browsers keep audio
- * silent until a tap, so `wake` is called from the first one. A mute turns
- * the whole board down at once. A saved video renders the same sounds and
- * fade offline, so it sounds as the card does.
+ * out, the cover turning and a cracker's snap, as short recordings (see
+ * README.md), and the card's own music, a built-in track or the sender's,
+ * which loops once the card is open, or plays only as whoever opened it taps
+ * the baubles or turns the handle. Browsers keep audio silent until a tap, so
+ * `wake` is called from the first one. Everything plays through the master bus
+ * (`master-bus.ts`), and a mute turns the whole board down at once. A saved
+ * video renders the same sounds and fade offline, so it sounds as the card
+ * does.
  */
 import { Effect, Option } from "effect";
-import type { PlayIdValue } from "../registry.ts";
-import type { Tune } from "../schema.ts";
-import { liveTune, renderTune } from "../tunes/index.ts";
-import flapUrl from "./flap.mp3";
-import openUrl from "./open.mp3";
-import slideUrl from "./slide.mp3";
+import { trackUrl } from "../music/index.ts";
+import type { PlayIdValue, TrackIdValue } from "../registry.ts";
+import flapUrl from "./flap.m4a";
+import {
+  createMasterBus,
+  normalizeExternalGain,
+  scaleSamples,
+} from "./master-bus.ts";
+import openUrl from "./open.m4a";
+import slideUrl from "./slide.m4a";
+import snapUrl from "./snap.m4a";
+
+export * from "./master-bus.ts";
 
 export type CardSound = "flap" | "slide" | "open" | "snap";
 
-/** The sounds that are recordings; a cracker's snap is made, by `snapSound`. */
 export const soundUrls = {
   flap: flapUrl,
   slide: slideUrl,
   open: openUrl,
-} satisfies {
-  readonly [Sound in Exclude<CardSound, "snap">]: string;
-};
-
-/**
- * A cracker's snap, made on `context`: a sharp crack of noise that dies in
- * a few hundredths of a second over a short low thump, as card snapping does.
- */
-export const snapSound = (context: BaseAudioContext) => {
-  const seconds = 0.45;
-  const rate = context.sampleRate;
-  const buffer = context.createBuffer(1, Math.ceil(seconds * rate), rate);
-  const samples = buffer.getChannelData(0);
-  // A steady noise, the same each time, so a saved video sounds the same
-  let seed = 7;
-
-  for (let index = 0; index < samples.length; index++) {
-    const time = index / rate;
-
-    seed = (seed * 16_807) % 2_147_483_647;
-
-    const noise = (seed / 2_147_483_647) * 2 - 1;
-    const crackle = noise * Math.exp(-time * 55) * 0.9;
-    const tail = noise * Math.exp(-time * 9) * 0.12;
-
-    const thump =
-      Math.sin(time * Math.PI * 2 * 85) * Math.exp(-time * 18) * 0.5;
-
-    samples[index] = crackle + tail + thump;
-  }
-
-  return buffer;
-};
+  snap: snapUrl,
+} satisfies { readonly [Sound in CardSound]: string };
 
 /** How long after the flap the card starts sliding out, in seconds. */
 export const slideDelay = 0.65;
 
 export interface SoundBoardOptions {
-  /** The card's music, as encoded audio, when it has some. */
+  /** The sender's own music, as encoded audio, when the card has some. */
   readonly music?: ArrayBuffer | undefined;
-  /** The card's tune, which plays as its music instead, when it has one. */
-  readonly tune?: Tune | undefined;
+  /** The card's built-in track, which plays as its music instead. */
+  readonly track?: TrackIdValue | undefined;
   /**
-   * How the person plays the tune themselves, if they do: then it doesn't
+   * How the person plays the music themselves, if they do: then it doesn't
    * play by itself, only as they tap or turn.
    */
   readonly play?: PlayIdValue | undefined;
@@ -85,16 +62,31 @@ export interface SoundBoard {
   readonly startMusic: () => void;
   /** Plays the music while the parcel's passed, or stops it, picking up where it stopped. */
   readonly passMusic: (on: boolean) => void;
-  /** Plays the tune's next note, as a tap on a bauble does. */
+  /** Plays the music's next few notes, as a tap on a bauble does. */
   readonly playNext: () => void;
-  /** Moves the tune on by `beats`, as turning a music box's handle does. */
+  /** Plays the music on, as turning a music box's handle by `beats` does. */
   readonly wind: (beats: number) => void;
   readonly muted: () => boolean;
   readonly setMuted: (muted: boolean) => void;
 }
 
-/** How long the music takes to fade in, and the level it settles at. */
-const musicFade = { seconds: 2.5, level: 0.6 };
+/** How long the music takes to fade in, in seconds. */
+const musicFadeSeconds = 2.5;
+
+/** What a tapped bauble plays: this long, faded in and out. */
+const slice = { seconds: 0.65, fadeIn: 0.015, fadeOut: 0.08 };
+
+/**
+ * A music box's handle: a beat of turning is this much music, the speed it
+ * plays at stays in this range, and it stops this long after the last turn.
+ */
+const crank = {
+  secondsPerBeat: 0.5,
+  slowest: 0.6,
+  fastest: 1.3,
+  hold: 0.12,
+  coast: 0.45,
+};
 
 /**
  * Decodes audio on `context`, or `undefined` when the browser can't, so it's
@@ -116,19 +108,47 @@ export const loadSound = (context: BaseAudioContext, url: string) =>
   );
 
 /**
- * The card's music as sound to play: its tune, rendered, or its track,
- * decoded, or `undefined` when it has neither or it won't play.
+ * The card's music as sound to play: its built-in track, or the sender's own
+ * brought to the tracks' level, or `undefined` when it has neither or it won't
+ * play.
  */
 export const musicOf = (
   context: BaseAudioContext,
-  tune: Tune | undefined,
+  track: TrackIdValue | undefined,
   music: ArrayBuffer | undefined,
-) =>
-  tune !== undefined
-    ? renderTune(tune).pipe(Effect.option, Effect.map(Option.getOrUndefined))
-    : music === undefined
-      ? Effect.succeed(undefined)
-      : decodeSound(context, music);
+) => {
+  if (track !== undefined) return loadSound(context, trackUrl(track));
+
+  return music === undefined
+    ? Effect.succeed(undefined)
+    : decodeSound(context, music).pipe(
+        Effect.tap((decoded) =>
+          Effect.sync(() => {
+            if (decoded !== undefined) {
+              scaleSamples(decoded, normalizeExternalGain(decoded));
+            }
+          }),
+        ),
+      );
+};
+
+/** A source for `buffer` through a gain of its own, starting silent, into `into`. */
+const voiceOf = (
+  context: BaseAudioContext,
+  into: AudioNode,
+  buffer: AudioBuffer,
+) => {
+  const source = context.createBufferSource();
+  const fade = context.createGain();
+
+  source.buffer = buffer;
+  source.loop = true;
+  fade.gain.value = 0;
+  source.connect(fade);
+  fade.connect(into);
+
+  return { source, fade };
+};
 
 /**
  * Starts `music` at `when` on `context`'s clock, fading in and looping, into
@@ -139,47 +159,128 @@ export const startMusicAt = (
   into: AudioNode,
   music: AudioBuffer,
   when: number,
+  fadeSeconds = musicFadeSeconds,
 ) => {
-  const source = context.createBufferSource();
-  const fade = context.createGain();
+  const { source, fade } = voiceOf(context, into, music);
 
-  source.buffer = music;
-  source.loop = true;
   fade.gain.setValueAtTime(0, when);
-  fade.gain.linearRampToValueAtTime(musicFade.level, when + musicFade.seconds);
-  source.connect(fade);
-  fade.connect(into);
+  fade.gain.linearRampToValueAtTime(1, when + fadeSeconds);
   source.start(when);
 };
+
+/**
+ * The music as a music box's handle plays it: it goes while the handle turns,
+ * about as fast, and slows to a stop when let go, to carry on from there.
+ */
+const crankOf = (context: BaseAudioContext, into: AudioNode) => {
+  let turning:
+    | (ReturnType<typeof voiceOf> & {
+        rate: number;
+        /** When it falls silent, unless the handle turns again. */
+        stopsAt: number;
+      })
+    | undefined;
+
+  /** How far into the music it had got at `reachedAt`. */
+  let position = 0;
+  let reachedAt = 0;
+
+  return (music: AudioBuffer, beats: number) => {
+    const now = context.currentTime;
+
+    if (turning !== undefined) {
+      position =
+        (position +
+          turning.rate *
+            Math.max(0, Math.min(now, turning.stopsAt) - reachedAt)) %
+        music.duration;
+    }
+
+    // Turns come a frame apart; a first one has nothing to measure against
+    const apart =
+      turning === undefined || now >= turning.stopsAt
+        ? undefined
+        : Math.max(now - reachedAt, 1 / 120);
+
+    reachedAt = now;
+
+    if (turning === undefined || now >= turning.stopsAt) {
+      turning = {
+        ...voiceOf(context, into, music),
+        rate: 1,
+        stopsAt: now,
+      };
+      turning.source.start(now, position);
+    }
+
+    const { source, fade } = turning;
+
+    const speed =
+      apart === undefined ? 1 : (beats * crank.secondsPerBeat) / apart;
+
+    // Eased, so an uneven hand doesn't make it warble
+    const rate = Math.min(
+      crank.fastest,
+      Math.max(crank.slowest, turning.rate * 0.7 + speed * 0.3),
+    );
+
+    const lets = now + crank.hold;
+
+    turning.rate = rate;
+    turning.stopsAt = lets + crank.coast;
+    source.playbackRate.cancelScheduledValues(now);
+    source.playbackRate.setTargetAtTime(rate, now, 0.08);
+    source.playbackRate.setTargetAtTime(rate * 0.7, lets, 0.2);
+    fade.gain.cancelScheduledValues(now);
+    fade.gain.setTargetAtTime(1, now, 0.04);
+    fade.gain.setTargetAtTime(0, lets, 0.09);
+    source.stop(turning.stopsAt);
+  };
+};
+
+/**
+ * Plays a built-in track by itself, as a picker's preview does, until its
+ * scope closes. `false` when it won't load.
+ */
+export const previewTrack = Effect.fnUntraced(function* (track: TrackIdValue) {
+  const context = new AudioContext();
+  const bus = createMasterBus(context, { muted: false });
+
+  yield* Effect.addFinalizer(() =>
+    Effect.promise(() => context.close()).pipe(Effect.ignore),
+  );
+
+  void context.resume();
+
+  const music = yield* loadSound(context, trackUrl(track));
+
+  if (music === undefined) return false;
+
+  startMusicAt(context, bus.musicBus, music, context.currentTime, 0.2);
+
+  return true;
+});
 
 export const soundBoard = Effect.fnUntraced(function* (
   options: SoundBoardOptions,
 ) {
   const context = new AudioContext();
-  const master = context.createGain();
+  const bus = createMasterBus(context, options);
   let muted = options.muted;
 
-  master.gain.value = muted ? 0 : 1;
-  master.connect(context.destination);
-
-  const [flap, slide, open] = yield* Effect.all(
+  const [flap, slide, open, snap] = yield* Effect.all(
     [
       loadSound(context, soundUrls.flap),
       loadSound(context, soundUrls.slide),
       loadSound(context, soundUrls.open),
+      loadSound(context, soundUrls.snap),
     ],
     { concurrency: "unbounded" },
   );
 
-  const samples = { flap, slide, open, snap: snapSound(context) };
+  const samples = { flap, slide, open, snap };
 
-  // A tune played by hand doesn't also play by itself
-  const played =
-    options.play === undefined || options.tune === undefined
-      ? undefined
-      : liveTune(context, master, options.tune);
-
-  /** The music once it's rendered or decoded; until then, none. */
+  /** The music once it's loaded; until then, none. */
   let music: AudioBuffer | undefined;
 
   let musicStarted = false;
@@ -193,21 +294,22 @@ export const soundBoard = Effect.fnUntraced(function* (
 
   // The music for pass the parcel, while it's playing, and how far in it's got
   let passing:
-    | {
-        readonly source: AudioBufferSourceNode;
-        readonly fade: GainNode;
-        readonly from: number;
-      }
-    | undefined;
+    (ReturnType<typeof voiceOf> & { readonly from: number }) | undefined;
 
   let passedFor = 0;
+
+  /** Where the next bauble's notes start. */
+  let tapped = 0;
+
+  const turn = crankOf(context, bus.musicBus);
 
   yield* Effect.addFinalizer(() =>
     Effect.promise(() => context.close()).pipe(Effect.ignore),
   );
 
   const startMusic = () => {
-    if (musicStarted) return;
+    // Music played by hand doesn't also play by itself
+    if (musicStarted || options.play !== undefined) return;
 
     if (music === undefined) {
       musicWanted = true;
@@ -216,7 +318,7 @@ export const soundBoard = Effect.fnUntraced(function* (
     }
 
     musicStarted = true;
-    startMusicAt(context, master, music, context.currentTime);
+    startMusicAt(context, bus.musicBus, music, context.currentTime);
   };
 
   const passMusic = (on: boolean) => {
@@ -242,37 +344,30 @@ export const soundBoard = Effect.fnUntraced(function* (
 
     if (passing !== undefined) return;
 
-    const source = context.createBufferSource();
-    const fade = context.createGain();
+    const { source, fade } = voiceOf(context, bus.musicBus, music);
 
-    source.buffer = music;
-    source.loop = true;
     fade.gain.setValueAtTime(0, now);
-    fade.gain.linearRampToValueAtTime(musicFade.level, now + 0.15);
-    source.connect(fade);
-    fade.connect(master);
+    fade.gain.linearRampToValueAtTime(1, now + 0.15);
     source.start(now, passedFor);
     passing = { source, fade, from: now };
   };
 
-  // Rendering a tune takes a few seconds, so the board's ready without it,
-  // and the card opens meanwhile; music asked for before then starts once
-  // it's there
-  if (played === undefined) {
-    yield* Effect.forkScoped(
-      musicOf(context, options.tune, options.music).pipe(
-        Effect.tap((made) =>
-          Effect.sync(() => {
-            music = made;
+  // Loading the music can take a moment, so the board's ready without it, and
+  // the card opens meanwhile; music asked for before then starts once it's
+  // there
+  yield* Effect.forkScoped(
+    musicOf(context, options.track, options.music).pipe(
+      Effect.tap((made) =>
+        Effect.sync(() => {
+          music = made;
 
-            if (musicWanted) startMusic();
+          if (musicWanted) startMusic();
 
-            if (passWanted) passMusic(true);
-          }),
-        ),
+          if (passWanted) passMusic(true);
+        }),
       ),
-    );
-  }
+    ),
+  );
 
   return {
     wake: () => {
@@ -290,21 +385,33 @@ export const soundBoard = Effect.fnUntraced(function* (
       const source = context.createBufferSource();
 
       source.buffer = buffer;
-      source.connect(master);
+      source.connect(bus.foleyBus);
       source.start(context.currentTime + delay);
     },
     startMusic,
     passMusic,
     playNext: () => {
-      played?.next();
+      if (music === undefined) return;
+
+      const now = context.currentTime;
+      const end = now + slice.seconds;
+      const { source, fade } = voiceOf(context, bus.musicBus, music);
+
+      fade.gain.setValueAtTime(0, now);
+      fade.gain.linearRampToValueAtTime(1, now + slice.fadeIn);
+      fade.gain.setValueAtTime(1, end - slice.fadeOut);
+      fade.gain.linearRampToValueAtTime(0, end);
+      source.start(now, tapped);
+      source.stop(end);
+      tapped = (tapped + slice.seconds) % music.duration;
     },
     wind: (beats) => {
-      played?.wind(beats);
+      if (music !== undefined && beats > 0) turn(music, beats);
     },
     muted: () => muted,
     setMuted: (next) => {
       muted = next;
-      master.gain.setTargetAtTime(next ? 0 : 1, context.currentTime, 0.05);
+      bus.setMuted(next);
     },
   } satisfies SoundBoard;
 });

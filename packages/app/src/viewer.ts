@@ -56,7 +56,7 @@ const pictures = Effect.fnUntraced(function* (media: readonly Media[]) {
 const filesOf = (card: Card) =>
   Effect.all([pictures(pictureMedia(card)), cardMusic(card)], {
     concurrency: "unbounded",
-  }).pipe(Effect.map(([images, track]) => ({ card, images, track })));
+  }).pipe(Effect.map(([images, music]) => ({ card, images, music })));
 
 const keptKey = "cardstock:kept";
 const keptAtMost = 200;
@@ -114,15 +114,15 @@ const program = Effect.gen(function* () {
   page.removeAttribute("hidden");
 
   const shown = yield* Effect.gen(function* () {
-    const [{ card, images, track }, muted] = yield* Effect.all(
+    const [{ card, images, music }, muted] = yield* Effect.all(
       [loadCard, readMuted],
       { concurrency: "unbounded" },
     );
 
     // Sound is a bonus: a browser without Web Audio still gets the card
     const sounds = yield* soundBoard({
-      music: track,
-      tune: card.tune,
+      music,
+      track: card.track,
       play: card.play,
       muted,
     }).pipe(

@@ -1,6 +1,6 @@
 /**
  * What the CLI and the MCP server can do, as Effect operations that return
- * plain data: list the ready-made templates and tunes, make up a tune,
+ * plain data: list the ready-made templates and built-in tracks,
  * shuffle a card, put a card in
  * its link and read one back, and say whether the server answers. A card is
  * a spec, JSON you
@@ -10,23 +10,16 @@
  */
 import {
   decodeCard,
-  type InstrumentIdValue,
-  instrumentIds,
-  readAbc,
-  type MakeOptions,
-  makeTune,
   missingMedia,
-  moods,
   openWholeCardUrl,
   type ShuffleOptions,
   shuffleCard,
   templates,
-  tuneLibrary,
   wholeCardUrl,
 } from "@timmo001/cardstock-card";
+import { trackInfo } from "@timmo001/cardstock-card/music/catalog";
 import { Api } from "@timmo001/cardstock-server/api";
-import { Effect, Option, Predicate, Result, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { Effect, Option, Predicate, Schema } from "effect";
 import { HttpApiClient } from "effect/http-api";
 import { Settings } from "./settings.ts";
 
@@ -100,61 +93,10 @@ export const templateList = () =>
   }));
 
 /**
- * The tunes the app knows, each with the `tune` to put in a spec, and what
- * a tune can be played on and the moods one can be made up in.
+ * The built-in tracks, each with the id to put in a spec's `track`, what
+ * plays it and what it suits.
  */
-export const tuneList = () => ({
-  tunes: tuneLibrary.map((each) => ({
-    id: each.id,
-    name: each.name,
-    suits: each.suits,
-    tune: each.tune,
-  })),
-  instruments: instrumentIds,
-  moods,
-});
-
-/**
- * A new tune made up in a mood, as the `tune` to put in a spec. The same
- * seed makes the same tune; without one, it's a new one each time.
- */
-export const tuneMake = (options: MakeOptions) => ({
-  tune: makeTune(options),
-});
-
-/**
- * A tune written in ABC notation, given as its text or the https address of
- * its file, as the `tune` to put in a spec, with its title and whether it
- * was cut short to fit.
- */
-export const tuneImport = Effect.fn("tuneImport")(function* (options: {
-  readonly abc?: string | undefined;
-  readonly url?: string | undefined;
-  readonly instrument?: InstrumentIdValue | undefined;
-}) {
-  const text =
-    options.url === undefined
-      ? options.abc
-      : yield* HttpClient.get(options.url).pipe(
-          Effect.flatMap(HttpClientResponse.filterStatusOk),
-          Effect.flatMap((response) => response.text),
-          Effect.mapError(() =>
-            fail(
-              `${options.url} didn't load; give the .abc file's own address`,
-            ),
-          ),
-        );
-
-  if (text === undefined) {
-    return yield* fail("Give the tune's ABC, or the address of its .abc file");
-  }
-
-  const read = readAbc(text, options.instrument);
-
-  if (Result.isFailure(read)) return yield* fail(read.failure.reason);
-
-  return read.success;
-}, Effect.mapError(describe));
+export const trackList = () => ({ tracks: trackInfo });
 
 /**
  * A card picked at random from what suits the occasion, as a spec to change

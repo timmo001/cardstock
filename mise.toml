@@ -177,6 +177,11 @@ run = "pitchfork start docs"
 description = "Stop the background docs dev server"
 run = "pitchfork stop docs"
 
+[tasks."audio:render"]
+description = "Render the built-in tracks and sounds from the scores in audio/"
+depends = ["install"]
+run = "bun run audio/render.ts"
+
 # Blender's own Python breaks with mise's Python first on PATH, so it runs
 # with the system's PATH. The blender MCP server in opencode.json talks to it.
 [tasks."blender:setup"]

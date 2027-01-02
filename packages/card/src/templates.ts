@@ -1,6 +1,6 @@
 /**
  * Ready-made cards to start from, each a whole card, words and all, without
- * pictures, and with a tune from the library where one suits the occasion.
+ * pictures, and with a built-in track where one suits the occasion.
  * Each has a category, as a card shop sorts its racks, an
  * occasion and a tone, which Browse filters by, and most categories have
  * funny ones beside the heartfelt ones. The app's Browse page and the CLI
@@ -18,10 +18,10 @@ import {
   type PlayIdValue,
   type PopUpIdValue,
   type SceneIdValue,
+  type TrackIdValue,
 } from "./registry.ts";
 import type { Card } from "./schema.ts";
 import type { Tone } from "./shuffle.ts";
-import { tuneFor, tuneLibrary } from "./tunes/library.ts";
 
 export const categories = [
   "Seasonal",
@@ -64,9 +64,9 @@ interface Words<Id extends DesignIdValue> {
   readonly effect: EffectIdValue;
   readonly title: string;
   readonly message: string;
-  /** A tune from the library by its id; the occasion's first without one. */
-  readonly tune?: string;
-  /** How whoever opens it plays the tune by hand, if they do. */
+  /** A built-in track; the occasion's own without one, if it has one. */
+  readonly track?: TrackIdValue;
+  /** How whoever opens it plays the music by hand, if they do. */
   readonly play?: PlayIdValue;
   /** A pop-up scene that stands up as it opens, if it has one. */
   readonly popUp?: PopUpIdValue;
@@ -102,6 +102,31 @@ type Extras = {
   ]?: Card[Key];
 };
 
+/** The track a card gets for its occasion, when its template names none. */
+const occasionTracks: ReadonlyArray<readonly [string, TrackIdValue]> = [
+  ["Christmas", "jingle-bells-chimes"],
+  ["Birthday", "birthday-music-box"],
+  ["New baby", "lullaby-music-box"],
+  ["New Year", "auld-lang-syne-piano"],
+  ["Leaving", "auld-lang-syne-piano"],
+  ["Retirement", "auld-lang-syne-piano"],
+  ["Wedding", "canon-harp-celesta"],
+  ["Engagement", "canon-harp-celesta"],
+  ["Anniversary", "canon-harp-celesta"],
+  ["Valentine's Day", "canon-harp-celesta"],
+  ["Congratulations", "sunny-kalimba-marimba"],
+  ["Thank you", "sunny-kalimba-marimba"],
+  ["Graduation", "sunny-kalimba-marimba"],
+  ["Exams", "sunny-kalimba-marimba"],
+  ["New job", "sunny-kalimba-marimba"],
+];
+
+/** The built-in track that suits an occasion, if one does. */
+export const trackFor = (occasion: string) =>
+  occasionTracks.find(
+    ([name]) => name.toLowerCase() === occasion.toLowerCase(),
+  )?.[1];
+
 /** Artworks that only suit one occasion, which a template for another never picks. */
 const artOccasions = new Map<string, string>([["candles", "Birthday"]]);
 
@@ -128,10 +153,7 @@ const template = <Id extends DesignIdValue>(
   category: Category,
   words: Words<Id>,
 ): Template => {
-  const tune =
-    words.tune === undefined
-      ? tuneFor(words.occasion)
-      : tuneLibrary.find((each) => each.id === words.tune);
+  const track = words.track ?? trackFor(words.occasion);
 
   const card = {
     version: 1 as const,
@@ -144,18 +166,18 @@ const template = <Id extends DesignIdValue>(
   };
 
   const scored =
-    tune === undefined
+    track === undefined
       ? card
       : words.play === undefined
-        ? { ...card, tune: tune.tune }
-        : { ...card, tune: tune.tune, play: words.play };
+        ? { ...card, track }
+        : { ...card, track, play: words.play };
 
   // Only what it has, so each is an ordinary card with nothing left empty
   const extras: Extras = {};
 
   if (words.size !== undefined) extras.size = words.size;
 
-  if (words.musicStarts !== undefined && tune !== undefined) {
+  if (words.musicStarts !== undefined && track !== undefined) {
     extras.musicStarts = words.musicStarts;
   }
 
@@ -197,7 +219,7 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Wishing you a warm and happy Christmas, with good food, good company and a bit of peace and quiet. Here's to the year ahead.",
-    tune: "silent-night",
+    track: "silent-night-harp",
   }),
   template("christmas-greetings", "Season's greetings", "Seasonal", {
     occasion: "Christmas",
@@ -207,7 +229,7 @@ export const templates: readonly Template[] = [
     title: "Season's Greetings",
     message:
       "Thinking of you all this Christmas, and sending love for the New Year.",
-    tune: "we-wish-you",
+    track: "winter-carol-choir",
   }),
   template("christmas-cosy", "Cosy Christmas", "Seasonal", {
     occasion: "Christmas",
@@ -216,7 +238,7 @@ export const templates: readonly Template[] = [
     effect: "snow",
     title: "Happy Christmas",
     message: "Hope this Christmas is a cosy one. Lots of love to you all.",
-    tune: "deck-the-halls",
+    track: "jingle-bells-chimes",
   }),
   template("christmas-sprouts", "Hold the sprouts", "Seasonal", {
     occasion: "Christmas",
@@ -237,7 +259,7 @@ export const templates: readonly Template[] = [
     title: "Yule Love This",
     message:
       "Sorry, I've been saving that one all year. Snow much love to you all.",
-    tune: "joy-to-the-world",
+    track: "winter-carol-choir",
   }),
   template("christmas-board-game", "Board game", "Seasonal", {
     occasion: "Christmas",
@@ -248,7 +270,7 @@ export const templates: readonly Template[] = [
     title: "It's Christmas Again",
     message:
       "Another year, another argument about the rules of the board game. Merry Christmas, all the same.",
-    tune: "carol-of-the-bells",
+    track: "jingle-bells-chimes",
   }),
   template("christmas-baubles", "Ring the baubles", "Seasonal", {
     occasion: "Christmas",
@@ -259,10 +281,10 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Go on, give the baubles a tap. Wishing you a very merry Christmas and a bright New Year.",
-    tune: "jingle-bells",
+    track: "jingle-bells-chimes",
     play: "baubles",
     featured:
-      "Baubles hang inside the cover. Each tap rings the next note of Jingle Bells, so they play it themselves.",
+      "Baubles hang inside the cover. Each tap plays a few more notes of Jingle Bells, so they play it themselves.",
   }),
   template("christmas-music-box", "Music box", "Seasonal", {
     occasion: "Christmas",
@@ -271,10 +293,10 @@ export const templates: readonly Template[] = [
     title: "Season's Greetings",
     message:
       "Turn the handle and let it play. Sending you all our love this Christmas.",
-    tune: "carol-of-the-bells",
+    track: "jingle-bells-chimes",
     play: "crank",
     featured:
-      "A music box inside the cover. Turn its handle and the tune plays as fast as it's wound, coasting to a stop.",
+      "A music box inside the cover. Turn its handle and the music plays as it's wound, coasting to a stop.",
   }),
   template("christmas-pop-up-tree", "Pop-up tree", "Seasonal", {
     occasion: "Christmas",
@@ -284,7 +306,7 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Tap the tree and it'll light up, which is more than I can say for ours. Wishing you a lovely Christmas.",
-    tune: "deck-the-halls",
+    track: "jingle-bells-chimes",
     popUp: "tree",
     featured:
       "A paper tree stands up from the fold as it opens. Tap it and its lights come on.",
@@ -297,7 +319,7 @@ export const templates: readonly Template[] = [
     title: "Season's Greetings",
     message:
       "Wishing you warm windows, good company and a quiet moment or two this Christmas.",
-    tune: "silent-night",
+    track: "silent-night-harp",
     popUp: "village",
     featured:
       "A snowy paper village stands up in layers as it opens. Tap it to light the windows.",
@@ -310,7 +332,7 @@ export const templates: readonly Template[] = [
     title: "Season's Greetings",
     message:
       "A little village for you, lights on and kettle boiling. Wishing you a peaceful Christmas.",
-    tune: "silent-night",
+    track: "silent-night-harp",
     opening: "pop-up",
     popUp: "village",
     featured:
@@ -325,7 +347,7 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Give everything a tap, there's more in there than you'd think. Have a wonderful Christmas.",
-    tune: "deck-the-halls",
+    track: "jingle-bells-chimes",
     opening: "pop-up",
     popUp: "tree",
     featured:
@@ -338,7 +360,7 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Give it a shake. Wishing you a calm, snowy and very merry Christmas.",
-    tune: "carol-of-the-bells",
+    track: "jingle-bells-chimes",
     scene: "globe",
     featured:
       "A 3D snow globe sits on the open book. Tap the glass to shake the snow, or a cottage to light it.",
@@ -351,7 +373,7 @@ export const templates: readonly Template[] = [
     title: "Season's Greetings",
     message:
       "Have a wander round. Wishing you a warm Christmas and a bright New Year.",
-    tune: "silent-night",
+    track: "silent-night-harp",
     scene: "winter-village",
     featured:
       "The card opens and the view dives through it into a 3D village at night. Look round, and tap the houses, the tree and the lamps to light them.",
@@ -365,7 +387,7 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Hope the hat fits and the joke's no worse than usual. Have a cracking Christmas.",
-    tune: "we-wish-you",
+    track: "winter-carol-choir",
     cracker: true,
     featured:
       "A cracker lies beside the envelope. Pull it for a bang, a paper hat, a little brass top and a joke, then open the card.",
@@ -378,7 +400,7 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Cracker first, then the good bit. Wishing you a very merry Christmas.",
-    tune: "jingle-bells",
+    track: "jingle-bells-chimes",
     cracker: true,
     joke: "Open the envelope next. There's a village in it.",
     opening: "pop-up",
@@ -395,7 +417,7 @@ export const templates: readonly Template[] = [
     title: "Season's Greetings",
     message:
       "Bang, hat, joke, village. That's Christmas sorted. Have a lovely one.",
-    tune: "joy-to-the-world",
+    track: "winter-carol-choir",
     cracker: true,
     scene: "winter-village",
     featured:
@@ -409,7 +431,7 @@ export const templates: readonly Template[] = [
     title: "Happy Christmas",
     message:
       "A proper letter this year, because a card never has enough room. It's been a big year, and I'm so glad you were part of it. Here's to a quiet Christmas, a long lie-in and a better one to come.",
-    tune: "greensleeves",
+    track: "acoustic-hearth-guitar",
     opening: "letter",
     featured:
       "No card to turn: from the envelope straight to the whole message, full screen, like a letter. Room for a long one.",
@@ -422,7 +444,7 @@ export const templates: readonly Template[] = [
     title: "Merry Christmas",
     message:
       "Wishing you all the best this Christmas, from all of us here. Have a good rest.",
-    tune: "we-wish-you",
+    track: "winter-carol-choir",
     size: "landscape",
     opening: "grow",
     featured:
@@ -435,7 +457,7 @@ export const templates: readonly Template[] = [
     effect: "sparkle",
     title: "Season's Greetings",
     message: "Turn it up. Wishing you a joyful Christmas.",
-    tune: "joy-to-the-world",
+    track: "winter-carol-choir",
     musicStarts: "out",
     featured:
       "The carol starts the moment the card's out of its envelope, rather than when it opens.",
@@ -457,7 +479,7 @@ export const templates: readonly Template[] = [
     title: "Happy New Year",
     message:
       "Here's to the one coming. Thank you for being in the last one. See you on the other side.",
-    tune: "auld-lang-syne",
+    track: "auld-lang-syne-piano",
     opening: "page",
     featured:
       "No envelope at all: the message is there from the start, full screen, under falling sparkle.",
@@ -623,10 +645,10 @@ export const templates: readonly Template[] = [
     title: "Happy Birthday",
     message:
       "I'm not singing it, so you'll have to play it yourself. Have a brilliant day.",
-    tune: "happy-birthday",
+    track: "birthday-celesta-harp",
     play: "baubles",
     featured:
-      "Baubles inside the cover play Happy Birthday a note at a time, as fast or as slow as they're tapped.",
+      "Baubles inside the cover play Happy Birthday a few notes at a time, as fast or as slow as they're tapped.",
   }),
   template("birthday-music-box", "Birthday music box", "Birthdays", {
     occasion: "Birthday",
@@ -635,7 +657,7 @@ export const templates: readonly Template[] = [
     effect: "sparkle",
     title: "Happy Birthday",
     message: "Wind it up and let it play. Have the loveliest day.",
-    tune: "happy-birthday",
+    track: "birthday-music-box",
     play: "crank",
     featured:
       "A music box inside the cover plays Happy Birthday as its handle's turned.",
@@ -810,7 +832,7 @@ export const templates: readonly Template[] = [
     title: "Hello, Little One",
     message:
       "Something to wind up at bedtime. Congratulations, and lots of love to you all.",
-    tune: "brahms-lullaby",
+    track: "lullaby-music-box",
     play: "crank",
     featured:
       "A music box inside the cover plays a lullaby as its handle's turned, slowing as it winds down.",
@@ -1118,7 +1140,7 @@ export const templates: readonly Template[] = [
     title: "Thinking of You",
     message:
       "I know this one's hard. Thinking of you this Christmas, and here if you want company or quiet.",
-    tune: "silent-night",
+    track: "silent-night-harp",
   }),
   template("christmas-teacher", "For a teacher", "Seasonal", {
     art: "star",

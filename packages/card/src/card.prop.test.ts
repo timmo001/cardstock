@@ -1,162 +1,28 @@
 /**
- * Tear property tests for the pure parts a card carries: cutting a tune into
- * strips, a tune played in by hand, ABC import, ink strokes, links, Shuffle
- * and advent days.
+ * Tear property tests for the pure parts a card carries: ink strokes, links,
+ * Shuffle and advent days.
  * Each checks a rule that holds for every input, so a failure shrinks to the
- * smallest tune, text or stroke that breaks it.
+ * smallest text or stroke that breaks it.
  */
 import { expect } from "bun:test";
 import { assume, gen, property } from "@anomaly/tear/pbt";
 import { propTest } from "@anomaly/tear/pbt/bun";
-import { Effect, Option, Result, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import {
   adventDoors,
-  beatsOf,
   CalendarDay,
   decodeStroke,
   encodeStroke,
   Ink,
   makeCard,
   openWholeCardUrl,
-  playedBy,
-  readAbc,
-  readChords,
-  readNotes,
   shuffleCard,
-  stripsOf,
   tones,
-  Tune,
   wholeCardUrl,
 } from "./index.ts";
 
-const isTune = Schema.is(Tune);
 const isInk = Schema.is(Ink);
 const isDay = Schema.is(CalendarDay);
-
-const pitch = gen.constantFrom("C4", "E4", "G4", "A5", "F#5", "Bb3", "-");
-const length = gen.constantFrom("", ":.5", ":1.5", ":2", ":3", ":4", ":.25");
-
-/** A tune as the schema allows it, short enough to shrink well. */
-const tune = gen
-  .array(gen.tuple(pitch, length), { minLength: 1, maxLength: 12 })
-  .map((tokens): Tune => ({
-    instrument: "music-box",
-    tempo: 120,
-    notes: tokens.map(([body, beats]) => `${body}${beats}`).join(" "),
-  }))
-  .filter((each) =>
-    readNotes(each.notes).some((note) => note.midi !== undefined),
-  );
-
-propTest(
-  "a tune cut into strips makes as many strips as asked, when it has the notes",
-  property(tune, gen.int({ min: 3, max: 6 }), (each, count) => {
-    const strips = stripsOf(each, count);
-    const notes = readNotes(each.notes).length;
-
-    expect(strips.map((strip) => strip.notes).join(" ")).toBe(each.notes);
-    expect(strips.length).toBe(Math.min(count, notes));
-  }),
-);
-
-propTest(
-  "a tune played in by hand is still a tune a card takes",
-  property(
-    tune,
-    gen.array(gen.int({ min: 0, max: 200 }), { minLength: 2, maxLength: 12 }),
-    (each, gaps) => {
-      // Taps in seconds, in order, from the gaps between them in hundredths
-      const taps = gaps.reduce<number[]>(
-        (times, gap) => [...times, (times.at(-1) ?? 0) + gap / 100],
-        [],
-      );
-
-      const chords = readNotes(each.notes)
-        .map((note) => `C:${note.beats}`)
-        .join(" ");
-
-      const played = playedBy(
-        {
-          instrument: each.instrument,
-          tempo: each.tempo,
-          notes: each.notes,
-          chords,
-        },
-        taps,
-      );
-
-      if (Result.isFailure(played)) return;
-
-      expect(isTune(played.success)).toBe(true);
-
-      const notesBeats = beatsOf(readNotes(played.success.notes));
-      const chordBeats = beatsOf(readChords(played.success.chords ?? ""));
-
-      expect(Math.abs(notesBeats - chordBeats)).toBeLessThan(0.05);
-    },
-  ),
-);
-
-/** ABC body text from the pieces tunes are written with. */
-const abcBody = gen
-  .array(
-    gen.constantFrom(
-      "A",
-      "c",
-      "e'",
-      "G,",
-      "^F",
-      "_B",
-      "=E",
-      "z",
-      "Z",
-      "2",
-      "3",
-      "/",
-      "4",
-      "0",
-      ">",
-      "<",
-      "-",
-      "(3",
-      '"G"',
-      '"Am7"',
-      "|",
-      "|:",
-      ":|",
-      "|1",
-      "|2",
-      "[CEG]",
-      "||",
-      " ",
-    ),
-    { minLength: 1, maxLength: 30 },
-  )
-  .map((pieces) => pieces.join(""));
-
-const abcHeader = gen.constantFrom(
-  "L:1/8",
-  "L:1/4",
-  "L:1/16",
-  "M:6/8",
-  "M:C|",
-  "Q:1/4=100",
-  "Q:60",
-  "K:G",
-  "K:Dm",
-);
-
-propTest(
-  "ABC that reads makes a tune a card takes",
-  property(gen.array(abcHeader, { maxLength: 3 }), abcBody, (headers, body) => {
-    const text = ["X:1", ...headers, "K:C", body].join("\n");
-    const read = readAbc(text);
-
-    if (Result.isFailure(read)) return;
-
-    expect(isTune(read.success.tune)).toBe(true);
-  }),
-);
 
 const point = gen.record({
   x: gen.int({ min: 0, max: 255 }).map((step) => step / 255),

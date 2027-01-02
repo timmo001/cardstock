@@ -1,6 +1,6 @@
 /**
  * A Tear model of the editor in a real Chromium: a ready-made card, with
- * what ready-made cards lack (a date and advent calendar, a parcel, strips,
+ * what ready-made cards lack (a date and advent calendar, a parcel,
  * light, frost, ink, keepsakes, words in more lines or longer than the
  * editor's fields) added from the trial's seed, is kept on the device,
  * opened in the editor and saved again. A card nobody changed has nothing to
@@ -73,7 +73,7 @@ const picker = (seed: bigint) => {
   };
 };
 
-/** Some lines, for an advent calendar, a parcel or strips. */
+/** Some lines, for an advent calendar or a parcel. */
 const lines = (pick: (count: number) => number, most: number, least = 1) =>
   Array.from(
     { length: least + pick(most - least + 1) },
@@ -123,10 +123,6 @@ const cardFor = (seed: bigint): Card => {
 
   if (pick(3) === 0 && openingOf(base) !== "page") {
     card.parcel = lines(pick, 5);
-  }
-
-  if (pick(2) === 0 && base.tune !== undefined) {
-    card.strips = lines(pick, 6, 3);
   }
 
   if (pick(3) === 0) card.light = lightIds[pick(lightIds.length)] ?? "string";
@@ -266,7 +262,6 @@ const meaning = (card: Card) => ({
   on: card.on,
   advent: card.advent,
   parcel: card.parcel,
-  strips: card.strips,
   popUp: card.popUp,
   scene: card.scene,
   // Behind a pop-up book or a world they don't show, so they mean nothing
@@ -274,7 +269,7 @@ const meaning = (card: Card) => ({
   joke: card.joke,
   front: card.front,
   inside: card.inside,
-  tune: card.tune,
+  track: card.track,
   play: card.play,
   musicStarts: card.musicStarts ?? "open",
   ink: card.ink,

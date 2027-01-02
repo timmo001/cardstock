@@ -42,7 +42,7 @@ const contentTypes = new Map([
   [".css", "text/css"],
   [".html", "text/html"],
   [".js", "text/javascript"],
-  [".mp3", "audio/mpeg"],
+  [".m4a", "audio/mp4"],
   [".svg", "image/svg+xml"],
   [".woff2", "font/woff2"],
 ]);

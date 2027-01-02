@@ -5,7 +5,7 @@
  * agent never gets a card it can't send. Run it with `bun run test:tear`.
  */
 import { assert, choice, host, test, type Choice } from "@anomaly/tear/mbt";
-import { pictureMedia, tuneLibrary } from "@timmo001/cardstock-card";
+import { pictureMedia } from "@timmo001/cardstock-card";
 import { Effect, Option, Predicate } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { type MediaAs, mediaAdd } from "./media.ts";
@@ -16,7 +16,7 @@ type Fit = "frame" | "fill" | "behind";
 type Page = "front" | "left" | "right";
 
 type Act =
-  | { op: "start"; with: "plain" | "tune" | "play" }
+  | { op: "start"; with: "plain" | "track" | "play" }
   | { op: "add"; url: string; as?: MediaAs; fit?: Fit; on?: Page };
 
 interface Snap {
@@ -44,12 +44,12 @@ const client = HttpClient.make((request) =>
   ),
 );
 
-const tune = tuneLibrary[0]?.tune;
+const track = "jingle-bells-chimes";
 
 const starts = {
   plain: {},
-  tune: { tune },
-  play: { tune, play: "baubles" },
+  track: { track },
+  play: { track, play: "baubles" },
 };
 
 const specOf = (start: keyof typeof starts) =>
@@ -132,7 +132,7 @@ export default test<Act, null, { media: typeof media }>({
   choices(): Choice<Act>[] {
     return [
       choice<Act>({ op: "start", with: "plain" }),
-      choice<Act>({ op: "start", with: "tune" }),
+      choice<Act>({ op: "start", with: "track" }),
       choice<Act>({ op: "start", with: "play" }),
       ...urls.flatMap((url) => [
         choice<Act>({ op: "add", url }),

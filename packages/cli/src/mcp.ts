@@ -6,10 +6,6 @@
  */
 import { BunStdio } from "@effect/platform-bun";
 import {
-  InstrumentId,
-  type InstrumentIdValue,
-  type MakeOptions,
-  moods,
   PictureFit,
   PicturePage,
   type ShuffleOptions,
@@ -32,9 +28,7 @@ import {
   cardShuffle,
   status,
   templateList,
-  tuneImport,
-  tuneList,
-  tuneMake,
+  trackList,
 } from "./operations.ts";
 import { cardExport } from "./export.ts";
 import { type MediaAs, mediaAdd } from "./media.ts";
@@ -127,38 +121,14 @@ const CardExport = tool(
 
 const TemplateList = bareTool(
   "template_list",
-  "List the ready-made cards, each with its category, tone and the spec it starts as; the featured ones, which show off each setup a card can have (pop-up books, 3D scenes, crackers, pop-ups, tunes played by hand, ways to open and sizes), have a featured line saying what they do",
+  "List the ready-made cards, each with its category, tone and the spec it starts as; the featured ones, which show off each setup a card can have (pop-up books, 3D scenes, crackers, pop-ups, music played by hand, ways to open and sizes), have a featured line saying what they do",
 )
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
-const TuneList = bareTool(
-  "tune_list",
-  "List the tunes the app plays itself, with no file (carols, Happy Birthday, Auld Lang Syne, lullabies, Canon in D and more), each with the tune object to put in a spec's tune, plus the instruments it can be played on and the moods tune_make takes. A card has a tune or music, not both",
-)
-  .annotate(Tool.Readonly, true)
-  .annotate(Tool.Destructive, false);
-
-const TuneMake = tool(
-  "tune_make",
-  "Make up a new tune in a mood (calm, bright, festive, dreamy, playful or spooky; one at random when left out), as the tune object to put in a spec's tune. The same seed makes the same tune; leave it out for a new one",
-  {
-    mood: Schema.optionalKey(Schema.Literals(moods)),
-    instrument: Schema.optionalKey(InstrumentId),
-    seed: Schema.optionalKey(Schema.String),
-  },
-)
-  .annotate(Tool.Readonly, true)
-  .annotate(Tool.Destructive, false);
-
-const TuneImport = tool(
-  "tune_import",
-  "Read a tune written in ABC notation, given as its text (abc) or the https address of an .abc file (url), as the tune object to put in a spec's tune, with its title and whether it was cut short to fit. The docs' Where to find tunes guide lists sites to find tunes on",
-  {
-    abc: Schema.optionalKey(Schema.String),
-    url: Schema.optionalKey(Schema.String),
-    instrument: Schema.optionalKey(InstrumentId),
-  },
+const TrackList = bareTool(
+  "track_list",
+  "List the built-in tracks (Happy Birthday, carols, Auld Lang Syne, Canon in D, lullabies and warm originals), each with the id to put in a spec's track, what plays it and what it suits. A card has a track or music of its own, not both",
 )
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
@@ -184,9 +154,7 @@ const Tools = Toolkit.make(
   CardShuffle,
   CardExport,
   TemplateList,
-  TuneList,
-  TuneMake,
-  TuneImport,
+  TrackList,
   PresetList,
   PresetSave,
 );
@@ -223,13 +191,7 @@ const handlers = Effect.gen(function* () {
     card_link: ({ spec }: { readonly spec: string }) => run(cardLink(spec)),
     card_read: ({ link }: { readonly link: string }) => cardRead(link),
     template_list: () => Effect.succeed(templateList()),
-    tune_list: () => Effect.succeed(tuneList()),
-    tune_make: (input: MakeOptions) => Effect.succeed(tuneMake(input)),
-    tune_import: (input: {
-      readonly abc?: string;
-      readonly url?: string;
-      readonly instrument?: InstrumentIdValue;
-    }) => run(tuneImport(input)),
+    track_list: () => Effect.succeed(trackList()),
     card_shuffle: (input: ShuffleOptions) => cardShuffle(input),
     card_export: ({
       spec,

@@ -28,7 +28,7 @@ export { RenderError } from "./scene.ts";
  */
 export type StageDirection = "forward" | "back" | "picked";
 
-/** Someone playing the card's tune: a bauble tapped, or the handle turned on. */
+/** Someone playing the card's music: a bauble tapped, or the handle turned on. */
 export type PlayEvent =
   { readonly kind: "note" } | { readonly kind: "wind"; readonly beats: number };
 
@@ -40,7 +40,7 @@ export interface MountOptions extends SceneOptions {
   readonly onStage?: (stage: CardStage, direction: StageDirection) => void;
   /** Called as the card finishes moving to a stage it was sent to. */
   readonly onSettled?: (stage: CardStage) => void;
-  /** Called as someone plays the tune on the baubles or the music box. */
+  /** Called as someone plays the music on the baubles or the music box. */
   readonly onPlay?: (event: PlayEvent) => void;
   /**
    * Whether a tap may not move on from `stage` yet, such as a card's sealed
@@ -334,7 +334,7 @@ export const mountCard = Effect.fnUntraced(function* (
 
     const next = nextStage(current, opening, withCracker);
 
-    // With nowhere further to go, a key plays the tune instead: the next
+    // With nowhere further to go, a key plays the music instead: the next
     // bauble, or a push on the music box's handle
     if (next === current) {
       if (current === "open" && scene.toys !== undefined) {
@@ -409,7 +409,7 @@ export const mountCard = Effect.fnUntraced(function* (
   let press: { x: number; y: number; aimX: number; aimY: number } | undefined;
 
   // The baubles and music box on the open cover: a tap on a bauble plays the
-  // next note, and a drag round the handle turns it, the tune going as fast
+  // next few notes, and a drag round the handle turns it, the music playing
   // as it turns and coasting to a stop once let go
   const { toys } = scene;
   let clock = 0;

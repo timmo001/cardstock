@@ -8,19 +8,19 @@ spec, JSON you keep where you like, and it goes out as its link, with the
 whole card sealed in it. There are no accounts or keys to set up. Every
 command that returns data takes `--json`.
 
-| Command                                 | What it does                                      |
-| --------------------------------------- | ------------------------------------------------- |
-| `cardstock template list`               | The ready-made cards on the app's Browse page     |
-| `cardstock card shuffle`                | A random card for `--occasion` and `--tone`       |
-| `cardstock card link`                   | The card's link, with the whole card sealed in it |
-| `cardstock card read --link <link>`     | The spec of the card in a link, to change         |
-| `cardstock tune list`, `make`, `import` | Tunes the card plays itself, new or from ABC      |
-| `cardstock media add --url <address>`   | Adds a picture, video or sound from the web       |
-| `cardstock preset save`, `preset list`  | Starting points for new cards, on this device     |
-| `cardstock export`                      | Saves a card with `--still`, `--mp4` or `--gif`   |
-| `cardstock status`                      | Whether the server answers, and its version       |
-| `cardstock agent tools --json`          | The Code Mode manifest; see [Agents](/agents)     |
-| `cardstock mcp`                         | Serves the same operations over MCP on stdio      |
+| Command                                | What it does                                      |
+| -------------------------------------- | ------------------------------------------------- |
+| `cardstock template list`              | The ready-made cards on the app's Browse page     |
+| `cardstock card shuffle`               | A random card for `--occasion` and `--tone`       |
+| `cardstock card link`                  | The card's link, with the whole card sealed in it |
+| `cardstock card read --link <link>`    | The spec of the card in a link, to change         |
+| `cardstock track list`                 | The built-in tracks a card can play               |
+| `cardstock media add --url <address>`  | Adds a picture, video or sound from the web       |
+| `cardstock preset save`, `preset list` | Starting points for new cards, on this device     |
+| `cardstock export`                     | Saves a card with `--still`, `--mp4` or `--gif`   |
+| `cardstock status`                     | Whether the server answers, and its version       |
+| `cardstock agent tools --json`         | The Code Mode manifest; see [Agents](/agents)     |
+| `cardstock mcp`                        | Serves the same operations over MCP on stdio      |
 
 A card spec goes to `card link`, `media add` and `export` as `--spec '<json>'`
 or `--file <path>`.
@@ -43,20 +43,11 @@ The editor takes the card out of the address as it opens it.
 `cardstock card read --link <link>` opens the card sealed in a link and
 prints its spec, to change and make a new link from.
 
-## Tunes
+## Music
 
-`cardstock tune list` lists the tunes the app plays itself, with no file:
-carols, Happy Birthday, Auld Lang Syne, lullabies, Canon in D and more, each
-with the `tune` to put in a spec, and what a tune can be played on.
-`cardstock tune make` makes up a new one: `--mood` is `calm`, `bright`,
-`festive`, `dreamy`, `playful` or `spooky`, `--instrument` picks what it's
-played on, and the same `--seed` makes the same tune again. Put the `tune` it
-prints in the spec, in place of `music`. See [Designs](/designs#tunes).
-
-`cardstock tune import --file tune.abc` reads a tune written in ABC
-notation, or `--url` the address of an `.abc` file, and prints it as a
-`tune` the same way. [Where to find tunes](/tunes) lists sites to find them
-on.
+`cardstock track list` lists the built-in tracks, each with its `id`, what
+plays it and what it suits. Put the id in the spec's `track`, in place of
+`music`. See [Designs](/designs#music).
 
 ## Status
 
@@ -125,17 +116,6 @@ one.
 
 ```json
 "parcel": ["Nearly there. Keep going.", "Not this one either.", "Last layer. Merry Christmas!"]
-```
-
-With a `tune`, a `strips` list of three to six lines plays Out of Order. The
-tune is cut into a strip of paper for each line, printed with its notes, and
-laid over the envelope out of order. A tap on a strip plays its bit of the
-tune and picks it up, and a tap on another swaps them. Once they're in order
-the whole tune plays and each strip turns over to show its line, so the lines
-read on from one to the next. **Skip the game** is there from the start.
-
-```json
-"strips": ["Dashing through", "the snow, to say", "Merry Christmas,", "from all of us."]
 ```
 
 With a `popUp`, a `hidden` list tucks up to three small paper things behind

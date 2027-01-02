@@ -20,15 +20,16 @@ import {
   frontOnly,
   wholeCard,
 } from "./render/scene.ts";
-import type { Card, Tune } from "./schema.ts";
+import type { Card } from "./schema.ts";
 import { type CardStage, stagesOf } from "./render/timeline.ts";
 import {
+  createMasterBus,
   loadSound,
   musicOf,
   slideDelay,
-  snapSound,
   soundUrls,
   startMusicAt,
+  trimExportPeaks,
 } from "./sounds/index.ts";
 import { dimensionsOf, type Dimensions } from "./size.ts";
 
@@ -276,7 +277,7 @@ const reel = (
 
       yield* scene.holdVideos(elapsed);
       scene.timeline.seek(playhead(elapsed), false);
-      // A tune played by hand plays at its tempo from when the card opens
+      // Music played by hand is played steadily from when the card opens
       scene.autoplay(elapsed - cues.open, elapsed);
       scene.draw(elapsed, frame === 0 ? 0 : 1 / fps);
     }),
@@ -293,7 +294,7 @@ const sampleRate = 48_000;
 const soundtrack = Effect.fnUntraced(function* (
   cues: Cues,
   seconds: number,
-  tune: Tune | undefined,
+  track: Card["track"],
   music: ArrayBuffer | undefined,
 ) {
   const context = new OfflineAudioContext(
@@ -302,12 +303,15 @@ const soundtrack = Effect.fnUntraced(function* (
     sampleRate,
   );
 
-  const [flap, slide, open, track] = yield* Effect.all(
+  const bus = createMasterBus(context, { muted: false });
+
+  const [flap, slide, open, snap, played] = yield* Effect.all(
     [
       loadSound(context, soundUrls.flap),
       loadSound(context, soundUrls.slide),
       loadSound(context, soundUrls.open),
-      musicOf(context, tune, music),
+      loadSound(context, soundUrls.snap),
+      musicOf(context, track, music),
     ],
     { concurrency: "unbounded" },
   );
@@ -318,27 +322,26 @@ const soundtrack = Effect.fnUntraced(function* (
     const source = context.createBufferSource();
 
     source.buffer = buffer;
-    source.connect(context.destination);
+    source.connect(bus.foleyBus);
     source.start(when);
   };
 
   // A cracker snaps a moment into its pull, before the envelope's opened
-  play(
-    cues.snap === undefined ? undefined : snapSound(context),
-    cues.snap === undefined ? undefined : cues.snap + 0.25,
-  );
+  play(snap, cues.snap === undefined ? undefined : cues.snap + 0.25);
   play(flap, cues.flap);
   play(slide, cues.flap === undefined ? undefined : cues.flap + slideDelay);
 
   play(open, cues.open);
 
-  if (track !== undefined) {
-    startMusicAt(context, context.destination, track, cues.music);
+  if (played !== undefined) {
+    startMusicAt(context, bus.musicBus, played, cues.music);
   }
 
-  return yield* attempt("Couldn't make the sound", () =>
+  const rendered = yield* attempt("Couldn't make the sound", () =>
     context.startRendering(),
   );
+
+  return trimExportPeaks(rendered);
 });
 
 const still = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
@@ -419,7 +422,7 @@ const mp4 = Effect.fnUntraced(function* (card: Card, options: ExportOptions) {
       : yield* soundtrack(
           frames.cues,
           frames.seconds,
-          card.tune,
+          card.track,
           options.music,
         ).pipe(Effect.option);
 

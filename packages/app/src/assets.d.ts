@@ -9,7 +9,7 @@ declare module "*.woff2" {
   export default url;
 }
 
-declare module "*.mp3" {
+declare module "*.m4a" {
   const url: string;
   export default url;
 }

@@ -11,8 +11,6 @@ import {
   cardSizes,
   designIds,
   effectIds,
-  InstrumentId,
-  moods,
   openings,
   PictureFit,
   playIds,
@@ -20,7 +18,7 @@ import {
   sceneIds,
   templates,
   tones,
-  tuneLibrary,
+  trackIds,
 } from "@timmo001/cardstock-card";
 import { type ExportKind, exportKinds } from "@timmo001/cardstock-card/export";
 import type {
@@ -127,40 +125,20 @@ const SetMusic = Schema.Struct({
   ),
 });
 
-const SetTune = Schema.Struct({
-  abc: Schema.optionalKey(
-    described(
-      Schema.String,
-      "A tune in ABC notation, or the https address of an .abc file, to import in place of a tune the app knows.",
-    ),
-  ),
-  tune: Schema.optionalKey(
-    described(
-      Schema.Literals(tuneLibrary.map((each) => each.id)),
-      "A tune the app knows by its id, such as jingle-bells or happy-birthday. Leave it out to make a new one up in a mood.",
-    ),
-  ),
-  mood: Schema.optionalKey(
-    described(
-      Schema.Literals(moods),
-      "The mood of a tune made up when no tune is given. bright when left out.",
-    ),
-  ),
-  instrument: Schema.optionalKey(
-    described(
-      InstrumentId,
-      "What it's played on. The tune's own instrument when left out.",
-    ),
+const SetTrack = Schema.Struct({
+  track: described(
+    Schema.Literals(trackIds),
+    "A built-in track by its id, such as birthday-music-box or jingle-bells-chimes.",
   ),
   play: Schema.optionalKey(
     described(
       Schema.Literals(playIds),
-      "Let whoever opens it play the tune: baubles on the inside cover to tap, each the next note, or a music box's handle to turn. It plays by itself when left out.",
+      "Let whoever opens it play the music: baubles on the inside cover to tap, each the next few notes, or a music box's handle to turn. It plays by itself when left out.",
     ),
   ),
 });
 
-export type TuneInput = typeof SetTune.Type;
+export type TrackInput = typeof SetTrack.Type;
 
 const SaveFor = Schema.Struct({
   kind: described(
@@ -194,7 +172,7 @@ export interface EditorActions {
   readonly design: (input: DesignInput) => string | undefined;
   readonly picture: (input: PictureInput) => Promise<string | undefined>;
   readonly music: (url: string) => Promise<string | undefined>;
-  readonly tune: (input: TuneInput) => Promise<string | undefined>;
+  readonly track: (input: TrackInput) => Promise<string | undefined>;
   readonly save: () => Promise<string | undefined>;
   readonly saveFor: (kind: ExportKind) => Promise<string | undefined>;
 }
@@ -284,15 +262,15 @@ export const registerEditorTools = (actions: EditorActions) => {
     ),
     tool(
       "set-music",
-      "Sets the music that plays once the card opens, by the track's public web address. It takes the place of a tune.",
+      "Sets the music that plays once the card opens, by the track's public web address. It takes the place of a built-in track.",
       SetMusic,
       async ({ url }) => answer(await actions.music(url), "Set the music."),
     ),
     tool(
-      "set-tune",
-      "Sets a tune the card plays itself once it opens, with no file: one the app knows (carols, Happy Birthday, Auld Lang Syne, lullabies, Canon in D and more), one imported from ABC notation, or a new one made up in a mood, on an instrument such as a music box, handbells, harp or choir. It takes the place of music.",
-      SetTune,
-      async (input) => answer(await actions.tune(input), "Set the tune."),
+      "set-track",
+      "Sets a built-in track to loop once the card opens: Happy Birthday, carols, Auld Lang Syne, Canon in D, lullabies and warm originals, on instruments such as a music box, harp, felt piano or kalimba. It takes the place of music.",
+      SetTrack,
+      async (input) => answer(await actions.track(input), "Set the track."),
     ),
     tool(
       "save",

@@ -22,7 +22,7 @@ who sees what.
 
 ## The card
 
-The whole card, its words, design, effects, tune and the web addresses of
+The whole card, its words, design, effects, track and the web addresses of
 its files, is compressed, encrypted with a fresh key, and put after the `#`
 in its link with that key:
 
@@ -75,11 +75,10 @@ a request from whoever opens the card, with their IP address and browser, as
 for any picture on a web page. Pick files from sites you're happy to have
 seen that, such as the ones in [Where to find pictures](/pictures).
 
-A tune the card plays itself, from the app's library or made up, is notes in
-the card, so it loads nothing. Importing a tune by its address loads that
-`.abc` file once, the same way.
+A built-in track is part of Cardstock, so it loads from the app's own site
+and nowhere else.
 
-`cardstock media add` and `tune import --url` load the file once from your
+`cardstock media add` loads the file once from your
 computer, to check it, and then only its address goes in the card.
 
 ## The picture fetcher

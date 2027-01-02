@@ -13,13 +13,13 @@ import {
   designIds,
   effectIds,
   hiddenIds,
-  instrumentIds,
   lightIds,
   openings,
   paletteIds,
   playIds,
   popUpIds,
   sceneIds,
+  trackIds,
   worldIds,
 } from "./registry.ts";
 
@@ -139,51 +139,10 @@ export const Layer = Schema.Struct({
 
 export interface Layer extends Schema.Schema.Type<typeof Layer> {}
 
-export const InstrumentId = Schema.Literals(instrumentIds);
+/** One of the built-in tracks, by its id. */
+export const TrackId = Schema.Literals(trackIds);
 
-export type InstrumentId = typeof InstrumentId.Type;
-
-/** A length in beats after a colon, such as `:2` or `:.5`; one beat without it. */
-const beats = String.raw`(?::\d*\.?\d+)?`;
-
-/** A pitch and its octave, such as `E5`, `F#4` or `Bb3`, or `-` for a rest. */
-const noteToken = String.raw`(?:[A-G](?:#|b)?[1-7]|-)${beats}`;
-
-/** A chord's root and kind, such as `C`, `Am`, `G7`, `Fmaj7` or `Bdim`, or `-`. */
-const chordToken = String.raw`(?:[A-G](?:#|b)?(?:maj7|m7|m|7|dim|sus2|sus4)?|-)${beats}`;
-
-const tokens = (token: string) => new RegExp(`^${token}(?: ${token})*$`, "u");
-
-/**
- * A tune the app plays itself, from notes in the card rather than a file, so
- * it travels in the link. `notes` is the melody as space-separated tokens,
- * each a pitch or a rest with an optional length in beats, and `chords`, if
- * it has them, plays softly under it on the same instrument.
- */
-export const Tune = Schema.Struct({
-  /** What it's called, such as an imported tune's title. */
-  name: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(80))),
-  instrument: InstrumentId,
-  /** Beats a minute. */
-  tempo: Schema.Int.check(Schema.isBetween({ minimum: 30, maximum: 260 })),
-  notes: Schema.String.check(
-    Schema.isPattern(tokens(noteToken)),
-    Schema.isMaxLength(1600),
-  ),
-  chords: Schema.optionalKey(
-    Schema.String.check(
-      Schema.isPattern(tokens(chordToken)),
-      Schema.isMaxLength(800),
-    ),
-  ),
-  /**
-   * Whether its timing is the sender's own, tapped in by hand, rather than as
-   * written. Its notes' lengths already hold that timing.
-   */
-  hand: Schema.optionalKey(Schema.Boolean),
-});
-
-export interface Tune extends Schema.Schema.Type<typeof Tune> {}
+export type TrackId = typeof TrackId.Type;
 
 /**
  * The sender's signature, or a small doodle, in their own hand: strokes as
@@ -211,7 +170,7 @@ export const Hidden = Schema.Struct({
 export interface Hidden extends Schema.Schema.Type<typeof Hidden> {}
 
 /**
- * One line of an advent calendar, a parcel or Out of Order: up to 80
+ * One line of an advent calendar or a parcel: up to 80
  * characters, with no line break, as the editor keeps each on a line of its
  * own and would split one with a break in two.
  */
@@ -250,14 +209,6 @@ export const Card = Schema.Struct({
    */
   parcel: Schema.optionalKey(
     Schema.Array(Line).check(Schema.isMinLength(1), Schema.isMaxLength(5)),
-  ),
-  /**
-   * Out of Order: the card's tune cut into a strip for each line, three to
-   * six, laid out of order to put back together by ear. Each strip carries
-   * its line on its back, read in order once the tune's whole again.
-   */
-  strips: Schema.optionalKey(
-    Schema.Array(Line).check(Schema.isMinLength(3), Schema.isMaxLength(6)),
   ),
   /** The card's size: portrait, landscape, square or tall; `portrait` without it. */
   size: Schema.optionalKey(CardSize),
@@ -339,17 +290,18 @@ export const Card = Schema.Struct({
    * or a page inside, after the front's and the inside's own `image`.
    */
   pictures: Schema.optionalKey(Schema.Array(Layer)),
+  /** Music of the sender's own: one of `media`, by its id. */
   music: Schema.optionalKey(MediaId),
-  /** A tune the app plays itself, instead of `music`. */
-  tune: Schema.optionalKey(Tune),
+  /** A built-in track, instead of `music`. */
+  track: Schema.optionalKey(TrackId),
   /**
-   * How the person who opens it plays the tune themselves, on the inside
-   * cover: `baubles` to tap, each the next note, or a music box's `crank`
-   * to turn. The tune plays by itself without it.
+   * How the person who opens it plays the music themselves, on the inside
+   * cover: `baubles` to tap, each the next few notes, or a music box's
+   * `crank` to turn. The music plays by itself without it.
    */
   play: Schema.optionalKey(Schema.Literals(playIds)),
   /**
-   * When the music or tune starts: `open` as the card opens (without it), or
+   * When the music starts: `open` as the card opens (without it), or
    * `out` once it's out of the envelope, over its front. It's always silent
    * in the envelope.
    */
@@ -397,21 +349,18 @@ export const Card = Schema.Struct({
       : undefined,
   ),
   Schema.makeFilter((card) =>
-    card.music !== undefined && card.tune !== undefined
-      ? { path: ["tune"], issue: "A card plays its music or a tune, not both" }
-      : undefined,
-  ),
-  Schema.makeFilter((card) =>
-    card.play !== undefined && card.tune === undefined
-      ? { path: ["play"], issue: "Playing it needs a tune to play" }
-      : undefined,
-  ),
-  Schema.makeFilter((card) =>
-    card.strips !== undefined && card.tune === undefined
+    card.music !== undefined && card.track !== undefined
       ? {
-          path: ["strips"],
-          issue: "Out of Order needs a tune to cut into strips",
+          path: ["track"],
+          issue: "A card plays its music or a track, not both",
         }
+      : undefined,
+  ),
+  Schema.makeFilter((card) =>
+    card.play !== undefined &&
+    card.track === undefined &&
+    card.music === undefined
+      ? { path: ["play"], issue: "Playing it needs a track or music to play" }
       : undefined,
   ),
   Schema.makeFilter((card) =>
@@ -504,7 +453,9 @@ export const decodeCard = Schema.decodeUnknownEffect(CardJson);
 export const encodeCard = Schema.encodeEffect(CardJson);
 
 /** Makes a card from an agent's or editor's spec, checking it as it goes. */
-export const makeCard = Schema.decodeUnknownEffect(Card);
+export const makeCard = Schema.decodeUnknownEffect(Card, {
+  onExcessProperty: "error",
+});
 
 /** The media ids a card names as a picture or its music without listing them in `media`. */
 export const missingMedia = (card: Card): readonly MediaId[] => {

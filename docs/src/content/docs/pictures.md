@@ -33,8 +33,7 @@ under 20 MB.
 
 ## Music
 
-For a tune the card plays itself, with no file, see
-[Where to find tunes](/tunes). For a recorded track:
+Cardstock has [built-in tracks](/designs#music) of its own. For a track of your own:
 
 | Site                                               | Licence                   |
 | -------------------------------------------------- | ------------------------- |

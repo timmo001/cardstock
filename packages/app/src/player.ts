@@ -27,7 +27,6 @@ import { slideDelay, type SoundBoard } from "@timmo001/cardstock-card/sounds";
 import { Effect } from "effect";
 import { adventCalendar } from "./advent.ts";
 import { h } from "./groundwork.ts";
-import { stripsGame } from "./strips.ts";
 import {
   phArrowClockwise,
   phArrowCounterClockwise,
@@ -47,13 +46,13 @@ const hints = {
   full: "",
 } satisfies { readonly [Stage in CardStage]: string };
 
-/** What to do with the open card when its tune is played by hand. */
+/** What to do with the open card when its music is played by hand. */
 const playHints = {
-  baubles: "Tap the baubles to play the tune",
-  crank: "Turn the music box's handle to play the tune",
+  baubles: "Tap the baubles to play the music",
+  crank: "Turn the music box's handle to play the music",
 } satisfies { readonly [Play in PlayIdValue]: string };
 
-/** What a tap on the pop-up does, for a card whose tune isn't played by hand. */
+/** What a tap on the pop-up does, for a card whose music isn't played by hand. */
 const popUpHints = {
   tree: "Tap the tree to light it up",
   village: "Tap the village to light its windows",
@@ -305,19 +304,6 @@ export const playCard = Effect.fnUntraced(function* (
       ? stage === "open" || stage === "full"
       : stage === "open" && (opening === "card" || opening === "grow");
 
-  // Out of Order lies over the envelope till it's solved or skipped, unless
-  // the card's shown past its envelope already
-  const game =
-    options.at === undefined
-      ? stripsGame(
-          card,
-          () => sounds === undefined || sounds.muted(),
-          () => {
-            game?.setAttribute("hidden", "");
-          },
-        )
-      : undefined;
-
   // A game is never in the way of the card: this skips it from the start
   const skip = h(
     "gw-button",
@@ -368,7 +354,6 @@ export const playCard = Effect.fnUntraced(function* (
     overFoot,
     mute,
     calendar,
-    game,
   );
 
   box.append(layer);

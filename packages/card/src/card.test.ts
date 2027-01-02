@@ -3,10 +3,9 @@
  * and no other, and a whole card comes back out of its own link.
  */
 import { describe, expect, test } from "bun:test";
-import { Effect, Option, Result } from "effect";
+import { Effect, Option } from "effect";
 import {
   adventDoors,
-  beatsOf,
   cardOrigin,
   credits,
   decodeCard,
@@ -16,26 +15,17 @@ import {
   generateKey,
   layersOf,
   makeCard,
-  makeTune,
   type MediaSource,
   missingMedia,
-  moods,
   occasionNames,
   open,
   openText,
   openWholeCardUrl,
   pictureMedia,
-  playedBy,
-  readAbc,
-  readChords,
-  readNotes,
   sealText,
   shuffleCard,
-  stripsOf,
   templates,
   tones,
-  type Tune,
-  tuneLibrary,
   WebSource,
   wholeCardUrl,
 } from "./index.ts";
@@ -128,14 +118,10 @@ describe("card", () => {
 
   // The editor keeps each on a line of its own, so a break would split one
   // door, layer or strip in two the first time the card's saved there
-  test("an advent door, parcel layer or strip is one line", async () => {
+  test("an advent door or parcel layer is one line", async () => {
     for (const lines of [
       { on: "2026-12-25", advent: ["Open\nme"] },
       { parcel: ["Tear\nme"] },
-      {
-        tune: tuneLibrary[0]?.tune,
-        strips: ["One", "Two\nlines", "Three"],
-      },
     ]) {
       const error = await run(Effect.flip(makeCard({ ...spec, ...lines })));
 
@@ -286,128 +272,7 @@ describe("card", () => {
   });
 });
 
-describe("tunes", () => {
-  // A typo in a tune's notes would otherwise only show when someone picked
-  // it, as a card that won't save, or chords that drift off the melody
-  test("every tune in the library makes a card, its chords as long as its melody", async () => {
-    for (const { id, tune } of tuneLibrary) {
-      await run(makeCard({ ...spec, tune }));
-
-      const notes = readNotes(tune.notes);
-
-      expect(
-        notes.some((note) => note.midi !== undefined),
-        id,
-      ).toBe(true);
-
-      if (tune.chords !== undefined) {
-        expect(beatsOf(readChords(tune.chords)), id).toBe(beatsOf(notes));
-      }
-    }
-  });
-
-  test("a made-up tune makes a card, and the same seed makes the same tune", async () => {
-    for (const mood of moods) {
-      for (const seed of ["a", "b", "c", "d"]) {
-        const tune = makeTune({ mood, seed });
-
-        await run(makeCard({ ...spec, tune }));
-        expect(makeTune({ mood, seed })).toEqual(tune);
-        expect(beatsOf(readChords(tune.chords ?? ""))).toBe(
-          beatsOf(readNotes(tune.notes)),
-        );
-      }
-    }
-  });
-
-  // ABC from anywhere is what people bring, so the reader has to keep its
-  // repeats, endings, key and chords right, or an imported tune plays wrong
-  test("reads ABC with its key, repeats, endings, chords and rhythms", async () => {
-    const read = readAbc(
-      [
-        "X:1",
-        "T:Test",
-        "M:4/4",
-        "L:1/4",
-        "Q:1/4=100",
-        "K:G",
-        '|:"G"G A B c|"D7"d>c B2|1 "G"G4:|2 "C"c (3BAG "D"F2||',
-        "z4|]",
-      ].join("\n"),
-    );
-
-    expect(Result.isSuccess(read)).toBe(true);
-
-    if (Result.isFailure(read)) return;
-
-    const { tune, title } = read.success;
-
-    expect(title).toBe("Test");
-    expect(tune.tempo).toBe(100);
-    // F is sharp in G; the repeat plays the first part again before the
-    // second ending; the triplet shares two beats
-    expect(tune.notes).toBe(
-      "G4 A4 B4 C5 D5:1.5 C5:0.5 B4:2 G4:4 G4 A4 B4 C5 D5:1.5 C5:0.5 B4:2 C5 B4:0.667 A4:0.667 G4:0.667 F#4:2 -:4",
-    );
-    expect(beatsOf(readChords(tune.chords ?? ""))).toBeCloseTo(
-      beatsOf(readNotes(tune.notes)),
-    );
-    await run(makeCard({ ...spec, tune }));
-  });
-
-  test("a tune played in by hand keeps the sender's timing", async () => {
-    const written: Tune = {
-      instrument: "music-box",
-      tempo: 120,
-      notes: "C5 D5:.5 E5:.5 - G5:2",
-      chords: "C:2 G:3",
-    };
-
-    // Played exactly as written, half a second a beat, it comes back the same
-    const asWritten = playedBy(written, [0, 0.5, 0.75, 1.5]);
-
-    expect(Result.isSuccess(asWritten)).toBe(true);
-
-    if (Result.isFailure(asWritten)) return;
-
-    expect(asWritten.success.tempo).toBe(120);
-    expect(asWritten.success.notes).toBe("C5 D5:.5 E5:.5 - G5:2");
-    expect(asWritten.success.hand).toBe(true);
-
-    // Held back before the last note, the gap before it grows, and the chords
-    // still last as long as the melody
-    const heldBack = playedBy(written, [0, 0.5, 0.75, 2]);
-
-    if (Result.isFailure(heldBack)) throw new Error(heldBack.failure.reason);
-
-    const notes = readNotes(heldBack.success.notes);
-    const chords = readChords(heldBack.success.chords ?? "");
-
-    expect((notes[2]?.beats ?? 0) + (notes[3]?.beats ?? 0)).toBeGreaterThan(
-      1.5,
-    );
-    expect(beatsOf(chords)).toBeCloseTo(beatsOf(notes), 1);
-    await run(makeCard({ ...spec, tune: heldBack.success }));
-  });
-
-  test("a tune cut into strips plays back whole in order", () => {
-    const tune = tuneLibrary[0]?.tune;
-
-    if (tune === undefined) throw new Error("The library has no tunes");
-
-    const strips = stripsOf(tune, 4);
-
-    expect(strips.length).toBe(4);
-    expect(strips.map((strip) => strip.notes).join(" ")).toBe(tune.notes);
-
-    // Each strip about a quarter of the tune
-    const whole = beatsOf(readNotes(tune.notes));
-
-    for (const strip of strips) {
-      expect(beatsOf(readNotes(strip.notes))).toBeLessThan(whole * 0.45);
-    }
-  });
-
+describe("keepsakes", () => {
   test("an advent calendar's last door opens the day before its day", () => {
     const doors = adventDoors({
       on: "2026-12-25",
@@ -458,20 +323,31 @@ describe("tunes", () => {
     );
   });
 
-  test("a card plays its music or a tune, not both", async () => {
-    const tune = tuneLibrary[0]?.tune;
+  test("a card plays its music or a track, not both, and needs one to play", async () => {
+    const track = "jingle-bells-chimes";
 
-    const track = {
+    const own = {
       id: "TTTTTTTTTTTTTTTTTTTTTT",
       kind: "audio",
       type: "audio/mpeg",
       source: WebSource.make({ url: "https://example.com/a.mp3" }),
     };
 
-    const refused = await run(
-      Effect.flip(makeCard({ ...spec, tune, music: track.id, media: [track] })),
-    );
+    const music = { music: own.id, media: [own] };
 
-    expect(refused._tag).toBe("SchemaError");
+    await run(makeCard({ ...spec, track, play: "crank" }));
+    await run(makeCard({ ...spec, ...music, play: "baubles" }));
+
+    for (const refused of [
+      { track, ...music },
+      { play: "crank" },
+      // What cards said before built-in tracks, refused rather than dropped
+      { tune: { instrument: "music-box", tempo: 100, notes: "C5" } },
+      { strips: ["One", "Two", "Three"] },
+    ]) {
+      const error = await run(Effect.flip(makeCard({ ...spec, ...refused })));
+
+      expect(error._tag).toBe("SchemaError");
+    }
   });
 });

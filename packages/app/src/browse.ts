@@ -2,7 +2,7 @@
  * Browse, the home page at `/` and `/browse`, and a page for each of its
  * sections at `/browse/<name>`. The home page is a grid of sections, each a
  * card that opens its own page: Featured, a section for each setup a card
- * can have (pop-up books, 3D scenes, crackers, pop-ups, tunes played by
+ * can have (pop-up books, 3D scenes, crackers, pop-ups, music played by
  * hand, and ways to open), then Templates, a section for each category, as
  * a card shop sorts its racks. A setup's page shows its cards large, with a
  * line on what each does and a badge for every part of it; a category's
@@ -21,7 +21,6 @@ import {
   designIds,
   type DesignIdValue,
   hasCracker,
-  libraryTuneOf,
   openingOf,
   type PopUpIdValue,
   sizeDimensions,
@@ -31,6 +30,7 @@ import {
   toneNames,
   tones,
 } from "@timmo001/cardstock-card";
+import { trackInfo } from "@timmo001/cardstock-card/music/catalog";
 import { paintFront } from "@timmo001/cardstock-card/flat";
 import { Effect, Exit, Option, Schema } from "effect";
 import {
@@ -152,10 +152,10 @@ const setups = [
   {
     id: "played",
     slug: "played-by-hand",
-    heading: "Tunes played by hand",
+    heading: "Music played by hand",
     icon: phHandTap,
     description:
-      "Whoever opens it plays the tune: baubles to tap a note at a time, or a music box to wind.",
+      "Whoever opens it plays the music: baubles to tap a few notes at a time, or a music box to wind.",
   },
   {
     id: "opens",
@@ -193,11 +193,9 @@ const categoryIcons = {
   "Just because": phSmiley,
 } satisfies { readonly [Name in Category]: string };
 
-/** The tune's name, if it has one from the library, or a word for its own. */
-const tuneName = (card: Card) =>
-  card.tune === undefined
-    ? undefined
-    : (libraryTuneOf(card.tune)?.name ?? "Its own tune");
+/** The built-in track's name, if the card has one. */
+const trackName = (card: Card) =>
+  trackInfo.find((each) => each.id === card.track)?.name;
 
 interface Badge {
   readonly icon: string;
@@ -238,12 +236,12 @@ const badgesOf = (card: Card): readonly Badge[] => {
     badges.push({ icon: phHandTap, label: "Wind the music box" });
   }
 
-  const tune = tuneName(card);
+  const track = trackName(card);
 
-  if (tune !== undefined) {
+  if (track !== undefined) {
     badges.push({
       icon: phMusicNotes,
-      label: card.musicStarts === "out" ? `${tune}, from the start` : tune,
+      label: card.musicStarts === "out" ? `${track}, from the start` : track,
     });
   }
 
@@ -612,9 +610,9 @@ const featureTile = (template: Template) =>
     ),
   );
 
-/** A plain template: its front, its name, and its tone and tune. */
+/** A plain template: its front, its name, and its tone and track. */
 const tile = (template: Template) => {
-  const tune = tuneName(template.card);
+  const track = trackName(template.card);
 
   return h(
     "a",
@@ -629,9 +627,9 @@ const tile = (template: Template) => {
     h(
       "span",
       { class: "browse-meta" },
-      tune === undefined
+      track === undefined
         ? toneNames[template.tone]
-        : `${toneNames[template.tone]} · ${tune}`,
+        : `${toneNames[template.tone]} · ${track}`,
     ),
   );
 };
@@ -741,7 +739,7 @@ const homeParts = () => [
   ),
   part(
     "Templates",
-    "Plain cards with the words written, by category. Any of them can take a pop-up, a tune or a cracker in the editor.",
+    "Plain cards with the words written, by category. Any of them can take a pop-up, a track or a cracker in the editor.",
     categorySections,
   ),
 ];

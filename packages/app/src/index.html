@@ -314,16 +314,6 @@
                           label-hidden
                         ></gw-switch>
                       </gw-setting-row>
-                      <gw-setting-row
-                        heading="A frosted front"
-                        description="Arrives frosted over, wiped clear with a finger, or a tap at a time, before it opens."
-                      >
-                        <gw-switch
-                          class="card-frost"
-                          label="A frosted front"
-                          label-hidden
-                        ></gw-switch>
-                      </gw-setting-row>
                       <gw-input
                         name="joke"
                         label="On the cracker's slip"
@@ -338,14 +328,16 @@
                         rows="3"
                         description="Wraps the envelope in a layer of paper for each line, up to five. The music plays as it's passed, and when it stops a tap tears off a layer to show its line."
                       ></gw-input>
-                      <gw-input
-                        name="strips"
-                        label="Out of order"
-                        optional
-                        multiline
-                        rows="3"
-                        description="Cuts the card's tune into a strip for each line, three to six, laid out of order to put back by ear. Each line shows on its strip once they're in order. Needs a tune."
-                      ></gw-input>
+                      <gw-setting-row
+                        heading="A frosted front"
+                        description="Arrives frosted over, wiped clear with a finger, or a tap at a time, before it opens."
+                      >
+                        <gw-switch
+                          class="card-frost"
+                          label="A frosted front"
+                          label-hidden
+                        ></gw-switch>
+                      </gw-setting-row>
                       <gw-input
                         name="on"
                         type="date"
@@ -506,34 +498,31 @@
                           ></gw-menu-button>
                         </div>
                         <p class="card-list-none">
-                          None yet. The card opens to its own sounds. Add a tune
-                          the card plays itself, make one up, or use a track.
+                          None yet. The card opens to its own sounds. Add a
+                          built-in track, or one of your own.
                         </p>
                         <div class="card-rows" role="list"></div>
                         <div class="card-music-settings" hidden>
                           <gw-setting-row
-                            class="card-tune-setting"
-                            heading="Tune"
-                            description="One of ours, or make one up in a mood"
+                            class="card-track-setting"
+                            heading="Track"
+                            description="One of ours, looping once it starts"
                           >
-                            <gw-select
-                              class="card-tune"
-                              label="Tune"
-                              label-hidden
-                            ></gw-select>
+                            <gw-row>
+                              <gw-select
+                                class="card-track"
+                                label="Track"
+                                label-hidden
+                              ></gw-select>
+                              <gw-button
+                                class="card-listen"
+                                appearance="outlined"
+                                size="small"
+                                >Play</gw-button
+                              >
+                            </gw-row>
                           </gw-setting-row>
                           <gw-setting-row
-                            class="card-tune-setting"
-                            heading="Played on"
-                          >
-                            <gw-select
-                              class="card-instrument"
-                              label="Played on"
-                              label-hidden
-                            ></gw-select>
-                          </gw-setting-row>
-                          <gw-setting-row
-                            class="card-tune-setting"
                             heading="Who plays it"
                             description="The card, or whoever opens it, by hand"
                           >
@@ -552,47 +541,6 @@
                               class="card-starts"
                               label="Starts"
                             ></gw-segmented>
-                          </gw-setting-row>
-                          <gw-setting-row
-                            class="card-tune-setting card-hand-setting"
-                            heading="Your playing"
-                            description="Tap it in your own time, and it plays the way you played it"
-                          >
-                            <gw-row>
-                              <gw-button
-                                class="card-hand-written"
-                                appearance="plain"
-                                size="small"
-                                hidden
-                                >As written</gw-button
-                              >
-                              <gw-button
-                                class="card-hand-play"
-                                appearance="outlined"
-                                size="small"
-                                >Play it in</gw-button
-                              >
-                            </gw-row>
-                          </gw-setting-row>
-                          <gw-setting-row
-                            class="card-tune-setting"
-                            heading="Your own tune"
-                            description="Write one on a keyboard, or import one in ABC"
-                          >
-                            <gw-row>
-                              <gw-button
-                                class="card-write-tune"
-                                appearance="outlined"
-                                size="small"
-                                >Write</gw-button
-                              >
-                              <gw-button
-                                class="card-import-abc"
-                                appearance="outlined"
-                                size="small"
-                                >Import</gw-button
-                              >
-                            </gw-row>
                           </gw-setting-row>
                         </div>
                       </div>
@@ -642,72 +590,6 @@
               and music load from their web addresses.
             </p>
             <gw-copy class="card-whole-copy" label="The card's link"></gw-copy>
-          </gw-dialog>
-          <!-- The sender taps the tune in, and the card keeps their timing -->
-          <gw-dialog class="card-hand-dialog" heading="Play it yourself">
-            <gw-stack>
-              <p>
-                Tap the pad, or press Space, once for each note, in your own
-                time. The card plays it back just as you played it. Stop
-                whenever you like: the rest follows at your speed.
-              </p>
-              <gw-button
-                class="card-hand-pad"
-                appearance="outlined"
-                size="large"
-                >Tap for the next note</gw-button
-              >
-              <p class="card-hand-count" aria-live="polite"></p>
-            </gw-stack>
-            <gw-button
-              slot="actions"
-              class="card-hand-again"
-              variant="neutral"
-              appearance="plain"
-              >Start again</gw-button
-            >
-            <gw-button slot="actions" class="card-hand-keep" disabled
-              >Keep it</gw-button
-            >
-          </gw-dialog>
-          <!-- Writing a tune on a small keyboard, a note at a time -->
-          <gw-dialog class="card-write-dialog" heading="Write a tune">
-            <gw-stack>
-              <p>
-                Pick how long the next note lasts, then tap a key to add it.
-                Each key plays as you add it.
-              </p>
-              <gw-segmented
-                class="write-length"
-                label="How long"
-              ></gw-segmented>
-              <div class="write-keys" role="group" aria-label="Keys"></div>
-              <gw-row>
-                <gw-button class="write-rest" appearance="outlined" size="small"
-                  >Add a rest</gw-button
-                >
-                <gw-button class="write-undo" appearance="plain" size="small"
-                  >Undo</gw-button
-                >
-              </gw-row>
-              <gw-setting-row heading="Speed">
-                <gw-segmented class="write-speed" label="Speed"></gw-segmented>
-              </gw-setting-row>
-              <p class="write-notes" aria-live="polite"></p>
-            </gw-stack>
-            <gw-button
-              slot="actions"
-              class="write-clear"
-              variant="neutral"
-              appearance="plain"
-              >Clear</gw-button
-            >
-            <gw-button slot="actions" class="write-listen" appearance="outlined"
-              >Listen</gw-button
-            >
-            <gw-button slot="actions" class="write-use" disabled
-              >Use it</gw-button
-            >
           </gw-dialog>
           <!-- The sender signs, or draws something small, with a finger -->
           <gw-dialog class="card-ink-dialog" heading="Sign it">
@@ -764,36 +646,6 @@
               class="card-web-use"
               data-needs-changes
               >Use it</gw-button
-            >
-          </gw-popover>
-          <!-- A tune in ABC notation, pasted or by the address of its file -->
-          <gw-popover class="card-abc-popover" heading="Import a tune">
-            <gw-stack>
-              <p class="card-web-help">
-                Paste a tune in ABC notation, or the address of an .abc file.
-                Its notes go in the card, so it travels in its link.
-                <a
-                  href="https://cardstock.timmo.dev/tunes"
-                  target="_blank"
-                  rel="noopener"
-                  >Where to find tunes</a
-                >
-              </p>
-              <gw-input
-                name="abc"
-                label="ABC or address"
-                multiline
-                rows="6"
-                placeholder="X:1&#10;T:My tune&#10;K:G&#10;GABc dedB|"
-                autofocus
-              ></gw-input>
-            </gw-stack>
-            <gw-button
-              slot="actions"
-              size="small"
-              class="card-abc-use"
-              data-needs-changes
-              >Import it</gw-button
             >
           </gw-popover>
         </template>

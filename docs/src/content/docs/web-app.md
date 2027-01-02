@@ -33,13 +33,13 @@ The app has:
 
 - **Browse,** the home page: ready-made cards, in sections. **Featured** has
   a section for every setup a card can have: pop-up books, 3D scenes,
-  crackers, pop-ups, tunes played by hand, and the ways to open and sizes.
+  crackers, pop-ups, music played by hand, and the ways to open and sizes.
   **Templates** has one for each category, such as Seasonal, Birthdays and
   Thank you. Each section is a card showing a few of its fronts and how many
   it holds, and opens its own page. A setup's page shows its cards large,
   each with a line on what it does and a badge for every part of it. A
   category's page shows its featured cards first, then its plain ones by
-  occasion, each with its tone and tune. **Filters** opens a sheet that
+  occasion, each with its tone and track. **Filters** opens a sheet that
   narrows every page by occasion, tone (funny, cheeky, punny, dry, heartfelt
   or sweet) and design, and stays as you left it. **Shuffle** starts a new
   card picked at random, and **New card** a blank one.
@@ -53,8 +53,7 @@ The app has:
   artwork on the front where the design has a choice, effect, size, how it
   opens, its pop-up with up to three small things hidden behind it, each with
   a note, a string of bulbs or a pair of candles that light up as it's opened,
-  a cracker, pass the parcel with a line a layer, Out of Order with its tune
-  cut into strips to put back by ear, a frosted front to wipe
+  a cracker, pass the parcel with a line a layer, a frosted front to wipe
   clear, an advent calendar of a line a door, and the day it's for, which puts a foil postmark with
   the date on its envelope), **Front** (its title and pictures),
   **Inside** (who it's to, the message, who it's from, **Signed by hand** to
@@ -73,11 +72,10 @@ The app has:
   the menu also picks the left page or the right page, with the message.
   **Bring forward**, **Send back**, **Change the address** and **Remove** are
   in the same menu. A page plays one video at a time. The background can be
-  its own address or one of the card's pictures. The music is a tune the
-  card plays itself, one of the app's or one it makes up in a mood, on an
-  instrument you pick from its menu, or a track by its address. **Plays** in
-  the tune's menu lets whoever opens the card play it themselves, by tapping
-  baubles or turning a music box's handle. Under the front's pictures, a link opens
+  its own address or one of the card's pictures. The music is one of the
+  built-in tracks, with **Play** to hear it first, or a track of your own by
+  its address. **Who plays it** lets whoever opens the card play it
+  themselves, by tapping baubles or turning a music box's handle. Under the front's pictures, a link opens
   [Where to find pictures](/pictures). **Links on the back**, off unless you
   turn it on, lists the web addresses the card's files load from, small on
   its back. **Save for a chat** under the preview makes a picture of the

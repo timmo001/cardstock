@@ -1,0 +1,9 @@
+/// A Christmas cracker snap: a small, dry pop.
+namespace sounds_examples.cardstock_snap
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let options = sounds.SfxRenderOptions { vel: 0.70, size: 0.30, dur_s: 0.40, seed: 5 }
+        sounds_examples.cardstock_common.foley("small_pop", options, 1.0, 80.0, -24.0, 1.0, "target/cardstock_snap.wav")
+    }
+}

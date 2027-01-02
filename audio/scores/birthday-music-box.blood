@@ -1,0 +1,46 @@
+/// Happy Birthday on a Swiss comb music box: melody in G5..G6 over a light waltz. C major.
+namespace sounds_examples.cardstock_birthday_music_box
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 104.0, beats: 27.0, bar: 3.0, pickup: 1.0 }
+        let tl = sounds.Timeline.new()
+        tl.set_key(0.0, "music_box.lid", 0.80)
+        tl.set_key(0.0, "music_box.box", 0.44)
+        tl.set_key(0.0, "music_box.pin_click", 0.50)
+        tl.set_key(0.0, "music_box.shimmer", 0.48)
+        tl.set_key(0.0, "music_box.clockwork", 0.08)
+        tl.set_key(0.0, "music_box.brightness", 0.22)
+
+        // Melody, written as (key, beats). The first two notes are the pickup.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (79u8, 0.75f64), (79u8, 0.25), (81u8, 1.0), (79u8, 1.0), (84u8, 1.0), (83u8, 2.0),
+            (79u8, 0.75), (79u8, 0.25), (81u8, 1.0), (79u8, 1.0), (86u8, 1.0), (84u8, 2.0),
+            (79u8, 0.75), (79u8, 0.25), (91u8, 1.0), (88u8, 1.0), (84u8, 1.0), (83u8, 1.0), (81u8, 1.0),
+            (89u8, 0.75), (89u8, 0.25), (88u8, 1.0), (84u8, 1.0), (86u8, 1.0), (84u8, 3.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut tl, lp, at, beats, key, 0.58)
+            at += beats
+        }
+
+        // One chord a bar: bass on the downbeat, then two soft upper notes.
+        let bar: f64 = 1.0
+        for (root, mid, top) in [
+            (60u8, 72u8, 76u8), (67u8, 74u8, 77u8), (67u8, 74u8, 77u8), (60u8, 72u8, 76u8),
+            (60u8, 76u8, 79u8), (65u8, 72u8, 77u8), (60u8, 76u8, 67u8), (60u8, 72u8, 76u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut tl, lp, bar, 2.4, root, 0.31)
+            sounds_examples.cardstock_common.play(mut tl, lp, bar + 1.0, 1.4, mid, 0.23)
+            sounds_examples.cardstock_common.play(mut tl, lp, bar + 2.0, 1.2, top, 0.21)
+            bar += 3.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "music_box", tl, lp, 1.0)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_birthday_music_box.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

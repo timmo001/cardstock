@@ -1,0 +1,47 @@
+/// Auld Lang Syne on felt upright piano. F major.
+namespace sounds_examples.cardstock_auld_lang_syne_piano
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 84.0, beats: 32.0, bar: 4.0, pickup: 1.0 }
+        let piano = sounds.Timeline.new()
+
+        // Melody from a one-beat pickup.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (60u8, 1.0f64),
+            (65u8, 1.5), (65u8, 0.5), (65u8, 1.0), (69u8, 1.0),
+            (67u8, 1.5), (65u8, 0.5), (67u8, 1.0), (69u8, 1.0),
+            (65u8, 1.5), (65u8, 0.5), (69u8, 1.0), (72u8, 1.0),
+            (74u8, 3.0), (74u8, 1.0),
+            (72u8, 1.5), (69u8, 0.5), (69u8, 1.0), (65u8, 1.0),
+            (67u8, 1.5), (65u8, 0.5), (67u8, 1.0), (69u8, 1.0),
+            (65u8, 1.5), (62u8, 0.5), (62u8, 1.0), (60u8, 1.0),
+            (65u8, 3.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut piano, lp, at, beats, key, 0.62)
+            at += beats
+        }
+
+        // Left hand: a bass note, then a soft dyad, every half bar.
+        let bar: f64 = 1.0
+        for (low, mid, top) in [
+            (41u8, 53u8, 57u8), (48u8, 53u8, 57u8), (36u8, 52u8, 58u8), (43u8, 52u8, 58u8),
+            (41u8, 53u8, 57u8), (41u8, 51u8, 57u8), (46u8, 53u8, 58u8), (41u8, 53u8, 58u8),
+            (41u8, 53u8, 57u8), (48u8, 53u8, 57u8), (36u8, 52u8, 58u8), (43u8, 52u8, 58u8),
+            (46u8, 53u8, 58u8), (36u8, 52u8, 58u8), (41u8, 53u8, 57u8), (48u8, 53u8, 57u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut piano, lp, bar, 1.9, low, 0.38)
+            sounds_examples.cardstock_common.play(mut piano, lp, bar + 1.0, 1.0, mid, 0.26)
+            sounds_examples.cardstock_common.play(mut piano, lp, bar + 1.0, 1.0, top, 0.26)
+            bar += 2.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "felt_upright", piano, lp, 1.0)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_auld_lang_syne_piano.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

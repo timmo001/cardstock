@@ -1,0 +1,9 @@
+/// The cover turning open: a softer, broader page turn.
+namespace sounds_examples.cardstock_open
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let options = sounds.SfxRenderOptions { vel: 0.50, size: 0.75, dur_s: 0.65, seed: 23 }
+        sounds_examples.cardstock_common.foley("page_turn", options, 12.0, 120.0, -27.0, 1.7, "target/cardstock_open.wav")
+    }
+}

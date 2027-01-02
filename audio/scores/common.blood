@@ -1,0 +1,106 @@
+/// Shared plumbing for the Cardstock scores: every note is written into identical passes, pass 2
+/// is sliced out so its start already carries the tail of pass 1 (a seamless loop), and music is
+/// mastered to -21 LUFS / -3 dBTP.
+namespace sounds_examples.cardstock_common
+
+/// Loop timing for one score. Positions and lengths are in beats.
+pub struct Loop {
+    pub bpm: f64
+    pub beats: f64
+    pub bar: f64
+    pub pickup: f64 = 0.0
+}
+
+/// Small metric accent: a little weight on each downbeat so lines breathe.
+priv fn accent(lp: Loop, at: f64) -> f32 {
+    let pos = at - lp.pickup
+    if pos < 0.0 { return -0.02f32 }
+    while pos >= lp.bar - 0.001 { pos -= lp.bar }
+    if pos < 0.01 && pos > -0.01 { 0.05f32 } else { 0.0f32 }
+}
+
+/// Writes one note into two passes, plus a third whose first attack feeds the seam crossfade. `at` is the beat within the loop.
+pub fn play(mut tl: sounds.Timeline, lp: Loop, at: f64, beats: f64, key: u8, vel: f32) {
+    let beat = 60.0 / lp.bpm
+    let v = vel + accent(lp, at)
+    tl.note(at * beat, beats * beat, key, v)
+    tl.note((lp.beats + at) * beat, beats * beat, key, v)
+    tl.note((lp.beats * 2.0 + at) * beat, beats * beat, key, v)
+}
+
+fn total_s(lp: Loop) -> f64 { lp.beats * 2.0 * 60.0 / lp.bpm + 0.25 }
+
+/// Renders one instrument part through its modeled room and adds it into `mix` at `gain`.
+pub fn part(mut mix: Vec<f32>, inst: str, tl: sounds.Timeline, lp: Loop, gain: f32) fails { sounds.SoundError } {
+    let sp = sounds.CatalogRenderSpec { rate: sounds.SampleRate.studio(), seed: 2412, bpm: lp.bpm.to_f32(), dry: false }
+    let buf = sounds.catalog_render(inst, tl, total_s(lp), sp)?
+    for i in 0..buf.samples.len() {
+        if i < mix.len() { mix[i] += buf.samples[i] * gain } else { mix.push(buf.samples[i] * gain) }
+    }
+}
+
+/// Reports a failed render and turns the result into the process exit code.
+pub fn exit_code(done: Result<(), sounds.SoundError>) -> u8 needs { std.sys.Stdio } {
+    match done {
+        .Ok(_) => 0u8
+        .Err(e) => { std.sys.Stdio.eprintln(e.detail); 1u8 }
+    }
+}
+
+/// Applies `lift` (linear gain) through a tanh curve that never passes 0.47 (-6.6 dBFS).
+priv fn soft_lift(buf: sounds.AudioBuffer, lift: f32) -> sounds.AudioBuffer {
+    if lift <= 1.0f32 { return buf.clone() }
+    let out: Vec<f32> = Vec.with_capacity(buf.samples.len())
+    for x in buf.samples {
+        out.push(0.47f32 * std.f32.tanh(x * lift / 0.47f32))
+    }
+    sounds.AudioBuffer { sample_rate: buf.sample_rate, samples: out }
+}
+
+/// Renders one catalog paper or pop effect, fades its edges, sets a quiet RMS with a
+/// -6.5 dBTP ceiling and writes the WAV.
+pub fn foley(preset: str, options: sounds.SfxRenderOptions, fade_in_ms: f32, fade_out_ms: f32, rms_dbfs: f32, lift: f32, path: str) -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } {
+    match sounds.render_sfx_by_id(preset, options, sounds.SampleRate.studio()) {
+        .None => { std.sys.Stdio.eprintln("unknown preset ${preset}"); 1u8 }
+        .Some(raw) => {
+            sounds.stage.apply_fades(mut raw, fade_in_ms, fade_out_ms)
+            let buf = sounds.normalize_sfx_peak_rms(raw, rms_dbfs, -6.5)
+            // Paper is spiky, so the ceiling can leave it too quiet: round off the few tall peaks
+            // under -6.5 dBFS and bring the body up instead.
+            let lifted = soft_lift(buf, lift)
+            let out = sounds_examples.runner.resolve_out_path(path)
+            exit_code(try { sounds.io.write_wav(out, lifted)? })
+        }
+    }
+}
+
+/// Slices pass 2 out of the mix, masters it as a loop and writes the WAV. Synth voices differ a
+/// little between passes, so the first 20 ms fade in from whatever follows pass 2.
+pub fn finish(mix: Vec<f32>, lp: Loop, path: str) needs { std.sys.Fs, std.sys.Env } fails { sounds.SoundError } {
+    let frames: u64 = (lp.beats * 60.0 / lp.bpm * 48000.0 + 0.5).to_u64()
+    let out: Vec<f32> = Vec.with_capacity(frames * 2)
+    // A loop can start anywhere: cut at the smoothest sample in the 30 ms before the downbeat.
+    let start: u64 = frames - 1440u64
+    let best: f32 = 100.0
+    for s in (frames - 1440u64)..(frames + 1u64) {
+        let j = (s + frames) * 2
+        let step = std.f32.abs(mix[j] - mix[j - 2]) + std.f32.abs(mix[j + 1] - mix[j - 1])
+        if step < best {
+            best = step
+            start = s
+        }
+    }
+    let fade: u64 = 960u64
+    for i in 0u64..(frames * 2) {
+        let v = mix[start * 2 + i]
+        if i < fade * 2 {
+            let w = (i / 2).to_f32() / fade.to_f32()
+            out.push(v * w + mix[(start + frames) * 2 + i] * (1.0f32 - w))
+        } else {
+            out.push(v)
+        }
+    }
+    let pass2 = sounds.AudioBuffer { sample_rate: 48000u32, samples: out }
+    let out_path = sounds_examples.runner.resolve_out_path(path)
+    sounds.io.write_wav(out_path, sounds.master_loop(pass2, -21.0, -3.0, 400.0))?
+}

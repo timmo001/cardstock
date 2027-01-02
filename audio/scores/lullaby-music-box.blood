@@ -1,0 +1,51 @@
+/// Brahms' Lullaby on music box with folk harp. C major, 3/4.
+namespace sounds_examples.cardstock_lullaby_music_box
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 72.0, beats: 24.0, bar: 3.0, pickup: 1.0 }
+        let mbox = sounds.Timeline.new()
+        let harp = sounds.Timeline.new()
+        mbox.set_key(0.0, "music_box.lid", 0.70)
+        mbox.set_key(0.0, "music_box.pin_click", 0.34)
+        mbox.set_key(0.0, "music_box.clockwork", 0.05)
+        mbox.set_key(0.0, "music_box.brightness", 0.18)
+
+        // Melody from a two-note pickup.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (76u8, 0.5f64), (76u8, 0.5),
+            (79u8, 1.5), (76u8, 0.5), (76u8, 1.0),
+            (79u8, 2.0), (76u8, 0.5), (79u8, 0.5),
+            (84u8, 1.0), (83u8, 1.0), (81u8, 1.0),
+            (81u8, 1.0), (79u8, 1.0), (74u8, 0.5), (76u8, 0.5),
+            (77u8, 1.0), (74u8, 1.0), (74u8, 0.5), (76u8, 0.5),
+            (77u8, 2.0), (74u8, 0.5), (77u8, 0.5),
+            (83u8, 0.5), (81u8, 0.5), (79u8, 1.0), (83u8, 1.0),
+            (84u8, 2.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut mbox, lp, at, beats, key, 0.54)
+            at += beats
+        }
+
+        // One folk harp note a beat.
+        let bar: f64 = 1.0
+        for (low, fifth, third) in [
+            (48u8, 55u8, 64u8), (48u8, 55u8, 64u8), (45u8, 52u8, 60u8), (48u8, 55u8, 64u8),
+            (50u8, 57u8, 65u8), (43u8, 53u8, 59u8), (43u8, 53u8, 59u8), (48u8, 55u8, 64u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut harp, lp, bar, 2.8, low, 0.44)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 1.0, 1.8, fifth, 0.32)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 2.0, 1.0, third, 0.3)
+            bar += 3.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "music_box", mbox, lp, 0.9)?
+            sounds_examples.cardstock_common.part(mut mix, "folk_harp", harp, lp, 0.6)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_lullaby_music_box.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

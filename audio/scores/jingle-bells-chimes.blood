@@ -1,0 +1,61 @@
+/// Jingle Bells chorus on hand chimes and glockenspiel. C major.
+namespace sounds_examples.cardstock_jingle_bells_chimes
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 112.0, beats: 32.0, bar: 4.0 }
+        let chimes = sounds.Timeline.new()
+        let glock = sounds.Timeline.new()
+
+        // Chorus melody on hand chimes, doubled softly an octave up on glockenspiel.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (76u8, 1.0f64), (76u8, 1.0), (76u8, 2.0),
+            (76u8, 1.0), (76u8, 1.0), (76u8, 2.0),
+            (76u8, 1.0), (79u8, 1.0), (72u8, 1.5), (74u8, 0.5),
+            (76u8, 4.0),
+            (77u8, 1.0), (77u8, 1.0), (77u8, 1.5), (77u8, 0.5),
+            (77u8, 1.0), (76u8, 1.0), (76u8, 1.0), (76u8, 0.5), (76u8, 0.5),
+            (76u8, 1.0), (74u8, 1.0), (74u8, 1.0), (76u8, 1.0),
+            (74u8, 2.0), (79u8, 2.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut chimes, lp, at, beats, key, 0.58)
+            at += beats
+        }
+        let high: f64 = 0.0
+        for (key, beats) in [
+            (76u8, 1.0f64), (76u8, 1.0), (76u8, 2.0),
+            (76u8, 1.0), (76u8, 1.0), (76u8, 2.0),
+            (76u8, 1.0), (79u8, 1.0), (72u8, 1.5), (74u8, 0.5),
+            (76u8, 4.0),
+            (77u8, 1.0), (77u8, 1.0), (77u8, 1.5), (77u8, 0.5),
+            (77u8, 1.0), (76u8, 1.0), (76u8, 1.0), (76u8, 0.5), (76u8, 0.5),
+            (76u8, 1.0), (74u8, 1.0), (74u8, 1.0), (76u8, 1.0),
+            (74u8, 2.0), (79u8, 2.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut glock, lp, high, beats, key + 12u8, 0.34)
+            high += beats
+        }
+
+        // Warm chime chords on beats one and three.
+        let bar: f64 = 0.0
+        for (low, mid) in [
+            (60u8, 67u8), (60u8, 64u8), (60u8, 67u8), (60u8, 64u8),
+            (65u8, 69u8), (60u8, 67u8), (62u8, 66u8), (59u8, 65u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut chimes, lp, bar, 1.9, low, 0.36)
+            sounds_examples.cardstock_common.play(mut chimes, lp, bar, 1.9, mid, 0.3)
+            sounds_examples.cardstock_common.play(mut chimes, lp, bar + 2.0, 1.9, low, 0.32)
+            sounds_examples.cardstock_common.play(mut chimes, lp, bar + 2.0, 1.9, mid, 0.26)
+            bar += 4.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "hand_chimes", chimes, lp, 1.4)?
+            sounds_examples.cardstock_common.part(mut mix, "glockenspiel", glock, lp, 0.35)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_jingle_bells_chimes.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

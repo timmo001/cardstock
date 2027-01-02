@@ -1,0 +1,45 @@
+/// Silent Night: celesta melody over a rocking concert harp. C major.
+namespace sounds_examples.cardstock_silent_night_harp
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 66.0, beats: 24.0, bar: 3.0 }
+        let celesta = sounds.Timeline.new()
+        let harp = sounds.Timeline.new()
+
+        // Opening eight bars, three beats a bar.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (79u8, 1.5f64), (81u8, 0.5), (79u8, 1.0), (76u8, 3.0),
+            (79u8, 1.5), (81u8, 0.5), (79u8, 1.0), (76u8, 3.0),
+            (86u8, 2.0), (86u8, 1.0), (83u8, 3.0),
+            (84u8, 2.0), (84u8, 1.0), (79u8, 3.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut celesta, lp, at, beats, key, 0.52)
+            at += beats
+        }
+
+        // Rocking harp arpeggio: up through the chord and back.
+        let bar: f64 = 0.0
+        for (low, fifth, mid, top) in [
+            (48u8, 55u8, 60u8, 64u8), (48u8, 55u8, 60u8, 64u8), (48u8, 55u8, 60u8, 64u8), (48u8, 55u8, 60u8, 64u8),
+            (43u8, 55u8, 59u8, 65u8), (43u8, 55u8, 59u8, 65u8), (48u8, 55u8, 60u8, 64u8), (48u8, 55u8, 60u8, 64u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut harp, lp, bar, 2.9, low, 0.46)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 0.5, 1.5, fifth, 0.34)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 1.0, 1.5, mid, 0.34)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 1.5, 1.4, top, 0.36)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 2.0, 1.0, mid, 0.3)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 2.5, 0.6, fifth, 0.28)
+            bar += 3.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "celesta", celesta, lp, 1.5)?
+            sounds_examples.cardstock_common.part(mut mix, "concert_harp", harp, lp, 0.6)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_silent_night_harp.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

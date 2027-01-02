@@ -1,0 +1,43 @@
+/// Happy Birthday as a celesta and concert harp chamber duet. C major waltz.
+namespace sounds_examples.cardstock_birthday_celesta_harp
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 104.0, beats: 27.0, bar: 3.0, pickup: 1.0 }
+        let celesta = sounds.Timeline.new()
+        let harp = sounds.Timeline.new()
+
+        // Melody as (key, beats). The first two notes are the pickup.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (67u8, 0.75f64), (67u8, 0.25), (69u8, 1.0), (67u8, 1.0), (72u8, 1.0), (71u8, 2.0),
+            (67u8, 0.75), (67u8, 0.25), (69u8, 1.0), (67u8, 1.0), (74u8, 1.0), (72u8, 2.0),
+            (67u8, 0.75), (67u8, 0.25), (79u8, 1.0), (76u8, 1.0), (72u8, 1.0), (71u8, 1.0), (69u8, 1.0),
+            (77u8, 0.75), (77u8, 0.25), (76u8, 1.0), (72u8, 1.0), (74u8, 1.0), (72u8, 3.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut celesta, lp, at, beats, key, 0.55)
+            at += beats
+        }
+
+        // A rising harp arpeggio under each waltz bar.
+        let bar: f64 = 1.0
+        for (low, fifth, third, top) in [
+            (48u8, 55u8, 60u8, 64u8), (43u8, 55u8, 59u8, 65u8), (43u8, 55u8, 62u8, 65u8), (48u8, 55u8, 60u8, 64u8),
+            (48u8, 55u8, 64u8, 67u8), (41u8, 53u8, 57u8, 60u8), (48u8, 55u8, 64u8, 67u8), (48u8, 55u8, 60u8, 64u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut harp, lp, bar, 2.8, low, 0.48)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 0.5, 2.2, fifth, 0.38)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 1.0, 1.8, third, 0.36)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 2.0, 1.4, top, 0.34)
+            bar += 3.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "celesta", celesta, lp, 0.85)?
+            sounds_examples.cardstock_common.part(mut mix, "concert_harp", harp, lp, 0.65)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_birthday_celesta_harp.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

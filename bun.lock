@@ -71,9 +71,9 @@
       "version": "0.0.0",
       "dependencies": {
         "@fontsource-variable/bricolage-grotesque": "6.0.3",
-        "@fontsource-variable/caveat": "6.0.2",
-        "@fontsource-variable/cormorant-garamond": "6.0.2",
-        "@fontsource-variable/fraunces": "6.0.3",
+        "@fontsource-variable/caveat": "6.0.3",
+        "@fontsource-variable/cormorant-garamond": "6.0.3",
+        "@fontsource-variable/fraunces": "6.0.4",
         "@timmo001/particles": "0.1.1",
         "effect": "4.2.3",
         "gifenc": "1.0.3",
@@ -428,13 +428,13 @@
 
     "@fontsource-variable/bricolage-grotesque": ["@fontsource-variable/bricolage-grotesque@6.0.3", "", {}, "sha512-vaPBb1TRsju5c9G6yrDN/ALR3qn3TTZYCl7SqBS0Z8kxi4Fok8N8UQWs6kPwExitAiYR+T6Mjz7RzxmQ2nUntg=="],
 
-    "@fontsource-variable/caveat": ["@fontsource-variable/caveat@6.0.2", "", {}, "sha512-x+tafpDVT/IM7+oDS743oIACXtJC32VsXvqqWtdnz3q7vESglYJaxl/sPsEX+x45iUwOqXsilk0R+DUO4X5/pA=="],
+    "@fontsource-variable/caveat": ["@fontsource-variable/caveat@6.0.3", "", {}, "sha512-BOGBYhPQLzM3jwzJt8AmJE24yNznFmDgFWIqBeyCWpb55iAFlnqdxUlgMtI6TRBQR7nj1AlAlx0bciTacUHV5A=="],
 
-    "@fontsource-variable/cormorant-garamond": ["@fontsource-variable/cormorant-garamond@6.0.2", "", {}, "sha512-tSnr65jjoqNBD+QL7pfouw439yol1bFlR/VZeXwjOnpvXadcMbUFXpfa6VfZKyrfxSbf1uc1fCwnuFsZ+kUbqw=="],
+    "@fontsource-variable/cormorant-garamond": ["@fontsource-variable/cormorant-garamond@6.0.3", "", {}, "sha512-cgNhJfOAHpBhBE02xN/fHl6ThkiG+o2GBNMFVajA1NIW9FQ920iaQZj5yYXRtX4ZltFxiGTdNXOY79oU0A/jcw=="],
 
     "@fontsource-variable/figtree": ["@fontsource-variable/figtree@6.0.1", "", {}, "sha512-F85BdAajd8zdEcFGm+98Po8N64bls9ME7SfFD+YJzi983zN0Kzps5r8oiQTqpq5hmOHMVIet4wKMUwpPVtzUiw=="],
 
-    "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@6.0.3", "", {}, "sha512-7FDBqTuk3bvI0sSIMpTalWKRHuJQNdjKIdb7Sxq4lbS6CFOnNm85P/Mr+7ly+GRq3EpNZmXo2+uyf+wcf/SNew=="],
+    "@fontsource-variable/fraunces": ["@fontsource-variable/fraunces@6.0.4", "", {}, "sha512-YAXmzADLTtBhfIVKGy8MeFPE6JQZvgGEaPaqIS2Uz45jp5eEAiv5MtGXUK0g4uIPHjfr7NrvexeSrL2VIESVWg=="],
 
     "@fontsource-variable/geist-mono": ["@fontsource-variable/geist-mono@6.0.2", "", {}, "sha512-RP9ishAvx0A6oybL9Xw+r/BmeQH7uxGfstap9KNO9UkXc4Ces+yRRoO8vW+GgFl3juKSOE0rqUGarwi07ymJPw=="],
 

@@ -1,56 +1,186 @@
 ---
-title: Overview
+title: Cardstock
 description: Greeting cards an agent makes from a description, opened by link as a 3D paper card.
+mode: custom
+search:
+  keywords: [overview, greeting card, 3D, link, agent, install]
 ---
 
-Cardstock makes greeting cards. You tell an agent what the card is for, and
-it writes the words and picks pictures from around the web. You get the
-card's link, with the whole card sealed in it, and whoever opens it sees an
-envelope that opens into a paper card, with the effect and music you chose.
+<LandingOpening headline="Ask an agent for a greeting card, and send it as a link.">
+  <a slot="actions" href="https://cards.timmo.dev">
+    Make a card
+  </a>
+  <a slot="actions" href="/making-a-card">
+    Read the docs
+  </a>
+  <DemoStage
+    hideFailed
+    hint="Try it: tap the envelope."
+    storagePrefix="cardstock-demo:"
+    frames={[
+      {
+        name: "card",
+        src: "/embeds/demo/",
+        title: "A made-up card in Cardstock's own viewer",
+        label: "A made-up card",
+      },
+    ]}
+    jumps={[
+      {
+        label: "Christmas card",
+        change: { look: "christmas" },
+        say: "The same words on the Christmas design, with snow.",
+      },
+      {
+        label: "Pop-up cake",
+        change: { look: "cake" },
+        say: "The same card with a cake that pops up.",
+      },
+      {
+        label: "With a tune",
+        change: { look: "tune" },
+        say: "The same card, with Happy Birthday as it opens.",
+      },
+    ]}
+  >
+    <span slot="note">
+      Cardstock's own viewer, with a made-up card. Nothing you do here is saved.
+    </span>
+  </DemoStage>
+</LandingOpening>
 
-You can change any card afterwards in the web app on your phone or computer,
-and save it as a still, an MP4 or a GIF to send in a chat.
+## The whole card is in its link [#see-one]
 
-## See one
+You tell an agent what the card is for. It writes the words and picks pictures
+from around the web, and you get a link. Whoever opens it sees an envelope that
+opens into a paper card.
 
-[Try the demo](/demo) here, on a made-up card.
+This is the link for the card above:
 
-[Open the demo card](https://cards.timmo.dev/c#AbqPrubkC2QAMegzrHU_nXnRnhaySrpzJvZ4Q4wwo6dGbdzqDwFU0iKfT8uEgg60FlIN7yGuWtVjLAOi3pwgxIK4qcWUXnSS2_EEd4lt23QPHcN6RHeVlQWkrJUM-bgQqIeXV48hFSN9R_ur-yUtCaXKgCgYWox84ro_VqLaXEq6nrt0UE2NVtP_H5cLNiT1ZPlOMc36DhB0a51wsCXC0Yv4081SG8n2Q1wUk_ktej60m38GjblB0dsjW3-5bsZJeg6BpiBiqLQOhSNjZWI4qsF0GBiXQMVeGdFWD_xdICztdGMTWFzCCqwj9JoGsXQqmj5pkwsU5RckGGdZ5jeNXa_iwxES2mDm6fv2C5814xoBvByF6jctLxjhtGoVcht9Ny-ZeQY7).
-It was made with `cardstock card link --file docs/demo-card.json` from the
-text in the repository, and its link is printed here on purpose. Everything
-after the `#` is the whole card, sealed with its key: it stays in your
-browser and never reaches the server, which stores nothing.
+<CardLink />
+
+Everything after the `#` is the card, compressed and encrypted, with its key.
+Your browser doesn't send that part to the server, and the server stores no
+cards. Anyone with the link can open it. [Links and privacy](/links-and-privacy).
+
+The demo card is
+[`docs/demo-card.json`](https://github.com/timmo001/cardstock/blob/main/docs/demo-card.json).
+`cardstock card link --file docs/demo-card.json` makes a link for it.
+
+## Install it [#install]
+
+<InstallSwitch href="/agents">
+  <InstallOption platform="Web app">
+
+Nothing to download. Open [cards.timmo.dev](https://cards.timmo.dev), then
+install it from your browser to keep it on your phone or computer.
+[The web app](/web-app).
+
+  </InstallOption>
+  <InstallOption platform="Agents" variant="Skills CLI">
+
+Add the skill that tells your agent how to make cards:
+
+```bash
+npx skills add timmo001/cardstock --skill cardstock
+```
+
+  </InstallOption>
+  <InstallOption platform="Agents" variant="Claude Code">
+
+Add the skill from the repository's marketplace:
+
+```text
+/plugin install cardstock --marketplace timmo001/cardstock
+```
+
+  </InstallOption>
+  <InstallOption platform="CLI">
+
+Run the `cardstock` CLI from the repository, with [Bun](https://bun.sh):
+
+```bash
+git clone https://github.com/timmo001/cardstock
+cd cardstock
+bun install
+bun packages/cli/src/cli.ts
+```
+
+  </InstallOption>
+</InstallSwitch>
 
 ## What it does
 
-- **Cards from a description:** an agent turns what you ask for into a card,
-  with pictures, video and music from their web addresses. See
-  [Making a card](/making-a-card) and [Where to find pictures](/pictures).
-- **The card in its link:** the whole card is sealed into its link, so
-  nothing is stored and the server never sees it. See
-  [Links and privacy](/links-and-privacy).
-- **A 3D paper card:** the envelope, the fold and the paper are drawn with
-  three.js on WebGPU, falling back to WebGL.
-- **The web app:** make and change cards, kept on the device you made them
-  on, installed on a phone or computer. See [The web app](/web-app).
-- **For agents:** the `cardstock` CLI with Code Mode and MCP, and a skill that
-  tells an agent how to use them. See [CLI](/cli) and [Agents](/agents).
+<FeatureGrid>
+  <Feature
+    title="Makes cards from a description"
+    href="/making-a-card"
+    link="Making a card"
+  >
+    An agent turns what you ask for into a card, with pictures, video and music
+    from their web addresses.
+  </Feature>
+  <Feature title="Opens as a paper card" href="/designs" link="Designs">
+    The envelope, the fold and the paper are drawn in 3D, with the effect and
+    music you chose.
+  </Feature>
+  <Feature title="Lets you change it" href="/web-app" link="The web app">
+    Make and change cards on your phone or computer. They're kept on the device
+    you made them on.
+  </Feature>
+  <Feature
+    title="Saves it for a chat"
+    href="/web-app#saving-for-chats"
+    link="Saving for chats"
+  >
+    Save a card as a still, an MP4 or a GIF to send.
+  </Feature>
+  <Feature title="Works with your agents" href="/agents" link="Agents">
+    A `cardstock` CLI with Code Mode and MCP, and a skill that tells an agent
+    how to use them.
+  </Feature>
+  <Feature
+    title="Finds pictures"
+    href="/pictures"
+    link="Where to find pictures"
+  >
+    Pictures stay at their web addresses, and load each time the card opens.
+  </Feature>
+</FeatureGrid>
 
-## Parts
+## Questions
 
-| Part              | What it is                                                         |
-| ----------------- | ------------------------------------------------------------------ |
-| `packages/card`   | The card format, encryption, renderer, designs, effects and export |
-| `packages/app`    | The web app, with the viewer and editor                            |
-| `packages/server` | The Cloudflare Worker that serves the app and the picture fetcher  |
-| `packages/cli`    | The `cardstock` CLI, with Code Mode and MCP for agents             |
-| `docs`            | This site                                                          |
+<Question question="Does the server keep my card?">
+  No. The card is in its link, and the server stores nothing. A card's pictures,
+  video and music load from their own sites. Some sites don't allow that, so the
+  server fetches the file for your browser and keeps nothing.
+  [Privacy](/privacy).
+</Question>
+<Question question="Can I change a card after I send it?">
+  No. Edit a copy and send its new link. [Links and
+  privacy](/links-and-privacy).
+</Question>
+<Question question="Will I know when it's opened?">
+  No. Opening a card sends you no notification.
+</Question>
+<Question question="Do I need an agent?">
+  No. You can make and change cards yourself in [the web app](/web-app).
+</Question>
+<Question question="What draws the card?">
+  [three.js](https://threejs.org), on WebGPU or WebGL 2. This page's card uses
+  WebGL 2.
+</Question>
 
-## Machine-readable docs
+<span id="parts"></span>
 
-| URL                                       | Use                                      |
-| ----------------------------------------- | ---------------------------------------- |
-| https://cardstock.timmo.dev/llms.txt      | Compact page index                       |
-| https://cardstock.timmo.dev/llms-full.txt | Full docs bundle                         |
-| https://cardstock.timmo.dev/mcp           | Hosted MCP (search, page and navigation) |
-| `/{route}.md`                             | One page as Markdown                     |
+<Question question="What's in the repository?">
+  - `packages/card`: the card format, encryption, renderer, designs, effects and
+  export - `packages/app`: the web app, with the viewer and editor -
+  `packages/server`: the Cloudflare Worker that serves the app and the picture
+  fetcher - `packages/cli`: the `cardstock` CLI, with Code Mode and MCP for
+  agents - `docs`: this site
+</Question>
+
+<span id="machine-readable-docs"></span>
+
+[Try the demo](/demo) · [Source](https://github.com/timmo001/cardstock) · [Privacy](/privacy) · <a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a> · <a href="/mcp">MCP</a> · Add `.md` to a page's address for Markdown.

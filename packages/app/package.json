@@ -21,9 +21,9 @@
     "@fontsource-variable/geist-mono": "6.0.2",
     "@timmo001/cardstock-card": "workspace:*",
     "@timmo001/cardstock-server": "workspace:*",
-    "@timmo001/groundwork-pwa": "0.128.0",
-    "@timmo001/groundwork-tokens": "0.128.0",
-    "@timmo001/groundwork-ui": "0.128.0",
+    "@timmo001/groundwork-pwa": "0.134.1",
+    "@timmo001/groundwork-tokens": "0.134.1",
+    "@timmo001/groundwork-ui": "0.134.1",
     "effect": "4.2.3"
   },
   "devDependencies": {

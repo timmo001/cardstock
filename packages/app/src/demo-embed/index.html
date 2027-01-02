@@ -1,6 +1,7 @@
 <!-- The docs demo's page: the viewer alone, playing a made-up card. It's
      framed by the docs' /demo page, so it has no app shell, service worker
-     or manifest, and may connect only to its own site. -->
+     or manifest, and may connect only to its own site. On the docs home
+     page's stage it shows a still of the sealed card till the first press. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -27,6 +28,12 @@
         tabindex="0"
         aria-label="A made-up card. Tap it, or press Enter, to open it."
       ></canvas>
+      <button class="demo-still" type="button" hidden>
+        <img alt="A sealed envelope." />
+        <span class="player-foot">
+          <span class="demo-still-hint">Tap the envelope to open it</span>
+        </span>
+      </button>
       <div
         class="viewer-loading"
         role="progressbar"

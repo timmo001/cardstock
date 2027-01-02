@@ -11,6 +11,13 @@ export default defineConfig(
     github: { owner: "timmo001", repo: "cardstock" },
     // The repository doesn't cut releases, so there's no changelog to read
     releases: false,
+    // In the Markdown for agents, the home page's live link has no value to show
+    agents: {
+      markdownComponents: {
+        CardLink: () =>
+          "The web page shows it, with what's in it. `cardstock card link` makes one.",
+      },
+    },
     navigation: {
       sidebar: [
         "/",

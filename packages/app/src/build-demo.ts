@@ -23,7 +23,9 @@ export const buildDemo = async (outDir: string) => {
     splitting: true,
     naming: {
       entry: "index.[ext]",
-      chunk: "chunks/[name]-[hash].[ext]",
+      // Beside the entry: a sound or font's address is relative to the chunk
+      // naming it, but is asked for from the page
+      chunk: "[name]-[hash].[ext]",
       asset: "assets/[name]-[hash].[ext]",
     },
     plugins: [
@@ -62,6 +64,10 @@ export const buildDemo = async (outDir: string) => {
   await Bun.write(
     path.join(outDir, "logo.svg"),
     Bun.file(path.join(source, "logo.svg")),
+  );
+  await Bun.write(
+    path.join(outDir, "sealed.webp"),
+    Bun.file(path.join(demo, "sealed.webp")),
   );
 };
 

@@ -8,6 +8,14 @@
 @import "@fontsource-variable/figtree";
 @import "@fontsource-variable/geist-mono";
 
+/* Keeps the foot of the home page's card, with its hint and buttons, on screen
+   under the headline */
+@media (min-width: 52rem) {
+  :root {
+    --gw-demo-stage-height: clamp(30rem, 100vh - 21.25rem, 43rem);
+  }
+}
+
 /* cardstock.json, rendered by scripts/theme.ts: start */
 :root {
   --blume-radius: 20px;

@@ -10,19 +10,23 @@
     "check": "bun ../packages/app/src/build-demo.ts && bun scripts/theme.ts && blume check --strict --isolated",
     "preview": "blume preview",
     "brand": "bun scripts/brand-images.ts",
-    "theme": "bun scripts/theme.ts"
+    "theme": "bun scripts/theme.ts",
+    "still": "bun scripts/demo-still.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.11",
     "@fontsource-variable/figtree": "6.0.1",
     "@fontsource-variable/geist-mono": "6.0.2",
-    "@timmo001/docs-kit": "0.128.0",
-    "@timmo001/groundwork-tokens": "0.128.0",
+    "@timmo001/cardstock-card": "workspace:*",
+    "@timmo001/docs-kit": "0.134.1",
+    "@timmo001/groundwork-tokens": "0.134.1",
     "blume": "2.3.2",
+    "effect": "4.2.3",
     "sharp": "0.35.6"
   },
   "devDependencies": {
     "astro": "7.5.8",
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
     "wrangler": "4.177.0"
   }

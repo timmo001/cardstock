@@ -22,9 +22,9 @@
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "6.0.3",
-    "@fontsource-variable/caveat": "6.0.2",
-    "@fontsource-variable/cormorant-garamond": "6.0.2",
-    "@fontsource-variable/fraunces": "6.0.3",
+    "@fontsource-variable/caveat": "6.0.3",
+    "@fontsource-variable/cormorant-garamond": "6.0.3",
+    "@fontsource-variable/fraunces": "6.0.4",
     "@timmo001/particles": "0.1.1",
     "effect": "4.2.3",
     "gifenc": "1.0.3",

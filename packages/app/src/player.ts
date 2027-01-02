@@ -17,6 +17,7 @@ import {
 import {
   type CardRenderer,
   type CardStage,
+  type StageDirection,
   mountCard,
   nextStage,
   type Picture,
@@ -129,7 +130,14 @@ export interface PlayOptions {
    */
   readonly at?: CardStage | undefined;
   /** Called as the card reaches each stage, either way. */
-  readonly onStage?: (stage: CardStage) => void;
+  readonly onStage?: (stage: CardStage, direction: StageDirection) => void;
+  /** Called as the card finishes moving to a stage. */
+  readonly onSettled?: (stage: CardStage) => void;
+  /**
+   * Shows sound as off while the browser holds it back, such as on a card
+   * opened by a press outside its frame.
+   */
+  readonly showBlocked?: boolean | undefined;
   /**
    * Where the hint and Back go instead of over the foot of the card, such as
    * under an editor's small preview, where they'd cover the card.
@@ -413,6 +421,9 @@ export const playCard = Effect.fnUntraced(function* (
   };
 
   const view = yield* mountCard(canvas, card, {
+    onSettled: (stage) => {
+      options.onSettled?.(stage);
+    },
     images: options.images,
     renderer: options.renderer,
     clearOf: overFoot,
@@ -477,7 +488,7 @@ export const playCard = Effect.fnUntraced(function* (
     },
     onStage: (stage, direction) => {
       show(stage, settle + quiet);
-      options.onStage?.(stage);
+      options.onStage?.(stage, direction);
 
       if (direction !== "forward") return;
 
@@ -569,23 +580,44 @@ export const playCard = Effect.fnUntraced(function* (
 
   box.addEventListener("pointerdown", wake);
   box.addEventListener("keydown", wake);
+  // A touch counts as a tap only once it's lifted
+  box.addEventListener("click", wake);
 
   if (mute !== undefined && sounds !== undefined) {
-    const showMute = () => {
-      const muted = sounds.muted();
+    const blocked = () => options.showBlocked === true && !sounds.running();
+    let shownBlocked = false;
+    // As the button read when it was pressed, which the press itself changes
+    let pressedBlocked = false;
 
-      mute.toggleAttribute("pressed", muted);
-      mute.setAttribute("icon", muted ? phSpeakerSlash : phSpeakerHigh);
-      mute.setAttribute("label", muted ? "Turn sound on" : "Mute");
+    const showMute = () => {
+      shownBlocked = blocked();
+
+      const off = sounds.muted() || shownBlocked;
+
+      mute.toggleAttribute("pressed", off);
+      mute.setAttribute("icon", off ? phSpeakerSlash : phSpeakerHigh);
+      mute.setAttribute("label", off ? "Turn sound on" : "Mute");
     };
 
+    const notePress = () => {
+      pressedBlocked = shownBlocked;
+    };
+
+    mute.addEventListener("pointerdown", notePress);
+    mute.addEventListener("keydown", notePress);
+
     mute.addEventListener("click", () => {
-      sounds.setMuted(!sounds.muted());
+      // Held back by the browser, the press only lets it play
+      if (pressedBlocked && !sounds.muted()) sounds.wake();
+      else sounds.setMuted(!sounds.muted());
+
+      pressedBlocked = false;
       Effect.runFork(saveMuted(sounds.muted()));
       hearVideos();
       showMute();
     });
 
+    sounds.onRunning(showMute);
     showMute();
   }
 
@@ -594,6 +626,7 @@ export const playCard = Effect.fnUntraced(function* (
       clearTimeout(waiting);
       box.removeEventListener("pointerdown", wake);
       box.removeEventListener("keydown", wake);
+      box.removeEventListener("click", wake);
       layer.remove();
     }),
   );

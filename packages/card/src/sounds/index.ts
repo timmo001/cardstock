@@ -75,6 +75,10 @@ export interface SoundBoardOptions {
 export interface SoundBoard {
   /** Lets audio play; call it from a tap or a key press. */
   readonly wake: () => void;
+  /** Whether audio can be heard, which a browser may hold back till a tap. */
+  readonly running: () => boolean;
+  /** Calls `listener` as that changes. */
+  readonly onRunning: (listener: () => void) => void;
   /** Plays a sound, `delay` seconds from now. */
   readonly play: (sound: CardSound, delay?: number) => void;
   /** Starts the card's music, fading in, looping until the page closes. */
@@ -273,6 +277,10 @@ export const soundBoard = Effect.fnUntraced(function* (
   return {
     wake: () => {
       if (context.state === "suspended") void context.resume();
+    },
+    running: () => context.state === "running",
+    onRunning: (listener) => {
+      context.addEventListener("statechange", listener);
     },
     play: (sound, delay = 0) => {
       const buffer = samples[sound];

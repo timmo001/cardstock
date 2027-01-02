@@ -10,29 +10,43 @@
   position: absolute;
   inset: var(--gw-space-2);
   z-index: 1;
-  padding: 0;
-  border: 0;
-  border-radius: var(--gw-radius-panel, 16px);
-  background: none;
-  color: inherit;
-  font: inherit;
+  container-type: size;
   cursor: pointer;
-}
-
-.demo-still:focus-visible {
-  outline: 2px solid var(--gw-color-focus);
-  outline-offset: 0;
 }
 
 /* The picture is framed as the camera frames the card: all of it, clear of the
    foot, with the same room kept above */
-.demo-still img {
+.demo-still-art {
+  --art: min(100cqw, (100cqh - 6rem) * 1.3158);
   position: absolute;
-  inset-inline: 0;
-  inset-block: 3rem;
+  inset: 0;
+  width: var(--art);
+  height: calc(var(--art) * 0.76);
+  margin: auto;
+}
+
+.demo-still img {
   width: 100%;
-  height: calc(100% - 6rem);
-  object-fit: contain;
+  height: 100%;
+}
+
+/* Just the envelope within the picture, so a ring goes round it */
+.demo-still-open {
+  position: absolute;
+  left: 27.5%;
+  top: 9.9%;
+  width: 45%;
+  height: 80.5%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: inherit;
+}
+
+.demo-still-open:focus-visible {
+  outline: 2px solid var(--gw-color-focus);
+  outline-offset: 2px;
 }
 
 .demo-still .player-foot {
@@ -48,4 +62,9 @@
 
 .demo-still[aria-busy="true"] {
   cursor: progress;
+}
+
+/* While the demo opens the card itself, there's nothing to tap yet */
+.viewer[data-opening] .player-hint {
+  visibility: hidden;
 }

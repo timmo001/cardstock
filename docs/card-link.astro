@@ -40,23 +40,34 @@ const [address = "", sealed = ""] = link.split("#");
     }
   };
 
+  const builtLink =
+    document.querySelector("a.card-link-url")?.getAttribute("href") ?? "";
+  const builtJson =
+    document.querySelector("[data-card-json]")?.textContent ?? "";
+
+  const show = (link: string, json: string) => {
+    const [address = "", sealed = ""] = link.split("#");
+
+    put("[data-card-address]", `${address}#`);
+    put("[data-card-sealed]", sealed);
+    put("[data-card-length]", String(link.length));
+    put("[data-card-json]", json);
+
+    for (const each of document.querySelectorAll("a.card-link-url")) {
+      each.setAttribute("href", link);
+    }
+  };
+
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin) return;
     if (event.data?.type !== "cardstock-demo:card") return;
 
     const { link, card } = event.data;
 
-    if (typeof link !== "string") return;
-
-    const [address = "", sealed = ""] = link.split("#");
-
-    put("[data-card-address]", `${address}#`);
-    put("[data-card-sealed]", sealed);
-    put("[data-card-length]", String(link.length));
-    put("[data-card-json]", JSON.stringify(card, null, 2));
-
-    for (const each of document.querySelectorAll("a.card-link-url")) {
-      each.setAttribute("href", link);
+    // `null` is the card the page was built with, shown again
+    if (link === null) show(builtLink, builtJson);
+    else if (typeof link === "string") {
+      show(link, JSON.stringify(card, null, 2));
     }
   });
 </script>

@@ -10,9 +10,16 @@
 
 /* Keeps the foot of the home page's card, with its hint and buttons, on screen
    under the headline */
-@media (min-width: 52rem) {
+@media (min-width: 52rem) and (min-height: 34.0625rem) {
   :root {
     --gw-demo-stage-height: clamp(30rem, 100vh - 21.25rem, 43rem);
+  }
+}
+
+/* A phone on its side: the whole stage, card and all, fits under the header */
+@media (max-height: 34rem) {
+  :root {
+    --gw-demo-stage-height: calc(100svh - 5rem);
   }
 }
 

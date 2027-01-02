@@ -38,6 +38,8 @@ export interface MountOptions extends SceneOptions {
    * such as to play a sound only on the way forward.
    */
   readonly onStage?: (stage: CardStage, direction: StageDirection) => void;
+  /** Called as the card finishes moving to a stage it was sent to. */
+  readonly onSettled?: (stage: CardStage) => void;
   /** Called as someone plays the tune on the baubles or the music box. */
   readonly onPlay?: (event: PlayEvent) => void;
   /**
@@ -300,6 +302,18 @@ export const mountCard = Effect.fnUntraced(function* (
     options.onCleared?.();
   };
 
+  /** Plays on to `stage`, saying so once the card's arrived there. */
+  const playOn = (stage: CardStage) => {
+    const move = timeline.tweenTo(stage, {
+      onComplete: () => {
+        if (current === stage) options.onSettled?.(stage);
+      },
+    });
+
+    // If the move has no length left to play, it's already there
+    if (move.duration() === 0) options.onSettled?.(stage);
+  };
+
   const advance = () => {
     // An open card with things still hidden behind its pop-up draws out the
     // next instead, so a key finds them as well as a tap on the pop-up does
@@ -368,7 +382,7 @@ export const mountCard = Effect.fnUntraced(function* (
 
     current = next;
     settleThen(from, next, () => {
-      timeline.tweenTo(next);
+      playOn(next);
       lightPast(next, clock);
       options.onStage?.(next, "forward");
     });
@@ -385,7 +399,7 @@ export const mountCard = Effect.fnUntraced(function* (
 
     current = before;
     settleThen(from, before, () => {
-      timeline.tweenTo(before);
+      playOn(before);
       options.onStage?.(before, "back");
     });
 
@@ -749,7 +763,7 @@ export const mountCard = Effect.fnUntraced(function* (
       current = next;
       lightPast(next, clock);
       straighten(() => {
-        timeline.tweenTo(next);
+        playOn(next);
         options.onStage?.(next, "picked");
       });
     },

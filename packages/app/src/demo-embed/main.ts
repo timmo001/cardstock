@@ -1,226 +1,137 @@
 /**
  * The docs demo: the viewer playing a made-up card, with the app's own player
- * and sounds. Nothing is kept but the theme and whether sound is on, so the
- * card is sealed again on every visit. On the docs home page's stage it starts
- * as a still of the sealed card, and loads the 3D and sound at the first press.
+ * and sounds. This is all the docs home page loads before the first press: on
+ * its stage it shows a still of the sealed card, and `show.ts`, with the card,
+ * the 3D and the sound, comes with the press. Opened by itself, it loads that
+ * at once.
  */
-import "@timmo001/groundwork-tokens/themes.css";
 import "../index.css";
 import "./stage.css";
-import { type Card, cardOrigin, wholeCardUrl } from "@timmo001/cardstock-card";
-import { pageTheme } from "@timmo001/groundwork-tokens/page";
-import { joinStage } from "@timmo001/groundwork-tokens/stage";
-import { toast } from "@timmo001/groundwork-ui/gw-toast.ts";
 import {
-  Cause,
-  Effect,
-  Exit,
-  FiberHandle,
-  Option,
-  Schema,
-  Scope,
-} from "effect";
-import { fadeIn, GwButton } from "../groundwork.ts";
-import { phPencilSimple } from "../icons.ts";
-import { Change, demoCard, type Look, lookCard, marker } from "./data.ts";
-import { demoThemeSettings } from "./theme.ts";
+  type HostThemeMessage,
+  hostThemeMessage,
+} from "@timmo001/groundwork-tokens/choices";
+import { joinStage } from "@timmo001/groundwork-tokens/stage";
+import { marker } from "./marker.ts";
+import type { Asked, Look } from "./data.ts";
 
-const editingOff = "Editing is in the full app.";
+const load = () => import("./show.ts");
 
-/** The envelope takes this long to open and let the card out. */
-const opening = "3800 millis";
+document.documentElement.dataset["demo"] = marker;
 
-const play = Effect.promise(() => import("./play.ts"));
+const page = document.querySelector("main.viewer");
+const canvas = page?.querySelector("canvas");
+const still = page?.querySelector(".demo-still");
+const open = still?.querySelector("button");
 
-/**
- * Stays focusable, with `aria-disabled` rather than `disabled`, so a keyboard
- * or screen reader can reach the reason.
- */
-const turnOff = async (button: GwButton) => {
-  button.setAttribute("icon", phPencilSimple);
-  button.setAttribute("title", editingOff);
-  // `gw-button` passes this on to its own button, which is what takes focus
-  button.setAttribute("aria-disabled", "true");
-  button.style.opacity = "0.6";
-  button.addEventListener("click", () => {
-    toast(editingOff, { key: "editing-off" });
+if (
+  page instanceof HTMLElement &&
+  still instanceof HTMLElement &&
+  canvas &&
+  open
+) {
+  const parts = { page, canvas, still };
+
+  let started:
+    Promise<(asked: Asked, look: Look | undefined) => void> | undefined;
+
+  // The docs page's light or dark, till `show.ts` follows its theme
+  let hostTheme: Partial<HostThemeMessage> | undefined;
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || event.origin !== location.origin) {
+      return;
+    }
+
+    if (event.data?.type !== hostThemeMessage) return;
+
+    hostTheme = event.data;
+
+    const root = document.documentElement;
+    const { mode } = event.data;
+
+    if (mode === "light" || mode === "dark") {
+      root.setAttribute("data-gw-mode", mode);
+    } else root.removeAttribute("data-gw-mode");
   });
-  button.removeAttribute("hidden");
 
-  // It doesn't pass on a description, so that's set on its button directly
-  await button.updateComplete;
-
-  button.shadowRoot
-    ?.querySelector("button")
-    ?.setAttribute("aria-description", editingOff);
-};
-
-/** Tells the page round the demo the link of the card on show. */
-const tellLink = Effect.fnUntraced(function* (card: Card) {
-  const link = yield* wholeCardUrl(card, cardOrigin);
-
-  window.parent.postMessage(
-    { type: "cardstock-demo:card", link, card },
-    location.origin,
-  );
-});
-
-const program = Effect.gen(function* () {
-  const page = document.querySelector("main.viewer");
-  const canvas = page?.querySelector("canvas");
-  const loading = page?.querySelector(".viewer-loading");
-  const missing = page?.querySelector(".viewer-missing");
-  const edit = page?.querySelector(".viewer-edit");
-  const still = page?.querySelector(".demo-still");
-
-  if (
-    !(canvas instanceof HTMLCanvasElement) ||
-    !(page instanceof HTMLElement) ||
-    !(still instanceof HTMLButtonElement)
-  ) {
-    return;
-  }
-
-  // Framed in a docs page, a swipe up or down on the card scrolls that page,
-  // and a sideways drag still turns the card
-  canvas.style.touchAction = "pan-y";
-
-  const unavailable = Effect.sync(() => {
+  const unavailable = () => {
     canvas.hidden = true;
     still.hidden = true;
-    loading?.setAttribute("hidden", "");
-    missing?.removeAttribute("hidden");
-  });
+    page.querySelector(".viewer-loading")?.setAttribute("hidden", "");
+    page.querySelector(".viewer-missing")?.removeAttribute("hidden");
+  };
 
-  const showEdit = Effect.suspend(() =>
-    edit instanceof GwButton && edit.hidden
-      ? Effect.promise(() => turnOff(edit))
-      : Effect.void,
-  );
+  /** Opens `look`, or the look `asked` for, once the rest has loaded. */
+  const show = (asked: Asked, look?: Look) => {
+    const joined = stage;
 
-  const scope = yield* Effect.scope;
-  // The card on the stage, replaced by the next one asked for
-  const showing = yield* FiberHandle.make();
-  const run = yield* FiberHandle.runtime(showing)();
+    if (joined === undefined) return;
 
-  // One renderer for every look, as a canvas gives its WebGL context only once
-  const renderer = yield* Effect.cached(
-    play.pipe(
-      Effect.flatMap(({ webGlRenderer }) => webGlRenderer(canvas)),
-      Scope.provide(scope),
-      Effect.uninterruptible,
-    ),
-  );
-
-  /** Mounts a look sealed, then opens the envelope and the card in turn. */
-  const show = (look: Look, pressed: boolean) =>
-    Effect.gen(function* () {
-      still.setAttribute("aria-busy", "true");
-
-      const card = yield* lookCard(look);
-      const { playDemo } = yield* play;
-
-      yield* tellLink(card);
-
-      // Asked for less motion, the card is shown already open: its envelope
-      // would move all the way there
-      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      const { view, sounds } = yield* playDemo(page, canvas, card, {
-        renderer: yield* renderer,
-        at: calm ? "open" : undefined,
-      });
-
-      sounds?.wake();
-
-      if (!still.hidden) {
-        still.hidden = true;
-        canvas.style.visibility = "";
-        fadeIn(canvas);
-
-        if (pressed) canvas.focus({ preventScroll: true });
-      }
-
-      yield* showEdit;
-
-      if (!calm) {
-        view.advance();
-        yield* Effect.sleep(opening);
-
-        // Anyone who's moved it on or back since keeps it where they put it
-        if (view.stage() === "out") view.advance();
-      }
-
-      return yield* Effect.never;
-    }).pipe(
-      Effect.scoped,
-      Effect.tapCause((cause) =>
-        Cause.hasInterruptsOnly(cause) ? Effect.void : unavailable,
-      ),
+    still.setAttribute("aria-busy", "true");
+    started ??= load().then(
+      (demo) =>
+        new Promise((resolve) => {
+          demo.stageDemo(parts, joined, hostTheme, resolve);
+        }),
     );
+    started.then((ready) => {
+      ready(asked, look);
+    }, unavailable);
+  };
 
-  const stage = joinStage<unknown>({
+  const stage = joinStage<Asked>({
     apply: (change) => {
-      const asked = Schema.decodeUnknownOption(Change)(change);
-
-      if (Option.isSome(asked)) run(show(asked.value.look, false));
+      show(change);
     },
-    first: () => (still.hidden ? canvas : still),
+    first: () => (still.hidden ? canvas : open),
   });
 
-  if (stage !== undefined) {
+  if (stage === undefined) {
+    load().then((demo) => {
+      demo.aloneDemo(parts);
+    }, unavailable);
+  } else {
     const img = still.querySelector("img");
 
     if (img !== null) img.src = "sealed.webp";
 
-    loading?.setAttribute("hidden", "");
+    page.querySelector(".viewer-loading")?.setAttribute("hidden", "");
     still.hidden = false;
     // Out of the keyboard's way till there's a card on it
     canvas.style.visibility = "hidden";
     still.addEventListener("click", () => {
       if (still.getAttribute("aria-busy") === "true") return;
 
-      stage.changed({ look: "demo" }, "Opening the envelope, then the card.");
-      run(show("demo", true));
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      stage.changed(
+        { look: "demo" },
+        calm ? "Opening the card." : "Opening the envelope, then the card.",
+      );
+      show({}, "demo");
     });
 
-    // Once the picture's there, so the first thing to press can be seen
-    yield* Effect.promise(
-      () => img?.decode().catch(() => {}) ?? Promise.resolve(),
+    // Loading starts as someone reaches for the stage, its quick jumps
+    // included, so the press waits no longer than it has to
+    const around = window.frameElement?.closest("[data-gw-stage]") ?? still;
+
+    const warm = () => {
+      load().catch(() => {});
+    };
+
+    for (const type of ["pointerenter", "focusin", "touchstart"]) {
+      around.addEventListener(type, warm, { once: true, passive: true });
+    }
+
+    // The link under the stage goes back to the one it was built with, after
+    // Reset: the card's the same, so it isn't sealed again
+    window.parent.postMessage(
+      { type: "cardstock-demo:card", link: null },
+      location.origin,
     );
-    stage.ready();
-    yield* tellLink(yield* demoCard);
 
-    return yield* Effect.never;
+    // Once the picture's there, so the first thing to press can be seen
+    Promise.resolve(img?.decode()).then(stage.ready, stage.ready);
   }
-
-  const shown = yield* Effect.gen(function* () {
-    const card = yield* demoCard;
-    const { playDemo } = yield* play;
-
-    yield* playDemo(page, canvas, card);
-
-    loading?.setAttribute("hidden", "");
-    fadeIn(canvas);
-  }).pipe(Effect.exit);
-
-  if (Exit.isFailure(shown)) {
-    yield* unavailable;
-
-    return yield* Effect.failCause(shown.cause);
-  }
-
-  yield* showEdit;
-
-  // Opened by itself, Enter opens the card straight away, as in the app. Framed,
-  // it would take the cursor from the page round it, even from inside `inert`
-  if (window.parent === window) canvas.focus({ preventScroll: true });
-
-  return yield* Effect.never;
-});
-
-document.documentElement.dataset["demo"] = marker;
-
-pageTheme(demoThemeSettings);
-
-Effect.runFork(Effect.scoped(program));
+}

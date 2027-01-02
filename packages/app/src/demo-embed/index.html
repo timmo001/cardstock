@@ -28,12 +28,19 @@
         tabindex="0"
         aria-label="A made-up card. Tap it, or press Enter, to open it."
       ></canvas>
-      <button class="demo-still" type="button" hidden>
-        <img alt="A sealed envelope." />
+      <div class="demo-still" hidden>
+        <span class="demo-still-art">
+          <img alt="" />
+          <button
+            class="demo-still-open"
+            type="button"
+            aria-label="Open the sealed envelope"
+          ></button>
+        </span>
         <span class="player-foot">
           <span class="demo-still-hint">Tap the envelope to open it</span>
         </span>
-      </button>
+      </div>
       <div
         class="viewer-loading"
         role="progressbar"

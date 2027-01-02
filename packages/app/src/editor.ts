@@ -1417,7 +1417,9 @@ const singleRow = (list: "background" | "music", media: Media) =>
     media,
     list === "music"
       ? play === undefined
-        ? "Plays once the card is open"
+        ? startsOut
+          ? "Plays once it's out of the envelope"
+          : "Plays once the card is open"
         : `Yours, ${playWhere[play]}`
       : laidItems().some((item) => item.media.id === media.id)
         ? "Behind the card, as on the card"
@@ -1591,7 +1593,11 @@ const trackRow = (id: TrackIdValue) => {
     found?.name ?? id,
     thumb,
     `${capitalised(found?.instruments ?? "")}, ${
-      play === undefined ? "once the card is open" : playWhere[play]
+      play === undefined
+        ? startsOut
+          ? "once it's out of the envelope"
+          : "once the card is open"
+        : playWhere[play]
     }`,
     {
       swap: "Pick another track",
@@ -2249,6 +2255,7 @@ const program = async () => {
     if (!(startsPicker instanceof GwSegmented)) return;
 
     startsOut = startsPicker.value === "out";
+    showLists();
     changed();
   });
 

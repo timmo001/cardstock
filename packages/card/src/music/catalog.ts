@@ -84,7 +84,7 @@ export const trackInfo: ReadonlyArray<TrackInfo> = [
   {
     id: "warm-felt-piano",
     name: "Warm Felt Piano",
-    instruments: "grand piano",
+    instruments: "felt grand piano",
     occasion: ["any"],
     mood: "heartfelt",
   },

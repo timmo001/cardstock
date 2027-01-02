@@ -23,6 +23,28 @@
   }
 }
 
+/* Grouping between the headline/actions and the stage, and no sideways scroll
+   when text is doubled on a narrow phone */
+.gw-landing > .gw-stage {
+  margin-block-start: var(--gw-space-6, 1.5rem);
+}
+
+/* On the narrowest phone, keep the three quick jumps together on one row */
+@media (max-width: 24rem) {
+  .gw-stage > .gw-stage-quick {
+    gap: var(--gw-space-1, 0.25rem);
+  }
+
+  .gw-stage > .gw-stage-quick button {
+    padding-inline: 0.75rem;
+  }
+}
+
+.gw-install-switches {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
 /* cardstock.json, rendered by scripts/theme.ts: start */
 :root {
   --blume-radius: 20px;

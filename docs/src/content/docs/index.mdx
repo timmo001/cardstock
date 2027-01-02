@@ -6,7 +6,7 @@ search:
   keywords: [overview, greeting card, 3D, link, agent, install]
 ---
 
-<LandingOpening headline="Ask an agent for a greeting card, and send it as a link.">
+<LandingOpening headline="Ask an agent for a card, and send it as a link.">
   <a slot="actions" href="https://cards.timmo.dev">
     Make a card
   </a>
@@ -27,17 +27,17 @@ search:
     ]}
     jumps={[
       {
-        label: "Christmas card",
+        label: "Christmas",
         change: { look: "christmas" },
         say: "The same words on the Christmas design, with snow.",
       },
       {
-        label: "Pop-up cake",
+        label: "Cake",
         change: { look: "cake" },
         say: "The same card with a cake that pops up.",
       },
       {
-        label: "With a tune",
+        label: "Tune",
         change: { look: "tune" },
         say: "The same card, with Happy Birthday as it opens.",
       },
@@ -174,13 +174,28 @@ bun packages/cli/src/cli.ts
 <span id="parts"></span>
 
 <Question question="What's in the repository?">
-  - `packages/card`: the card format, encryption, renderer, designs, effects and
-  export - `packages/app`: the web app, with the viewer and editor -
-  `packages/server`: the Cloudflare Worker that serves the app and the picture
-  fetcher - `packages/cli`: the `cardstock` CLI, with Code Mode and MCP for
-  agents - `docs`: this site
+  <ul>
+    <li>
+      <code>packages/card</code>: the card format, encryption, renderer,
+      designs, effects and export
+    </li>
+    <li>
+      <code>packages/app</code>: the web app, with the viewer and editor
+    </li>
+    <li>
+      <code>packages/server</code>: the Cloudflare Worker that serves the app
+      and the picture fetcher
+    </li>
+    <li>
+      <code>packages/cli</code>: the <code>cardstock</code> CLI, with Code Mode
+      and MCP for agents
+    </li>
+    <li>
+      <code>docs</code>: this site
+    </li>
+  </ul>
 </Question>
 
 <span id="machine-readable-docs"></span>
 
-[Try the demo](/demo) · [Source](https://github.com/timmo001/cardstock) · [Privacy](/privacy) · <a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a> · <a href="/mcp">MCP</a> · Add `.md` to a page's address for Markdown.
+[Try the demo](/demo) · [Source](https://github.com/timmo001/cardstock) · [Privacy](/privacy) · <a href="/llms.txt">llms.txt</a> · <a href="/llms-full.txt">llms-full.txt</a> · MCP at `cardstock.timmo.dev/mcp` · Add `.md` to a page's address for Markdown.

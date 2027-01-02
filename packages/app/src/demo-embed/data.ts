@@ -8,15 +8,17 @@ import fixture from "../../../../docs/demo-card.json";
 
 export { marker } from "./marker.ts";
 
-// A palette belongs to its design, so another design takes its own
-const { palette: _, ...plain } = fixture;
+// A palette belongs to its design, so another design takes its own; the quick
+// jumps drop the default card's music box so each shows its own trick cleanly
+const { palette: _, play: _play, tune: _tune, ...plain } = fixture;
+const { play: _demoPlay, tune: _demoTune, ...still } = fixture;
 
 const looks = {
   demo: fixture,
   christmas: { ...plain, design: "christmas", effect: "snow" },
-  cake: { ...fixture, popUp: "cake" },
+  cake: { ...still, popUp: "cake" },
   tune: {
-    ...fixture,
+    ...still,
     tune: tuneLibrary.find((each) => each.id === "happy-birthday")?.tune,
   },
 };

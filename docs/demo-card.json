@@ -1,13 +1,23 @@
 {
   "version": 1,
-  "occasion": "Just because",
+  "occasion": "Birthday",
   "design": "birthday",
   "palette": "midnight",
   "effect": "confetti",
-  "front": { "title": "Hello from Cardstock" },
+  "play": "crank",
+  "tune": {
+    "instrument": "music-box",
+    "tempo": 100,
+    "notes": "C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2 G5 G5 F5 F5 E5 E5 D5:2 G5 G5 F5 F5 E5 E5 D5:2 C5 C5 G5 G5 A5 A5 G5:2 F5 F5 E5 E5 D5 D5 C5:2 -:4",
+    "chords": "C:4 F:2 C:2 F:2 C:2 G7:2 C:2 C:2 F:2 C:2 G:2 C:2 F:2 C:2 G:2 C:4 F:2 C:2 F:2 C:2 G7:2 C:2 -:4"
+  },
+  "front": {
+    "title": "Happy birthday, Sam"
+  },
   "inside": {
-    "message": "This is a demo card, made by the CLI from fixture text in the docs folder. Your own cards open only for whoever holds their link, just like this one.",
-    "from": "Cardstock"
+    "to": "Sam",
+    "message": "Hope the new flat feels like home already, and that the kettle's earned its keep. Save me a slice of whatever you end up baking.",
+    "from": "Alex"
   },
   "media": []
 }

@@ -18,7 +18,7 @@
     "@fontsource-variable/figtree": "6.0.1",
     "@fontsource-variable/geist-mono": "6.0.2",
     "@timmo001/cardstock-card": "workspace:*",
-    "@timmo001/docs-kit": "0.134.1",
+    "@timmo001/docs-kit": "0.136.0",
     "@timmo001/groundwork-tokens": "0.134.1",
     "blume": "2.3.2",
     "effect": "4.2.3",

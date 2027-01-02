@@ -1,0 +1,45 @@
+/// Warm Felt Piano: an original, intimate progression on felt grand. C major.
+namespace sounds_examples.cardstock_warm_felt_piano
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 84.0, beats: 32.0, bar: 4.0 }
+        let piano = sounds.Timeline.new()
+
+        // An original melody over eight slow chords.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (64u8, 1.5f64), (67u8, 0.5), (74u8, 2.0),
+            (72u8, 1.5), (71u8, 0.5), (64u8, 2.0),
+            (69u8, 1.5), (72u8, 0.5), (76u8, 2.0),
+            (74u8, 1.0), (72u8, 1.0), (69u8, 2.0),
+            (67u8, 1.5), (71u8, 0.5), (74u8, 2.0),
+            (76u8, 1.0), (72u8, 1.0), (67u8, 2.0),
+            (65u8, 1.0), (69u8, 1.0), (76u8, 1.5), (72u8, 0.5),
+            (74u8, 2.0), (71u8, 1.0), (62u8, 1.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut piano, lp, at, beats, key, 0.6)
+            at += beats
+        }
+
+        // Left hand: each chord opens upwards, one note a beat.
+        let bar: f64 = 0.0
+        for (low, second, third, top) in [
+            (48u8, 55u8, 59u8, 64u8), (45u8, 52u8, 55u8, 60u8), (41u8, 48u8, 52u8, 57u8), (43u8, 53u8, 57u8, 60u8),
+            (40u8, 47u8, 55u8, 62u8), (45u8, 52u8, 55u8, 60u8), (38u8, 45u8, 53u8, 60u8), (43u8, 50u8, 53u8, 60u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut piano, lp, bar, 3.9, low, 0.38)
+            sounds_examples.cardstock_common.play(mut piano, lp, bar + 1.0, 2.9, second, 0.28)
+            sounds_examples.cardstock_common.play(mut piano, lp, bar + 2.0, 1.9, third, 0.28)
+            sounds_examples.cardstock_common.play(mut piano, lp, bar + 3.0, 0.9, top, 0.26)
+            bar += 4.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "felt_grand", piano, lp, 1.0)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_warm_felt_piano.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

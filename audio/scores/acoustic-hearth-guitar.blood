@@ -1,0 +1,46 @@
+/// Acoustic Hearth Guitar: an original fingerpicked waltz on nylon guitar. D major.
+namespace sounds_examples.cardstock_acoustic_hearth_guitar
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 84.0, beats: 24.0, bar: 3.0 }
+        let guitar = sounds.Timeline.new()
+
+        // An original melody on the top strings.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (66u8, 2.0f64), (69u8, 1.0),
+            (71u8, 2.0), (66u8, 1.0),
+            (74u8, 1.5), (71u8, 0.5), (67u8, 1.0),
+            (69u8, 3.0),
+            (69u8, 2.0), (73u8, 1.0),
+            (71u8, 1.5), (69u8, 0.5), (67u8, 1.0),
+            (64u8, 1.0), (67u8, 1.0), (61u8, 1.0),
+            (62u8, 3.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut guitar, lp, at, beats, key, 0.76)
+            at += beats
+        }
+
+        // Fingerpicked waltz: thumb on one, fingers rocking after it.
+        let bar: f64 = 0.0
+        for (thumb, inner, upper) in [
+            (50u8, 57u8, 62u8), (47u8, 54u8, 59u8), (43u8, 55u8, 59u8), (45u8, 52u8, 57u8),
+            (42u8, 54u8, 57u8), (43u8, 55u8, 59u8), (45u8, 55u8, 61u8), (50u8, 57u8, 62u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut guitar, lp, bar, 2.9, thumb, 0.36)
+            sounds_examples.cardstock_common.play(mut guitar, lp, bar + 1.0, 0.9, inner, 0.3)
+            sounds_examples.cardstock_common.play(mut guitar, lp, bar + 1.5, 0.9, upper, 0.28)
+            sounds_examples.cardstock_common.play(mut guitar, lp, bar + 2.0, 0.9, inner, 0.28)
+            sounds_examples.cardstock_common.play(mut guitar, lp, bar + 2.5, 0.5, upper, 0.24)
+            bar += 3.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "nylon_guitar", guitar, lp, 1.0)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_acoustic_hearth_guitar.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

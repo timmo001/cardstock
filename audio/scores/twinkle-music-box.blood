@@ -1,0 +1,46 @@
+/// Twinkle Twinkle Little Star on music box, calm and unhurried. C major.
+namespace sounds_examples.cardstock_twinkle_music_box
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 120.0, beats: 48.0, bar: 4.0 }
+        let mbox = sounds.Timeline.new()
+        mbox.set_key(0.0, "music_box.lid", 0.75)
+        mbox.set_key(0.0, "music_box.pin_click", 0.40)
+        mbox.set_key(0.0, "music_box.clockwork", 0.06)
+        mbox.set_key(0.0, "music_box.brightness", 0.20)
+
+        // Verse, middle, verse.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (72u8, 1.0f64), (72u8, 1.0), (79u8, 1.0), (79u8, 1.0), (81u8, 1.0), (81u8, 1.0), (79u8, 2.0),
+            (77u8, 1.0), (77u8, 1.0), (76u8, 1.0), (76u8, 1.0), (74u8, 1.0), (74u8, 1.0), (72u8, 2.0),
+            (79u8, 1.0), (79u8, 1.0), (77u8, 1.0), (77u8, 1.0), (76u8, 1.0), (76u8, 1.0), (74u8, 2.0),
+            (79u8, 1.0), (79u8, 1.0), (77u8, 1.0), (77u8, 1.0), (76u8, 1.0), (76u8, 1.0), (74u8, 2.0),
+            (72u8, 1.0), (72u8, 1.0), (79u8, 1.0), (79u8, 1.0), (81u8, 1.0), (81u8, 1.0), (79u8, 2.0),
+            (77u8, 1.0), (77u8, 1.0), (76u8, 1.0), (76u8, 1.0), (74u8, 1.0), (74u8, 1.0), (72u8, 2.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut mbox, lp, at, beats, key, 0.56)
+            at += beats
+        }
+
+        // Two soft comb notes every half bar.
+        let bar: f64 = 0.0
+        for (low, high) in [
+            (60u8, 67u8), (60u8, 67u8), (65u8, 69u8), (60u8, 67u8), (62u8, 69u8), (60u8, 67u8), (59u8, 67u8), (60u8, 64u8),
+            (60u8, 67u8), (65u8, 69u8), (60u8, 67u8), (59u8, 67u8), (60u8, 67u8), (65u8, 69u8), (60u8, 67u8), (59u8, 67u8),
+            (60u8, 67u8), (60u8, 67u8), (65u8, 69u8), (60u8, 67u8), (62u8, 69u8), (60u8, 67u8), (59u8, 67u8), (60u8, 64u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut mbox, lp, bar, 1.9, low, 0.3)
+            sounds_examples.cardstock_common.play(mut mbox, lp, bar + 1.0, 1.0, high, 0.22)
+            bar += 2.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "music_box", mbox, lp, 1.0)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_twinkle_music_box.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

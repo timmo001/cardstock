@@ -1,0 +1,42 @@
+/// The Canon in D motif: concert harp ground bass with celesta above.
+namespace sounds_examples.cardstock_canon_harp_celesta
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let lp = sounds_examples.cardstock_common.Loop { bpm: 88.0, beats: 32.0, bar: 4.0 }
+        let harp = sounds.Timeline.new()
+        let celesta = sounds.Timeline.new()
+
+        // First time through in half notes, then the quarter-note variation.
+        let at: f64 = 0.0
+        for (key, beats) in [
+            (78u8, 2.0f64), (76u8, 2.0), (74u8, 2.0), (73u8, 2.0), (71u8, 2.0), (69u8, 2.0), (71u8, 2.0), (73u8, 2.0),
+            (74u8, 1.0), (78u8, 1.0), (81u8, 1.0), (79u8, 1.0), (78u8, 1.0), (74u8, 1.0), (78u8, 1.0), (76u8, 1.0),
+            (74u8, 1.0), (71u8, 1.0), (74u8, 1.0), (81u8, 1.0), (79u8, 1.0), (83u8, 1.0), (81u8, 1.0), (79u8, 1.0),
+        ] {
+            sounds_examples.cardstock_common.play(mut celesta, lp, at, beats, key, 0.52)
+            at += beats
+        }
+
+        // The ground bass, arpeggiated: D A Bm F#m G D G A.
+        let bar: f64 = 0.0
+        for (low, fifth, oct, third) in [
+            (50u8, 57u8, 62u8, 66u8), (45u8, 52u8, 57u8, 61u8), (47u8, 54u8, 59u8, 62u8), (42u8, 49u8, 54u8, 57u8), (43u8, 50u8, 55u8, 59u8), (38u8, 45u8, 50u8, 54u8), (43u8, 50u8, 55u8, 59u8), (45u8, 52u8, 57u8, 61u8),
+            (50u8, 57u8, 62u8, 66u8), (45u8, 52u8, 57u8, 61u8), (47u8, 54u8, 59u8, 62u8), (42u8, 49u8, 54u8, 57u8), (43u8, 50u8, 55u8, 59u8), (38u8, 45u8, 50u8, 54u8), (43u8, 50u8, 55u8, 59u8), (45u8, 52u8, 57u8, 61u8),
+        ] {
+            sounds_examples.cardstock_common.play(mut harp, lp, bar, 2.0, low, 0.46)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 0.5, 1.5, fifth, 0.36)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 1.0, 1.2, oct, 0.36)
+            sounds_examples.cardstock_common.play(mut harp, lp, bar + 1.5, 0.9, third, 0.34)
+            bar += 2.0
+        }
+
+        let mix: Vec<f32> = Vec.new()
+        let done: Result<(), sounds.SoundError> = try {
+            sounds_examples.cardstock_common.part(mut mix, "concert_harp", harp, lp, 0.6)?
+            sounds_examples.cardstock_common.part(mut mix, "celesta", celesta, lp, 1.4)?
+            sounds_examples.cardstock_common.finish(mix, lp, "target/cardstock_canon_harp_celesta.wav")?
+        }
+        sounds_examples.cardstock_common.exit_code(done)
+    }
+}

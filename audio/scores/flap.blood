@@ -1,0 +1,9 @@
+/// The envelope flap opening: a crisp, light page turn.
+namespace sounds_examples.cardstock_flap
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let options = sounds.SfxRenderOptions { vel: 0.65, size: 0.30, dur_s: 0.42, seed: 11 }
+        sounds_examples.cardstock_common.foley("page_turn", options, 4.0, 60.0, -26.0, 1.7, "target/cardstock_flap.wav")
+    }
+}

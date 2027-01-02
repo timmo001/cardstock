@@ -690,12 +690,16 @@ export const buildCardScene = Effect.fnUntraced(function* (
     );
   };
 
+  const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+
   /**
    * Moves everything on to `seconds`, then draws it unless `visible` is
    * false, as for a preview scrolled out of view: it keeps time without the
    * GPU.
    */
   const draw = (seconds: number, step: number, visible = true) => {
+    const quiet = calm?.matches === true;
+
     frost?.update(step);
     light?.tick(seconds);
     parcel?.tick(seconds);
@@ -719,8 +723,8 @@ export const buildCardScene = Effect.fnUntraced(function* (
     const lookX = together.centre * aside;
 
     camera.position.set(
-      lookX + Math.sin((seconds * 1000) / 1900) * far * sway,
-      Math.cos((seconds * 1000) / 2700) * far * 0.025,
+      lookX + (quiet ? 0 : Math.sin((seconds * 1000) / 1900) * far * sway),
+      quiet ? 0 : Math.cos((seconds * 1000) / 2700) * far * 0.025,
       far,
     );
     camera.lookAt(lookX, 0, 0);
@@ -745,9 +749,13 @@ export const buildCardScene = Effect.fnUntraced(function* (
     toys?.tick(seconds);
 
     if (particles !== undefined) {
-      particles.tick(step);
+      particles.sprite.visible = !quiet;
 
-      if (visible) void renderer.compute(particles.step);
+      if (!quiet) {
+        particles.tick(step);
+
+        if (visible) void renderer.compute(particles.step);
+      }
     }
 
     // Diving into a world: the open card rushes past you as the village

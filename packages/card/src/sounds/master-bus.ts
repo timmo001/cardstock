@@ -1,9 +1,12 @@
 /**
  * The one way to the speakers: music and foley each on a bus of their own,
- * into a limiter, then a soft clip that no signal gets past, then the mute.
- * The live card, a preview and a saved video all play through it, so none can
- * spike. Also here: the gain that tames a sender's own music, and the trim
- * that keeps a saved video's true peak under its ceiling.
+ * into a 4x oversampled soft clip that leaves signals under -3 dBFS untouched
+ * and caps every peak under -1 dBFS, then the mute. Avoiding Web Audio's
+ * DynamicsCompressorNode avoids its browser-dependent automatic make-up gain,
+ * keeping mastered -21 LUFS tracks at their true level. The live card, a
+ * preview and a saved video all play through it, so none can spike. Also here:
+ * the gain that tames a sender's own music, and the trim that keeps a saved
+ * video's true peak under its ceiling.
  */
 
 /** Where the soft clip starts to bend: -3 dBFS. Under it, sound is untouched. */
@@ -54,27 +57,19 @@ export const createMasterBus = (
 ): MasterBus => {
   const musicBus = context.createGain();
   const foleyBus = context.createGain();
-  const limiter = context.createDynamicsCompressor();
   const clip = context.createWaveShaper();
   const masterGain = context.createGain();
 
   musicBus.gain.value = 1;
   foleyBus.gain.value = 0.75;
 
-  limiter.threshold.value = -6;
-  limiter.knee.value = 3;
-  limiter.ratio.value = 20;
-  limiter.attack.value = 0.001;
-  limiter.release.value = 0.08;
-
   clip.curve = softClipCurve();
   clip.oversample = "4x";
 
   masterGain.gain.value = options.muted ? 0 : 1;
 
-  musicBus.connect(limiter);
-  foleyBus.connect(limiter);
-  limiter.connect(clip);
+  musicBus.connect(clip);
+  foleyBus.connect(clip);
   clip.connect(masterGain);
   masterGain.connect(context.destination);
 
